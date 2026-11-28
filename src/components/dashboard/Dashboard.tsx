@@ -262,7 +262,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   )}
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">
                     {docItem.personal.fullName ? `Candidate: ${docItem.personal.fullName}` : 'Draft document without full details'}
-                    {docItem.personal.professionalTitle ? ` &bull; ${docItem.personal.professionalTitle}` : ''}
+                    {docItem.personal.professionalTitle ? ` • ${docItem.personal.professionalTitle}` : ''}
                   </p>
                 </div>
 

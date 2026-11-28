@@ -79,7 +79,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       {/* Main Body Content */}
-      <div className="flex-1 space-y-3 min-h-0">
+      <div className="flex-1 space-y-3">
         {/* Astrology Details */}
         {astrologyItems.length > 0 && (
           <div>

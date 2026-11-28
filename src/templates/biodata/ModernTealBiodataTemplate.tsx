@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DocumentData } from '../../types/document';
 import { getStaticFontClass } from '../../utils/fontClassMap';
 import {
@@ -15,6 +15,8 @@ import {
   getBiodataSections,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+
+type CompactLevel = 0 | 1 | 2 | 3;
 
 export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
@@ -47,8 +49,95 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
   const aboutMeItem = aboutItems.find((item) => item.key === 'aboutMe');
   const secondaryAboutItems = aboutItems.filter((item) => item.key !== 'aboutMe');
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [compactLevel, setCompactLevel] = useState<CompactLevel>(0);
+
+  const contentSignature = useMemo(
+    () =>
+      JSON.stringify([
+        sections,
+        personal.profilePhoto || '',
+        marriage?.additionalPhotos || [],
+        customization.showPhoto !== false,
+        customization.fontFamily || '',
+        customization.fontSize || '',
+      ]),
+    [
+      sections,
+      personal.profilePhoto,
+      marriage?.additionalPhotos,
+      customization.showPhoto,
+      customization.fontFamily,
+      customization.fontSize,
+    ]
+  );
+
+  const lastSignatureRef = useRef(contentSignature);
+
+  useLayoutEffect(() => {
+    if (lastSignatureRef.current !== contentSignature) {
+      lastSignatureRef.current = contentSignature;
+      if (compactLevel !== 0) {
+        setCompactLevel(0);
+        return;
+      }
+    }
+
+    const el = rootRef.current;
+    if (!el || el.clientHeight <= 0) return;
+
+    if (el.scrollHeight > el.clientHeight + 1 && compactLevel < 3) {
+      setCompactLevel((prev) => (prev < 3 ? ((prev + 1) as CompactLevel) : prev));
+    }
+  }, [contentSignature, compactLevel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const checkOverflow = () => {
+      if (cancelled) return;
+      const el = rootRef.current;
+      if (!el || el.clientHeight <= 0) return;
+      if (el.scrollHeight > el.clientHeight + 1) {
+        setCompactLevel((prev) => (prev < 3 ? ((prev + 1) as CompactLevel) : prev));
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (cancelled) return;
+      raf1 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        raf2 = window.requestAnimationFrame(checkOverflow);
+      });
+    };
+
+    const fontsReady =
+      typeof document !== 'undefined' && document.fonts && document.fonts.ready
+        ? document.fonts.ready
+        : Promise.resolve();
+
+    fontsReady.then(scheduleCheck).catch(scheduleCheck);
+
+    return () => {
+      cancelled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [contentSignature]);
+
+  const headerPaddingClass = compactLevel >= 2 ? 'pt-5 px-7 pb-3' : compactLevel === 1 ? 'pt-6 px-8 pb-4' : 'pt-7 px-8 pb-5';
+  const colPaddingClass = compactLevel >= 2 ? 'p-4' : compactLevel === 1 ? 'p-5' : 'p-6';
+  const sectionGapClass = compactLevel >= 3 ? 'space-y-2' : compactLevel === 2 ? 'space-y-2.5' : compactLevel === 1 ? 'space-y-3' : 'space-y-4';
+  const rowGapClass = compactLevel >= 2 ? 'space-y-0.5' : compactLevel === 1 ? 'space-y-1' : 'space-y-1.5';
+  const headingMarginClass = compactLevel >= 2 ? 'pb-0.5 mb-1.5' : compactLevel === 1 ? 'pb-1 mb-2' : 'pb-1 mb-2.5';
+  const bodyFontSizePx = compactLevel >= 3 ? '10.5px' : compactLevel === 2 ? '11px' : '11.5px';
+
   return (
     <div
+      ref={rootRef}
+      data-compact-level={compactLevel}
       className={`document-page-sheet relative bg-white text-zinc-800 shadow-sm flex flex-col overflow-hidden font-jakarta ${baseFontSize} ${fontClass}`}
       style={{
         boxSizing: 'border-box',
@@ -59,7 +148,7 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
       }}
     >
       {/* Top Header Banner: Cursive Name, Bio & Profile Photo */}
-      <div className="pt-7 px-8 pb-5 bg-white relative">
+      <div className={`${headerPaddingClass} bg-white relative shrink-0`}>
         <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
           {/* Script / Stylized Name */}
@@ -132,23 +221,23 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
       </div>
 
       {/* Main Two-Tone Split Layout */}
-      <div className="flex-1 grid grid-cols-12 min-h-0">
+      <div className="flex-1 grid grid-cols-12">
         {/* LEFT COLUMN: Dark Teal Sidebar with Rounded Top-Right Corner */}
         <div
-          className="col-span-5 p-6 text-white flex flex-col justify-between rounded-tr-3xl space-y-4"
+          className={`col-span-5 ${colPaddingClass} text-white flex flex-col justify-between rounded-tr-3xl ${sectionGapClass}`}
           style={{ backgroundColor: tealBg }}
         >
-          <div className="space-y-4">
+          <div className={sectionGapClass}>
             {/* Personal Details Section */}
             {personalItems.length > 0 && (
               <section>
                 <h2
-                  className="text-xs font-extrabold uppercase tracking-widest pb-1 mb-2.5 border-b border-teal-700/60 font-matrimonial-heading"
+                  className={`text-xs font-extrabold uppercase tracking-widest ${headingMarginClass} border-b border-teal-700/60 font-matrimonial-heading`}
                   style={{ color: goldAccent }}
                 >
                   PERSONAL DETAILS
                 </h2>
-                <div className="space-y-1.5 text-[11.5px]">
+                <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                   {personalItems.map((item) => (
                     <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight">
                       <span className="text-zinc-300 font-medium shrink-0">{item.label}</span>
@@ -164,12 +253,12 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
             {astrologyItems.length > 0 && (
               <section className="pt-2 border-t border-teal-700/60">
                 <h2
-                  className="text-xs font-extrabold uppercase tracking-widest pb-1 mb-2 border-b border-teal-700/60 font-matrimonial-heading"
+                  className={`text-xs font-extrabold uppercase tracking-widest ${headingMarginClass} border-b border-teal-700/60 font-matrimonial-heading`}
                   style={{ color: goldAccent }}
                 >
                   HOROSCOPE & KUNDALI
                 </h2>
-                <div className="space-y-1.5 text-[11.5px]">
+                <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                   {astrologyItems.map((item) => (
                     <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight">
                       <span className="text-zinc-300 font-medium shrink-0">{item.label}</span>
@@ -185,16 +274,16 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
             {secondaryAboutItems.length > 0 && (
               <section className="pt-2 border-t border-teal-700/60">
                 <h2
-                  className="text-xs font-extrabold uppercase tracking-widest pb-1 mb-2 border-b border-teal-700/60 font-matrimonial-heading"
+                  className={`text-xs font-extrabold uppercase tracking-widest ${headingMarginClass} border-b border-teal-700/60 font-matrimonial-heading`}
                   style={{ color: goldAccent }}
                 >
                   INTERESTS & LIFESTYLE
                 </h2>
-                <div className="space-y-1.5 text-[11.5px]">
+                <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                   {secondaryAboutItems.map((item) => (
                     <div key={item.key} className="space-y-0.5">
-                      <span className="text-amber-300 font-bold text-[11px] block">{item.label}:</span>
-                      <span className="text-zinc-200 block text-[11px] leading-snug">{item.value}</span>
+                      <span className="text-amber-300 font-bold block" style={{ fontSize: bodyFontSizePx }}>{item.label}:</span>
+                      <span className="text-zinc-200 block leading-snug" style={{ fontSize: bodyFontSizePx }}>{item.value}</span>
                     </div>
                   ))}
                 </div>
@@ -203,24 +292,24 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
           </div>
 
           {/* Sidebar Footer Note */}
-          <div className="pt-3 border-t border-teal-700/50 text-[10.5px] text-teal-200 text-center italic">
+          <div className="pt-2 border-t border-teal-700/50 text-[10.5px] text-teal-200 text-center italic">
             Confidential Matrimonial Profile
           </div>
         </div>
 
         {/* RIGHT COLUMN: Crisp White Main Content */}
-        <div className="col-span-7 p-6 flex flex-col justify-between space-y-4">
+        <div className={`col-span-7 ${colPaddingClass} flex flex-col justify-between ${sectionGapClass}`}>
           {/* CAREER & EDUCATION */}
           {careerItems.length > 0 && (
             <section>
               <h2
-                className="text-xs font-extrabold uppercase tracking-wider pb-1 mb-2.5 border-b-2 font-matrimonial-heading flex items-center gap-2"
+                className={`text-xs font-extrabold uppercase tracking-wider ${headingMarginClass} border-b-2 font-matrimonial-heading flex items-center gap-2`}
                 style={{ color: tealBg, borderColor: `${tealBg}30` }}
               >
                 <GraduationCap size={14} style={{ color: tealBg }} />
                 EDUCATION & CAREER
               </h2>
-              <div className="space-y-1.5 text-[11.5px]">
+              <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {careerItems.map((item) => (
                   <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
                     <span className="font-semibold text-zinc-600">{item.label}</span>
@@ -236,13 +325,13 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
           {familyItems.length > 0 && (
             <section>
               <h2
-                className="text-xs font-extrabold uppercase tracking-wider pb-1 mb-2.5 border-b-2 font-matrimonial-heading flex items-center gap-2"
+                className={`text-xs font-extrabold uppercase tracking-wider ${headingMarginClass} border-b-2 font-matrimonial-heading flex items-center gap-2`}
                 style={{ color: tealBg, borderColor: `${tealBg}30` }}
               >
                 <Users size={14} style={{ color: tealBg }} />
                 FAMILY DETAILS
               </h2>
-              <div className="space-y-1.5 text-[11.5px]">
+              <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {familyItems.map((item) => (
                   <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
                     <span className="font-semibold text-zinc-600">{item.label}</span>
@@ -258,15 +347,19 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
           {expectationsItems.length > 0 && (
             <section>
               <h2
-                className="text-xs font-extrabold uppercase tracking-wider pb-1 mb-2 border-b-2 font-matrimonial-heading flex items-center gap-2"
+                className={`text-xs font-extrabold uppercase tracking-wider ${headingMarginClass} border-b-2 font-matrimonial-heading flex items-center gap-2`}
                 style={{ color: tealBg, borderColor: `${tealBg}30` }}
               >
                 <Heart size={14} style={{ color: tealBg }} />
                 PARTNER EXPECTATIONS
               </h2>
-              <div className="space-y-1.5">
+              <div className={rowGapClass}>
                 {expectationsItems.map((item) => (
-                  <div key={item.key} className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-2.5 text-[11px] text-zinc-700 leading-relaxed text-justify">
+                  <div
+                    key={item.key}
+                    className={`bg-zinc-50 border border-zinc-200/80 rounded-lg ${compactLevel >= 2 ? 'p-2' : 'p-2.5'} text-zinc-700 leading-snug text-justify`}
+                    style={{ fontSize: bodyFontSizePx }}
+                  >
                     <p>{item.value}</p>
                   </div>
                 ))}
@@ -278,13 +371,13 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
           {contactItems.length > 0 && (
             <section className="mt-auto">
               <h2
-                className="text-xs font-extrabold uppercase tracking-wider pb-1 mb-2 border-b-2 font-matrimonial-heading flex items-center gap-2"
+                className={`text-xs font-extrabold uppercase tracking-wider ${headingMarginClass} border-b-2 font-matrimonial-heading flex items-center gap-2`}
                 style={{ color: tealBg, borderColor: `${tealBg}30` }}
               >
                 <Phone size={14} style={{ color: tealBg }} />
                 CONTACT DETAILS
               </h2>
-              <div className="space-y-1.5 text-[11.5px]">
+              <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {contactItems.map((item) => (
                   <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
                     <span className="font-semibold text-zinc-600">{item.label}</span>

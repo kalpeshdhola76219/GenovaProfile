@@ -14,7 +14,7 @@ import {
   Sparkles,
   GraduationCap,
 } from 'lucide-react';
-import { getBiodataSections } from './biodataFields';
+import { calculateAge, getBiodataSections } from './biodataFields';
 import { resolvePrimaryColor } from './biodataPalette';
 
 export const ElegantBlueWeddingTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
@@ -37,6 +37,14 @@ export const ElegantBlueWeddingTemplate: React.FC<{ data: DocumentData }> = ({ d
 
   // Filter out fullName from personalItems for section rendering since it's in the header
   const personalDetails = personalItems.filter((item) => item.key !== 'fullName');
+  const resolvedAge = (personal.age || '').trim() || calculateAge(personal.dateOfBirth);
+  const hasHighlightStats = Boolean(
+    personal.dateOfBirth?.trim() ||
+    resolvedAge ||
+    personal.height?.trim() ||
+    personal.religion?.trim() ||
+    personal.caste?.trim()
+  );
 
   return (
     <div
@@ -119,26 +127,28 @@ export const ElegantBlueWeddingTemplate: React.FC<{ data: DocumentData }> = ({ d
               .filter(Boolean)
               .join(' • ')}
           </p>
-          <div className="grid grid-cols-4 gap-2 pt-1.5 border-t border-sky-100 text-[11px]">
-            <div>
-              <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">DOB / Age</span>
-              <span className="font-semibold text-zinc-900 truncate block">
-                {personal.dateOfBirth || '-'}{personal.age ? ` (${personal.age} Yrs)` : ''}
-              </span>
+          {hasHighlightStats && (
+            <div className="grid grid-cols-4 gap-2 pt-1.5 border-t border-sky-100 text-[11px]">
+              <div>
+                <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">DOB / Age</span>
+                <span className="font-semibold text-zinc-900 truncate block">
+                  {personal.dateOfBirth || '-'}{resolvedAge ? ` (${resolvedAge} Yrs)` : ''}
+                </span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Height</span>
+                <span className="font-semibold text-zinc-900 truncate block">{personal.height || '-'}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Religion</span>
+                <span className="font-semibold text-zinc-900 truncate block">{personal.religion || '-'}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Caste</span>
+                <span className="font-semibold text-zinc-900 truncate block">{personal.caste || '-'}</span>
+              </div>
             </div>
-            <div>
-              <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Height</span>
-              <span className="font-semibold text-zinc-900 truncate block">{personal.height || '-'}</span>
-            </div>
-            <div>
-              <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Religion</span>
-              <span className="font-semibold text-zinc-900 truncate block">{personal.religion || '-'}</span>
-            </div>
-            <div>
-              <span className="text-zinc-500 block text-[9.5px] uppercase font-bold">Caste</span>
-              <span className="font-semibold text-zinc-900 truncate block">{personal.caste || '-'}</span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 

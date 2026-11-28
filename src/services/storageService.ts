@@ -117,6 +117,19 @@ export function normalizeCoverLetterTemplateId(templateId?: string): string | un
   return REMOVED_COVER_LETTER_SUFFIX_MAP[suffix] || templateId;
 }
 
+const LEGACY_MANGLIK_MAP: Record<string, string> = {
+  no: 'Non-Manglik',
+  yes: 'Manglik',
+  anshik: 'Anshik Manglik',
+};
+
+function normalizeLegacyManglikValue(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  return LEGACY_MANGLIK_MAP[trimmed.toLowerCase()] ?? trimmed;
+}
+
 export const sanitizeDocument = (doc: any): DocumentData => {
   if (!doc) return createEmptyDocument('resume', 'resume-ats-professional');
   const rawTemplateId = doc.templateId || 'resume-ats-professional';
@@ -126,7 +139,14 @@ export const sanitizeDocument = (doc: any): DocumentData => {
       : rawTemplateId;
   const defaults = createEmptyDocument(doc.type || 'resume', normalizedTemplateId);
   const isCoverLetter = (doc.type || defaults.type) === 'cover-letter';
-  const personal = { ...defaults.personal, ...(doc.personal || {}) };
+  const personal = {
+    ...defaults.personal,
+    ...(doc.personal || {}),
+    annualIncome: typeof doc.personal?.annualIncome === 'string' ? doc.personal.annualIncome : '',
+    workLocation: typeof doc.personal?.workLocation === 'string' ? doc.personal.workLocation : '',
+    diet: typeof doc.personal?.diet === 'string' ? doc.personal.diet : '',
+  };
+  personal.manglik = normalizeLegacyManglikValue(personal.manglik);
   const customization = { ...defaults.customization, ...(doc.customization || {}) };
 
   if (isCoverLetter) {
@@ -159,14 +179,26 @@ export const sanitizeDocument = (doc: any): DocumentData => {
       }))
     : defaults.experience;
 
+  const normalizedFamily = {
+    ...defaults.family,
+    ...(doc.family || {}),
+    familyStatus: typeof doc.family?.familyStatus === 'string' ? doc.family.familyStatus : '',
+  };
+
+  const normalizedMarriage = {
+    ...defaults.marriage,
+    ...(doc.marriage || {}),
+    hobbies: typeof doc.marriage?.hobbies === 'string' ? doc.marriage.hobbies : '',
+  };
+
   return sanitizeDocumentTextFields({
     ...defaults,
     ...doc,
     templateId: normalizedTemplateId,
     personal,
     contact: normalizedContact,
-    family: { ...defaults.family, ...(doc.family || {}) },
-    marriage: { ...defaults.marriage, ...(doc.marriage || {}) },
+    family: normalizedFamily,
+    marriage: normalizedMarriage,
     coverLetter: sanitizeCoverLetterBlock(doc.coverLetter, defaults.coverLetter),
     customization,
     education: normalizedEducation,

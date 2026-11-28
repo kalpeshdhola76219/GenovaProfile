@@ -191,22 +191,24 @@ export const RoyalMaroonBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
         {/* TOP SECTION: Personal Details + Candidate Photo */}
         <div className="flex gap-6 items-start">
           <div className="flex-1 min-w-0">
-            <h2
-              className={headingClass}
-              style={{ color: gold, borderColor: `${gold}55` }}
-            >
-              Personal Details
-            </h2>
             {personalItems.length > 0 && (
-              <div className={rowSpaceClass} style={{ fontSize: bodyFontSizePx }}>
-                {personalItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[140px_8px_1fr] items-baseline leading-tight min-w-0">
-                    <span className="font-bold text-[#fde047] pr-2 break-words">{item.label}</span>
-                    <span className="text-amber-200/80 font-bold">:</span>
-                    <span className="text-amber-100 font-medium min-w-0 break-words">{item.value}</span>
-                  </div>
-                ))}
-              </div>
+              <>
+                <h2
+                  className={headingClass}
+                  style={{ color: gold, borderColor: `${gold}55` }}
+                >
+                  Personal Details
+                </h2>
+                <div className={rowSpaceClass} style={{ fontSize: bodyFontSizePx }}>
+                  {personalItems.map((item) => (
+                    <div key={item.key} className="grid grid-cols-[140px_8px_1fr] items-baseline leading-tight min-w-0">
+                      <span className="font-bold text-[#fde047] pr-2 break-words">{item.label}</span>
+                      <span className="text-amber-200/80 font-bold">:</span>
+                      <span className="text-amber-100 font-medium min-w-0 break-words">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 

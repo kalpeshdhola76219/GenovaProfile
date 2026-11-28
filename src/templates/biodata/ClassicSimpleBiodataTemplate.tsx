@@ -66,7 +66,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 space-y-3 min-h-0">
+      <div className="flex-1 space-y-3">
         {/* Personal Details */}
         {personalItems.length > 0 && (
           <div>

@@ -76,7 +76,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       </div>
 
       {/* Main Grid Content */}
-      <div className="flex-1 grid grid-cols-2 gap-5 min-h-0">
+      <div className="flex-1 grid grid-cols-2 gap-5">
         {/* Left Column */}
         <div className="space-y-3">
           {/* Personal Details */}

@@ -102,7 +102,7 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
       </div>
 
       {/* Main Two-Column Grid */}
-      <div className="px-8 py-2 grid grid-cols-12 gap-6 flex-1 relative z-10 min-h-0">
+      <div className="px-8 py-2 grid grid-cols-12 gap-6 flex-1 relative z-10">
         {/* LEFT COLUMN */}
         <div className="col-span-5 space-y-3.5 flex flex-col justify-start">
           {/* PERSONAL DETAILS */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DocumentData, EducationItem, FamilyMemberItem } from '../../types/document';
+import { DocumentData, EducationItem } from '../../types/document';
 import { PhotoUploader } from '../common/PhotoUploader';
 import { User, Users, Heart, GraduationCap, Phone, Sparkles, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 
@@ -8,9 +8,20 @@ interface BiodataFormProps {
   onChange: (updated: DocumentData) => void;
 }
 
+const STANDARD_RELIGIONS = [
+  'Hindu',
+  'Jain',
+  'Sikh',
+  'Muslim',
+  'Christian',
+  'Buddhist',
+  'Parsi',
+] as const;
+
 export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
   const [activeTab, setActiveTab] = useState<'personal' | 'astrology' | 'family' | 'career' | 'expectations' | 'contact'>('personal');
   const [notification, setNotification] = useState<string | null>(null);
+  const [religionOtherSelected, setReligionOtherSelected] = useState(false);
 
   const showNotification = (msg: string) => {
     setNotification(msg);
@@ -44,6 +55,12 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
       contact: { ...data.contact, [field]: value },
     });
   };
+
+  const currentReligion = data.personal?.religion ?? '';
+  const isCustomReligion =
+    currentReligion !== '' &&
+    !STANDARD_RELIGIONS.includes(currentReligion as (typeof STANDARD_RELIGIONS)[number]);
+  const religionSelectValue = religionOtherSelected || isCustomReligion ? 'Other' : currentReligion;
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden text-xs">
@@ -105,7 +122,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Full Name *</label>
                 <input
                   type="text"
-                  value={data.personal?.fullName || ''}
+                  value={data.personal?.fullName ?? ''}
                   onChange={(e) => updatePersonal('fullName', e.target.value)}
                   placeholder="e.g. Rahul Sharma"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -116,7 +133,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Date of Birth</label>
                 <input
                   type="date"
-                  value={data.personal?.dateOfBirth || ''}
+                  value={data.personal?.dateOfBirth ?? ''}
                   onChange={(e) => updatePersonal('dateOfBirth', e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
@@ -125,10 +142,11 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Gender</label>
                 <select
-                  value={data.personal?.gender || 'Male'}
+                  value={data.personal?.gender ?? ''}
                   onChange={(e) => updatePersonal('gender', e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
+                  <option value="">Select gender</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
@@ -139,7 +157,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Height</label>
                 <input
                   type="text"
-                  value={data.personal?.height || ''}
+                  value={data.personal?.height ?? ''}
                   onChange={(e) => updatePersonal('height', e.target.value)}
                   placeholder="e.g. 5 ft 10 in (178 cm)"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -150,7 +168,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Weight</label>
                 <input
                   type="text"
-                  value={data.personal?.weight || ''}
+                  value={data.personal?.weight ?? ''}
                   onChange={(e) => updatePersonal('weight', e.target.value)}
                   placeholder="e.g. 68 kg"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -161,7 +179,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Blood Group</label>
                 <input
                   type="text"
-                  value={data.personal?.bloodGroup || ''}
+                  value={data.personal?.bloodGroup ?? ''}
                   onChange={(e) => updatePersonal('bloodGroup', e.target.value)}
                   placeholder="e.g. B+"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -172,7 +190,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Complexion</label>
                 <input
                   type="text"
-                  value={data.personal?.complexion || ''}
+                  value={data.personal?.complexion ?? ''}
                   onChange={(e) => updatePersonal('complexion', e.target.value)}
                   placeholder="e.g. Fair / Wheatish"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -183,7 +201,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Mother Tongue</label>
                 <input
                   type="text"
-                  value={data.personal?.motherTongue || ''}
+                  value={data.personal?.motherTongue ?? ''}
                   onChange={(e) => updatePersonal('motherTongue', e.target.value)}
                   placeholder="e.g. Hindi, Gujarati, Marathi"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -192,13 +210,44 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
 
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Religion</label>
-                <input
-                  type="text"
-                  value={data.personal?.religion || 'Hindu'}
-                  onChange={(e) => updatePersonal('religion', e.target.value)}
-                  placeholder="e.g. Hindu / Jain / Sikh"
+                <select
+                  value={religionSelectValue}
+                  onChange={(e) => {
+                    const selected = e.target.value;
+                    if (selected === 'Other') {
+                      setReligionOtherSelected(true);
+                      if (
+                        currentReligion === '' ||
+                        STANDARD_RELIGIONS.includes(
+                          currentReligion as (typeof STANDARD_RELIGIONS)[number]
+                        )
+                      ) {
+                        updatePersonal('religion', '');
+                      }
+                    } else {
+                      setReligionOtherSelected(false);
+                      updatePersonal('religion', selected);
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+                >
+                  <option value="">Select religion</option>
+                  {STANDARD_RELIGIONS.map((rel) => (
+                    <option key={rel} value={rel}>
+                      {rel}
+                    </option>
+                  ))}
+                  <option value="Other">Other</option>
+                </select>
+                {religionSelectValue === 'Other' && (
+                  <input
+                    type="text"
+                    value={currentReligion}
+                    onChange={(e) => updatePersonal('religion', e.target.value)}
+                    placeholder="Enter religion"
+                    className="mt-2 w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                )}
               </div>
 
               <div>
@@ -206,14 +255,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.personal?.caste || ''}
+                    value={data.personal?.caste ?? ''}
                     onChange={(e) => updatePersonal('caste', e.target.value)}
                     placeholder="Caste"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.personal?.subCaste || ''}
+                    value={data.personal?.subCaste ?? ''}
                     onChange={(e) => updatePersonal('subCaste', e.target.value)}
                     placeholder="Sub-Caste"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -224,14 +273,31 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Marital Status</label>
                 <select
-                  value={data.personal?.maritalStatus || 'Never Married'}
+                  value={data.personal?.maritalStatus ?? ''}
                   onChange={(e) => updatePersonal('maritalStatus', e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
+                  <option value="">Select marital status</option>
                   <option value="Never Married">Never Married</option>
                   <option value="Awaiting Divorce">Awaiting Divorce</option>
                   <option value="Divorced">Divorced</option>
                   <option value="Widowed">Widowed</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Diet</label>
+                <select
+                  value={data.personal?.diet ?? ''}
+                  onChange={(e) => updatePersonal('diet', e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">Select diet</option>
+                  <option value="Vegetarian">Vegetarian</option>
+                  <option value="Non-Vegetarian">Non-Vegetarian</option>
+                  <option value="Eggetarian">Eggetarian</option>
+                  <option value="Jain">Jain</option>
+                  <option value="Vegan">Vegan</option>
                 </select>
               </div>
             </div>
@@ -247,7 +313,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Time of Birth</label>
                 <input
                   type="text"
-                  value={data.personal?.timeOfBirth || ''}
+                  value={data.personal?.timeOfBirth ?? ''}
                   onChange={(e) => updatePersonal('timeOfBirth', e.target.value)}
                   placeholder="e.g. 09:35 AM"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -258,7 +324,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Place of Birth</label>
                 <input
                   type="text"
-                  value={data.personal?.placeOfBirth || ''}
+                  value={data.personal?.placeOfBirth ?? ''}
                   onChange={(e) => updatePersonal('placeOfBirth', e.target.value)}
                   placeholder="e.g. Ahmedabad, Gujarat"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -269,7 +335,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Rashi (Zodiac Moon Sign)</label>
                 <input
                   type="text"
-                  value={data.personal?.rashi || ''}
+                  value={data.personal?.rashi ?? ''}
                   onChange={(e) => updatePersonal('rashi', e.target.value)}
                   placeholder="e.g. Mesh / Taurus / Vrishabha"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -280,7 +346,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Nakshatra</label>
                 <input
                   type="text"
-                  value={data.personal?.nakshatra || ''}
+                  value={data.personal?.nakshatra ?? ''}
                   onChange={(e) => updatePersonal('nakshatra', e.target.value)}
                   placeholder="e.g. Rohini / Ashwini"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -291,7 +357,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Gotra</label>
                 <input
                   type="text"
-                  value={data.personal?.gotra || ''}
+                  value={data.personal?.gotra ?? ''}
                   onChange={(e) => updatePersonal('gotra', e.target.value)}
                   placeholder="e.g. Kashyap"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -301,13 +367,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Manglik Status</label>
                 <select
-                  value={data.personal?.manglik || 'No'}
+                  value={data.personal?.manglik ?? ''}
                   onChange={(e) => updatePersonal('manglik', e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                 >
-                  <option value="No">Non-Manglik</option>
-                  <option value="Yes">Manglik</option>
-                  <option value="Anshik">Anshik Manglik (Partial)</option>
+                  <option value="">Select manglik status</option>
+                  <option value="Non-Manglik">Non-Manglik</option>
+                  <option value="Manglik">Manglik</option>
+                  <option value="Anshik Manglik">Anshik Manglik</option>
                   <option value="Don't Know">Don't Know</option>
                 </select>
               </div>
@@ -324,11 +391,35 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               <label className="block text-slate-700 font-semibold mb-1">Occupation / Job Title</label>
               <input
                 type="text"
-                value={data.personal?.professionalTitle || ''}
+                value={data.personal?.professionalTitle ?? ''}
                 onChange={(e) => updatePersonal('professionalTitle', e.target.value)}
                 placeholder="e.g. Senior Software Engineer at MNC"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Work Location (City)</label>
+                <input
+                  type="text"
+                  value={data.personal?.workLocation ?? ''}
+                  onChange={(e) => updatePersonal('workLocation', e.target.value)}
+                  placeholder="e.g. Bengaluru"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Annual Income</label>
+                <input
+                  type="text"
+                  value={data.personal?.annualIncome ?? ''}
+                  onChange={(e) => updatePersonal('annualIncome', e.target.value)}
+                  placeholder="e.g. ₹12 LPA"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
+                />
+              </div>
             </div>
 
             {/* Education Items */}
@@ -356,10 +447,10 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div key={edu.id || idx} className="p-3 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
                   <input
                     type="text"
-                    value={edu.degree}
+                    value={edu.degree ?? ''}
                     onChange={(e) => {
                       const updated = [...data.education];
-                      updated[idx].degree = e.target.value;
+                      updated[idx] = { ...updated[idx], degree: e.target.value };
                       onChange({ ...data, education: updated });
                     }}
                     placeholder="Degree (e.g. B.Tech Computer Eng)"
@@ -367,10 +458,10 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                   />
                   <input
                     type="text"
-                    value={edu.institute}
+                    value={edu.institute ?? ''}
                     onChange={(e) => {
                       const updated = [...data.education];
-                      updated[idx].institute = e.target.value;
+                      updated[idx] = { ...updated[idx], institute: e.target.value };
                       onChange({ ...data, education: updated });
                     }}
                     placeholder="College / University"
@@ -379,10 +470,10 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
-                      value={edu.endYear || ''}
+                      value={edu.endYear ?? ''}
                       onChange={(e) => {
                         const updated = [...data.education];
-                        updated[idx].endYear = e.target.value;
+                        updated[idx] = { ...updated[idx], endYear: e.target.value };
                         onChange({ ...data, education: updated });
                       }}
                       placeholder="Year"
@@ -416,14 +507,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.family?.fatherName || ''}
+                    value={data.family?.fatherName ?? ''}
                     onChange={(e) => updateFamily('fatherName', e.target.value)}
                     placeholder="Father Name"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.family?.fatherOccupation || ''}
+                    value={data.family?.fatherOccupation ?? ''}
                     onChange={(e) => updateFamily('fatherOccupation', e.target.value)}
                     placeholder="Occupation / Business"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -436,14 +527,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.family?.motherName || ''}
+                    value={data.family?.motherName ?? ''}
                     onChange={(e) => updateFamily('motherName', e.target.value)}
                     placeholder="Mother Name"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.family?.motherOccupation || ''}
+                    value={data.family?.motherOccupation ?? ''}
                     onChange={(e) => updateFamily('motherOccupation', e.target.value)}
                     placeholder="e.g. Homemaker / Teacher"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -456,14 +547,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.family?.brothersCount || ''}
+                    value={data.family?.brothersCount ?? ''}
                     onChange={(e) => updateFamily('brothersCount', e.target.value)}
                     placeholder="e.g. 1 Brother"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.family?.marriedBrothers || ''}
+                    value={data.family?.marriedBrothers ?? ''}
                     onChange={(e) => updateFamily('marriedBrothers', e.target.value)}
                     placeholder="Married / Unmarried"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -476,14 +567,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.family?.sistersCount || ''}
+                    value={data.family?.sistersCount ?? ''}
                     onChange={(e) => updateFamily('sistersCount', e.target.value)}
                     placeholder="e.g. 1 Sister"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.family?.marriedSisters || ''}
+                    value={data.family?.marriedSisters ?? ''}
                     onChange={(e) => updateFamily('marriedSisters', e.target.value)}
                     placeholder="Married / Unmarried"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -495,7 +586,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Family Type & Values</label>
                 <input
                   type="text"
-                  value={data.family?.familyType || 'Nuclear Family / Moderate'}
+                  value={data.family?.familyType ?? ''}
                   onChange={(e) => updateFamily('familyType', e.target.value)}
                   placeholder="e.g. Joint / Nuclear, Traditional / Moderate"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -503,10 +594,24 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               </div>
 
               <div>
+                <label className="block text-slate-700 font-semibold mb-1">Family Status</label>
+                <select
+                  value={data.family?.familyStatus ?? ''}
+                  onChange={(e) => updateFamily('familyStatus', e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">Select family status</option>
+                  <option value="Middle Class">Middle Class</option>
+                  <option value="Upper Middle Class">Upper Middle Class</option>
+                  <option value="Affluent">Affluent</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-slate-700 font-semibold mb-1">Native Place / Ancestral Town</label>
                 <input
                   type="text"
-                  value={data.family?.nativePlace || ''}
+                  value={data.family?.nativePlace ?? ''}
                   onChange={(e) => updateFamily('nativePlace', e.target.value)}
                   placeholder="e.g. Surat, Gujarat"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -524,12 +629,24 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
             </div>
 
             <div>
-              <label className="block text-slate-700 font-semibold mb-1">About Me (Lifestyle, Hobbies & Values)</label>
+              <label className="block text-slate-700 font-semibold mb-1">Hobbies & Interests</label>
+              <input
+                type="text"
+                maxLength={100}
+                value={data.marriage?.hobbies ?? ''}
+                onChange={(e) => updateMarriage('hobbies', e.target.value)}
+                placeholder="e.g. Reading, Travel, Cooking"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">About Me (Personality & Values)</label>
               <textarea
                 rows={3}
-                value={data.marriage?.aboutMe || ''}
+                value={data.marriage?.aboutMe ?? ''}
                 onChange={(e) => updateMarriage('aboutMe', e.target.value)}
-                placeholder="Share a brief introduction about your lifestyle, interests, hobbies, and outlook on life..."
+                placeholder="Share a brief introduction about yourself, your values, and outlook on life..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -538,7 +655,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
               <label className="block text-slate-700 font-semibold mb-1">Partner Expectations</label>
               <textarea
                 rows={4}
-                value={data.marriage?.partnerExpectations || ''}
+                value={data.marriage?.partnerExpectations ?? ''}
                 onChange={(e) => updateMarriage('partnerExpectations', e.target.value)}
                 placeholder="Describe your expectations regarding education, family values, lifestyle, and preferences..."
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -556,7 +673,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Mobile / WhatsApp Number *</label>
                 <input
                   type="text"
-                  value={data.contact?.phone || ''}
+                  value={data.contact?.phone ?? ''}
                   onChange={(e) => updateContact('phone', e.target.value)}
                   placeholder="+91 98765 43210"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -567,7 +684,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Email Address</label>
                 <input
                   type="email"
-                  value={data.contact?.email || ''}
+                  value={data.contact?.email ?? ''}
                   onChange={(e) => updateContact('email', e.target.value)}
                   placeholder="contact@example.com"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -578,7 +695,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">Residential Address</label>
                 <input
                   type="text"
-                  value={data.contact?.address || ''}
+                  value={data.contact?.address ?? ''}
                   onChange={(e) => updateContact('address', e.target.value)}
                   placeholder="e.g. 402, Shivalik Heights, Drive-In Road"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -589,7 +706,7 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <label className="block text-slate-700 font-semibold mb-1">City</label>
                 <input
                   type="text"
-                  value={data.contact?.city || ''}
+                  value={data.contact?.city ?? ''}
                   onChange={(e) => updateContact('city', e.target.value)}
                   placeholder="e.g. Ahmedabad"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
@@ -601,14 +718,14 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
-                    value={data.contact?.state || ''}
+                    value={data.contact?.state ?? ''}
                     onChange={(e) => updateContact('state', e.target.value)}
                     placeholder="Gujarat"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={data.contact?.country || 'India'}
+                    value={data.contact?.country ?? ''}
                     onChange={(e) => updateContact('country', e.target.value)}
                     placeholder="India"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"

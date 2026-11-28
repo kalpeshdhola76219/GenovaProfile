@@ -256,6 +256,7 @@ export interface DocumentData {
     timeOfBirth?: string;
     occupation?: string;
     companyName?: string;
+    workLocation?: string;
     annualIncome?: string;
     diet?: string;
     education?: string; // Short text: highest qualification

@@ -41,6 +41,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
     { label: 'Complexion', value: (personal.complexion || '').trim() },
     { label: 'Blood Group', value: (personal.bloodGroup || '').trim() },
     { label: 'Marital Status', value: (personal.maritalStatus || '').trim() },
+    { label: 'Diet', value: (personal.diet || '').trim() },
     { label: 'Religion', value: (personal.religion || '').trim() },
     { label: 'Caste', value: (personal.caste || '').trim() },
     { label: 'Sub-Caste', value: (personal.subCaste || '').trim() },
@@ -57,17 +58,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
     { label: 'Manglik Status', value: (personal.manglik || '').trim() },
   ].filter((item) => item.value !== '');
 
-  // Lifestyle / Diet combines diet & lifestyle cleanly without duplicates or stray separators
-  const lifestyleDietValue = useMemo(() => {
-    const diet = (personal.diet || '').trim();
-    const lifestyle = (marriage.lifestyle || '').trim();
-    if (diet && lifestyle) {
-      if (lifestyle.toLowerCase().includes(diet.toLowerCase())) return lifestyle;
-      if (diet.toLowerCase().includes(lifestyle.toLowerCase())) return diet;
-      return `${diet} • ${lifestyle}`;
-    }
-    return lifestyle || diet;
-  }, [personal.diet, marriage.lifestyle]);
+  const hobbiesValue = (marriage.hobbies || '').trim();
 
   // Clean filtered Education and Career lists
   const validEducation = useMemo(
@@ -97,6 +88,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
       : subtitleJobTitle
     : subtitleCompany;
 
+  const workLocation = (personal.workLocation || '').trim();
   const annualIncome = (personal.annualIncome || '').trim();
   const hasEducationBlock = validEducation.length > 0 || Boolean((personal.education || '').trim());
   const hasCareerBlock =
@@ -104,6 +96,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
     Boolean((personal.occupation || '').trim()) ||
     Boolean((personal.professionalTitle || '').trim()) ||
     Boolean((personal.companyName || '').trim()) ||
+    Boolean(workLocation) ||
     Boolean(annualIncome);
 
   const hasFamilySection = Boolean(
@@ -119,7 +112,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
   );
 
   const hasProfileExpectations = Boolean(
-    marriage.aboutMe?.trim() || lifestyleDietValue || marriage.partnerExpectations?.trim()
+    marriage.aboutMe?.trim() || hobbiesValue || marriage.partnerExpectations?.trim()
   );
 
   // Real scannable WhatsApp QR code generated synchronously from contact.phone
@@ -170,10 +163,11 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
         personal.occupation || '',
         personal.professionalTitle || '',
         personal.companyName || '',
+        workLocation,
         annualIncome,
         family,
         marriage.aboutMe || '',
-        lifestyleDietValue,
+        hobbiesValue,
         marriage.partnerExpectations || '',
         contact,
         personal.profilePhoto || '',
@@ -190,10 +184,11 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
       personal.occupation,
       personal.professionalTitle,
       personal.companyName,
+      workLocation,
       annualIncome,
       family,
       marriage.aboutMe,
-      lifestyleDietValue,
+      hobbiesValue,
       marriage.partnerExpectations,
       contact,
       personal.profilePhoto,
@@ -365,8 +360,12 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                   className="inline-block px-2.5 py-0.5 rounded-sm text-[10px] uppercase font-bold tracking-wider mb-1"
                   style={{ backgroundColor: `${deepMaroon}12`, color: deepMaroon }}
                 >
-                  {personal.caste || personal.religion || 'Hindu'} •{' '}
-                  {personal.gotra ? `Gotra: ${personal.gotra}` : 'Matrimonial Profile'}
+                  {[
+                    personal.caste?.trim() || personal.religion?.trim(),
+                    personal.gotra?.trim() ? `Gotra: ${personal.gotra.trim()}` : 'Matrimonial Profile',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ')}
                 </div>
                 <h1
                   className="text-2xl sm:text-3xl font-black font-serif tracking-wide leading-tight"
@@ -594,10 +593,20 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                         )}
                       </div>
                     )}
-                    {annualIncome && (
-                      <div className="mt-1 grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
-                        <span className="font-bold text-slate-700 pr-2 break-words">Annual Income:</span>
-                        <span className="font-semibold text-slate-900 min-w-0 break-words">{annualIncome}</span>
+                    {(workLocation || annualIncome) && (
+                      <div className="mt-1 grid grid-cols-2 gap-x-6 gap-y-0.5">
+                        {workLocation && (
+                          <div className="grid grid-cols-[120px_1fr] items-baseline leading-tight min-w-0">
+                            <span className="font-bold text-slate-700 pr-2 break-words">Work Location:</span>
+                            <span className="font-semibold text-slate-900 min-w-0 break-words">{workLocation}</span>
+                          </div>
+                        )}
+                        {annualIncome && (
+                          <div className="grid grid-cols-[120px_1fr] items-baseline leading-tight min-w-0">
+                            <span className="font-bold text-slate-700 pr-2 break-words">Annual Income:</span>
+                            <span className="font-semibold text-slate-900 min-w-0 break-words">{annualIncome}</span>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -675,7 +684,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
             </div>
           )}
 
-          {/* Profile & Expectations (Hindi heading; keeps About Myself, Lifestyle/Diet, Partner Expectation only) */}
+          {/* Profile & Expectations (Hindi heading; Hobbies, About Myself, Partner Expectation) */}
           {hasProfileExpectations && (
             <div className="avoid-break">
               <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
@@ -684,6 +693,15 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                   Profile & Expectations (अपेक्षाएँ)
                 </h2>
               </div>
+              {hobbiesValue && (
+                <div
+                  className={`${compactLevel >= 2 ? 'mb-1' : 'mb-1.5'} grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0`}
+                  style={{ fontSize: bodyFontSize }}
+                >
+                  <span className="font-bold text-slate-700 pr-2 break-words">Hobbies:</span>
+                  <span className="font-semibold text-slate-900 min-w-0 break-words">{hobbiesValue}</span>
+                </div>
+              )}
               {marriage.aboutMe?.trim() && (
                 <div className={`${compactLevel >= 2 ? 'mb-1' : 'mb-1.5'} bg-amber-50/40 ${boxPaddingClass} rounded border border-amber-200/60`}>
                   <span className="text-[10.5px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: deepMaroon }}>
@@ -692,15 +710,6 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                   <p className={`text-slate-700 ${paragraphLeadingClass}`} style={{ fontSize: bodyFontSize }}>
                     {marriage.aboutMe}
                   </p>
-                </div>
-              )}
-              {lifestyleDietValue && (
-                <div
-                  className={`${compactLevel >= 2 ? 'mb-1' : 'mb-1.5'} grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0`}
-                  style={{ fontSize: bodyFontSize }}
-                >
-                  <span className="font-bold text-slate-700 pr-2 break-words">Lifestyle / Diet:</span>
-                  <span className="font-semibold text-slate-900 min-w-0 break-words">{lifestyleDietValue}</span>
                 </div>
               )}
               {marriage.partnerExpectations?.trim() && (
@@ -719,90 +728,98 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
 
         {/* FOOTER BLOCK (shrink-0, non-overlapping): Contact & Residence + Real Scannable WhatsApp QR + Brand Line */}
         <div className="shrink-0 mt-1.5">
-          <div
-            className="avoid-break pt-2 border-t-2 bg-gradient-to-r from-amber-50/70 via-white to-amber-50/70 px-2.5 py-2 rounded-lg"
-            style={{ borderColor: gold }}
-          >
-            <div style={BIODATA_HEADER_ROW_STYLE}>
-              <div className="space-y-1 text-xs" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
-                <div
-                  className="flex items-center gap-1.5 font-bold uppercase tracking-wider font-serif text-[11px]"
-                  style={{ color: deepMaroon }}
-                >
-                  <Heart className="w-3.5 h-3.5 fill-current" />
-                  <span>Contact & Residence (संपर्क एवं निवास)</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-800">
-                  {contact.phone?.trim() && (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Phone className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                      <span className="font-bold break-words">{contact.phone}</span>
-                    </div>
-                  )}
-                  {contact.email?.trim() && (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Mail className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                      <span className="break-words">{contact.email}</span>
-                    </div>
-                  )}
-                  {(contact.address?.trim() || family.familyAddress?.trim()) && (
-                    <div className="flex items-start gap-1.5 sm:col-span-2 mt-0.5 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                      <span className="text-[11.5px] leading-snug break-words">
-                        {[contact.address?.trim() || family.familyAddress?.trim(), contact.city?.trim(), contact.state?.trim()]
-                          .filter(Boolean)
-                          .join(', ')}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {qrMatrix && (
-                <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '116px' }}>
+          {(contact.phone?.trim() ||
+            contact.email?.trim() ||
+            contact.address?.trim() ||
+            family.familyAddress?.trim() ||
+            contact.city?.trim() ||
+            contact.state?.trim() ||
+            qrMatrix) && (
+            <div
+              className="avoid-break pt-2 border-t-2 bg-gradient-to-r from-amber-50/70 via-white to-amber-50/70 px-2.5 py-2 rounded-lg"
+              style={{ borderColor: gold }}
+            >
+              <div style={BIODATA_HEADER_ROW_STYLE}>
+                <div className="space-y-1 text-xs" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
                   <div
-                    className="inline-flex flex-col items-center text-center p-1.5 rounded-lg bg-white border shadow-xs"
-                    style={{ borderColor: `${gold}99` }}
+                    className="flex items-center gap-1.5 font-bold uppercase tracking-wider font-serif text-[11px]"
+                    style={{ color: deepMaroon }}
                   >
-                    <div className="w-[68px] h-[68px] p-0.5 relative flex items-center justify-center bg-white">
-                      <svg
-                        viewBox={`0 0 ${qrTotalSize} ${qrTotalSize}`}
-                        shapeRendering="crispEdges"
-                        role="img"
-                        aria-label={`WhatsApp QR code for ${whatsappUrl}`}
-                        data-qr-url={whatsappUrl}
-                        className="w-full h-full"
-                      >
-                        <rect x={0} y={0} width={qrTotalSize} height={qrTotalSize} fill="#ffffff" />
-                        {qrMatrix.cells.map((cell) => (
-                          <rect
-                            key={`${cell.x}-${cell.y}`}
-                            x={cell.x + QR_QUIET_ZONE}
-                            y={cell.y + QR_QUIET_ZONE}
-                            width={1}
-                            height={1}
-                            fill={deepMaroon}
-                          />
-                        ))}
-                        <circle
-                          cx={qrCenter}
-                          cy={qrCenter}
-                          r={qrMatrix.size * 0.09}
-                          fill="#ffffff"
-                          stroke={gold}
-                          strokeWidth={0.45}
-                        />
-                        <circle cx={qrCenter} cy={qrCenter} r={qrMatrix.size * 0.052} fill={saffron} />
-                      </svg>
-                    </div>
-                    <div className="mt-0.5 text-[8.5px] font-bold text-slate-700 leading-tight max-w-[96px]">
-                      Scan to chat on WhatsApp
-                    </div>
+                    <Heart className="w-3.5 h-3.5 fill-current" />
+                    <span>Contact & Residence (संपर्क एवं निवास)</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-800">
+                    {contact.phone?.trim() && (
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Phone className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                        <span className="font-bold break-words">{contact.phone}</span>
+                      </div>
+                    )}
+                    {contact.email?.trim() && (
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Mail className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                        <span className="break-words">{contact.email}</span>
+                      </div>
+                    )}
+                    {(contact.address?.trim() || family.familyAddress?.trim() || contact.city?.trim() || contact.state?.trim()) && (
+                      <div className="flex items-start gap-1.5 sm:col-span-2 mt-0.5 min-w-0">
+                        <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                        <span className="text-[11.5px] leading-snug break-words">
+                          {[contact.address?.trim() || family.familyAddress?.trim(), contact.city?.trim(), contact.state?.trim()]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
+
+                {qrMatrix && (
+                  <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '116px' }}>
+                    <div
+                      className="inline-flex flex-col items-center text-center p-1.5 rounded-lg bg-white border shadow-xs"
+                      style={{ borderColor: `${gold}99` }}
+                    >
+                      <div className="w-[68px] h-[68px] p-0.5 relative flex items-center justify-center bg-white">
+                        <svg
+                          viewBox={`0 0 ${qrTotalSize} ${qrTotalSize}`}
+                          shapeRendering="crispEdges"
+                          role="img"
+                          aria-label={`WhatsApp QR code for ${whatsappUrl}`}
+                          data-qr-url={whatsappUrl}
+                          className="w-full h-full"
+                        >
+                          <rect x={0} y={0} width={qrTotalSize} height={qrTotalSize} fill="#ffffff" />
+                          {qrMatrix.cells.map((cell) => (
+                            <rect
+                              key={`${cell.x}-${cell.y}`}
+                              x={cell.x + QR_QUIET_ZONE}
+                              y={cell.y + QR_QUIET_ZONE}
+                              width={1}
+                              height={1}
+                              fill={deepMaroon}
+                            />
+                          ))}
+                          <circle
+                            cx={qrCenter}
+                            cy={qrCenter}
+                            r={qrMatrix.size * 0.09}
+                            fill="#ffffff"
+                            stroke={gold}
+                            strokeWidth={0.45}
+                          />
+                          <circle cx={qrCenter} cy={qrCenter} r={qrMatrix.size * 0.052} fill={saffron} />
+                        </svg>
+                      </div>
+                      <div className="mt-0.5 text-[8.5px] font-bold text-slate-700 leading-tight max-w-[96px]">
+                        Scan to chat on WhatsApp
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="pt-1 text-center text-[10px] text-slate-500 font-serif flex items-center justify-center gap-3">
             <span>卐</span>

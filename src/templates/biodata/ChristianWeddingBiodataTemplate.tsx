@@ -87,7 +87,7 @@ export const ChristianWeddingBiodataTemplate: React.FC<{ data: DocumentData }> =
       </div>
 
       {/* Main Content Grid */}
-      <div className="flex-1 space-y-3 min-h-0">
+      <div className="flex-1 space-y-3">
         {/* Education & Career */}
         {careerItems.length > 0 && (
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">

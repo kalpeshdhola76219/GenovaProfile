@@ -60,6 +60,8 @@ export const BIODATA_LIMITS = {
   fatherOccupation: 60,
   motherOccupation: 60,
   companyName: 60,
+  workLocation: 50,
+  annualIncome: 40,
   anyAddress: 120,
   address: 120,
   familyAddress: 120,
@@ -247,10 +249,6 @@ export function getBiodataSections(rawData: DocumentData): BiodataSections {
 
   // 4. Career & Education Details
   const careerEducation: BiodataFieldItem[] = [];
-  addField(careerEducation, 'education', 'Highest Qualification', personalData.education);
-  addField(careerEducation, 'occupation', 'Occupation', personalData.occupation);
-  addField(careerEducation, 'companyName', 'Company / Organization', personalData.companyName);
-  addField(careerEducation, 'annualIncome', 'Annual Income', personalData.annualIncome);
 
   // Pre-build valid education entries so single vs numbered labels are accurate
   const validEducation = educationList
@@ -293,6 +291,7 @@ export function getBiodataSections(rawData: DocumentData): BiodataSections {
     .filter((item): item is { jobTitle: string; value: string } => item !== null);
 
   const trimmedProfessionalTitle = (personalData.professionalTitle || '').trim();
+  const trimmedOccupation = (personalData.occupation || '').trim();
   const firstExperienceTitle = validExperience[0]?.jobTitle || '';
   const isDuplicateProfessionalTitle =
     trimmedProfessionalTitle !== '' &&
@@ -300,8 +299,19 @@ export function getBiodataSections(rawData: DocumentData): BiodataSections {
     trimmedProfessionalTitle.toLowerCase() === firstExperienceTitle.toLowerCase();
 
   if (!isDuplicateProfessionalTitle) {
-    addField(careerEducation, 'professionalTitle', 'Professional Title', personalData.professionalTitle);
+    addField(careerEducation, 'professionalTitle', 'Occupation', personalData.professionalTitle);
   }
+  if (
+    trimmedOccupation &&
+    (isDuplicateProfessionalTitle ||
+      trimmedOccupation.toLowerCase() !== trimmedProfessionalTitle.toLowerCase())
+  ) {
+    addField(careerEducation, 'occupation', 'Occupation', personalData.occupation);
+  }
+  addField(careerEducation, 'companyName', 'Company / Organization', personalData.companyName);
+  addField(careerEducation, 'workLocation', 'Work Location', personalData.workLocation);
+  addField(careerEducation, 'annualIncome', 'Annual Income', personalData.annualIncome);
+  addField(careerEducation, 'education', 'Highest Qualification', personalData.education);
 
   // Array-based education items (if present)
   validEducation.forEach((edu, idx) => {
