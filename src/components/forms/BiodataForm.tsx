@@ -393,7 +393,19 @@ export const BiodataForm: React.FC<BiodataFormProps> = ({ data, onChange }) => {
                 type="text"
                 value={data.personal?.professionalTitle ?? ''}
                 onChange={(e) => updatePersonal('professionalTitle', e.target.value)}
-                placeholder="e.g. Senior Software Engineer at MNC"
+                placeholder="e.g. Senior Software Engineer"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Company / Organization</label>
+              <input
+                type="text"
+                maxLength={60}
+                value={data.personal?.companyName ?? ''}
+                onChange={(e) => updatePersonal('companyName', e.target.value)}
+                placeholder="e.g. Oracle India"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none"
               />
             </div>

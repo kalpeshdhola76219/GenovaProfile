@@ -21,7 +21,7 @@ export const previewBiodataSampleData: DocumentData = {
   },
   personal: {
     fullName: 'Rahul Sharma',
-    professionalTitle: 'Lead Software Architect at Oracle India',
+    professionalTitle: 'Lead Software Architect',
     profilePhoto: DEFAULT_MALE_AVATAR,
     dateOfBirth: '1996-08-24',
     age: '',
@@ -41,6 +41,7 @@ export const previewBiodataSampleData: DocumentData = {
     manglik: 'Non-Manglik',
     placeOfBirth: 'Ahmedabad, Gujarat',
     timeOfBirth: '07:30 AM',
+    companyName: 'Oracle India',
     workLocation: 'Bengaluru',
     annualIncome: '₹18 LPA',
     diet: 'Vegetarian',

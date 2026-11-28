@@ -79,15 +79,16 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
 
   const primaryCareer = validExperience[0];
 
-  // Header subtitle = job title (+ " at " company if available) ONLY — no degree
+  // Header subtitle = job title (+ " at " company if both exist) ONLY — never dangling " at "
   const subtitleJobTitle = (personal.professionalTitle || primaryCareer?.jobTitle || personal.occupation || '').trim();
-  const subtitleCompany = (primaryCareer?.company || personal.companyName || '').trim();
+  const subtitleCompany = (personal.companyName || primaryCareer?.company || '').trim();
   const headerSubtitle = subtitleJobTitle
     ? subtitleCompany
       ? `${subtitleJobTitle} at ${subtitleCompany}`
       : subtitleJobTitle
     : subtitleCompany;
 
+  const companyName = (personal.companyName || '').trim();
   const workLocation = (personal.workLocation || '').trim();
   const annualIncome = (personal.annualIncome || '').trim();
   const hasEducationBlock = validEducation.length > 0 || Boolean((personal.education || '').trim());
@@ -95,7 +96,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
     validExperience.length > 0 ||
     Boolean((personal.occupation || '').trim()) ||
     Boolean((personal.professionalTitle || '').trim()) ||
-    Boolean((personal.companyName || '').trim()) ||
+    Boolean(companyName) ||
     Boolean(workLocation) ||
     Boolean(annualIncome);
 
@@ -547,8 +548,7 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                     </h3>
                     {(validExperience.length > 0 ||
                       personal.occupation?.trim() ||
-                      personal.professionalTitle?.trim() ||
-                      personal.companyName?.trim()) && (
+                      personal.professionalTitle?.trim()) && (
                       <div className={`grid grid-cols-2 gap-x-4 ${compactLevel >= 2 ? 'gap-y-1' : 'gap-y-1.5'}`}>
                         {validExperience.length > 0 ? (
                           validExperience.map((exp, idx) => {
@@ -584,17 +584,18 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                                 {personal.occupation?.trim() || personal.professionalTitle?.trim()}
                               </div>
                             )}
-                            {personal.companyName?.trim() && (
-                              <div className="text-slate-700 font-medium break-words leading-snug">
-                                {personal.companyName.trim()}
-                              </div>
-                            )}
                           </div>
                         )}
                       </div>
                     )}
-                    {(workLocation || annualIncome) && (
+                    {(companyName || workLocation || annualIncome) && (
                       <div className="mt-1 grid grid-cols-2 gap-x-6 gap-y-0.5">
+                        {companyName && (
+                          <div className="grid grid-cols-[145px_1fr] items-baseline leading-tight min-w-0">
+                            <span className="font-bold text-slate-700 pr-2 break-words">Company / Organization:</span>
+                            <span className="font-semibold text-slate-900 min-w-0 break-words">{companyName}</span>
+                          </div>
+                        )}
                         {workLocation && (
                           <div className="grid grid-cols-[120px_1fr] items-baseline leading-tight min-w-0">
                             <span className="font-bold text-slate-700 pr-2 break-words">Work Location:</span>

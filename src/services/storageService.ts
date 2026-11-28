@@ -142,6 +142,7 @@ export const sanitizeDocument = (doc: any): DocumentData => {
   const personal = {
     ...defaults.personal,
     ...(doc.personal || {}),
+    companyName: typeof doc.personal?.companyName === 'string' ? doc.personal.companyName : '',
     annualIncome: typeof doc.personal?.annualIncome === 'string' ? doc.personal.annualIncome : '',
     workLocation: typeof doc.personal?.workLocation === 'string' ? doc.personal.workLocation : '',
     diet: typeof doc.personal?.diet === 'string' ? doc.personal.diet : '',
