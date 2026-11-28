@@ -239,10 +239,10 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
                 </h2>
                 <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                   {personalItems.map((item) => (
-                    <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight">
-                      <span className="text-zinc-300 font-medium shrink-0">{item.label}</span>
+                    <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight min-w-0">
+                      <span className="text-zinc-300 font-medium pr-1 break-words min-w-0">{item.label}</span>
                       <span className="text-zinc-400 font-bold shrink-0">:</span>
-                      <span className="font-semibold text-white break-words pl-0.5">{item.value}</span>
+                      <span className="font-semibold text-white min-w-0 break-words pl-0.5">{item.value}</span>
                     </div>
                   ))}
                 </div>
@@ -260,10 +260,10 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
                 </h2>
                 <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                   {astrologyItems.map((item) => (
-                    <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight">
-                      <span className="text-zinc-300 font-medium shrink-0">{item.label}</span>
+                    <div key={item.key} className="grid grid-cols-[90px_8px_1fr] items-baseline leading-tight min-w-0">
+                      <span className="text-zinc-300 font-medium pr-1 break-words min-w-0">{item.label}</span>
                       <span className="text-zinc-400 font-bold shrink-0">:</span>
-                      <span className="font-semibold text-white break-words pl-0.5">{item.value}</span>
+                      <span className="font-semibold text-white min-w-0 break-words pl-0.5">{item.value}</span>
                     </div>
                   ))}
                 </div>
@@ -311,10 +311,10 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
               </h2>
               <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {careerItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
-                    <span className="font-semibold text-zinc-600">{item.label}</span>
+                  <div key={item.key} className="grid grid-cols-[120px_10px_1fr] items-baseline leading-snug min-w-0">
+                    <span className="font-semibold text-zinc-600 pr-2 break-words min-w-0">{item.label}</span>
                     <span className="text-zinc-400 font-bold">:</span>
-                    <span className="font-bold text-zinc-900 break-words">{item.value}</span>
+                    <span className="font-bold text-zinc-900 min-w-0 break-words">{item.value}</span>
                   </div>
                 ))}
               </div>
@@ -333,10 +333,10 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
               </h2>
               <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {familyItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
-                    <span className="font-semibold text-zinc-600">{item.label}</span>
+                  <div key={item.key} className="grid grid-cols-[120px_10px_1fr] items-baseline leading-snug min-w-0">
+                    <span className="font-semibold text-zinc-600 pr-2 break-words min-w-0">{item.label}</span>
                     <span className="text-zinc-400 font-bold">:</span>
-                    <span className="font-semibold text-zinc-800 break-words">{item.value}</span>
+                    <span className="font-semibold text-zinc-800 min-w-0 break-words">{item.value}</span>
                   </div>
                 ))}
               </div>
@@ -379,10 +379,10 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
               </h2>
               <div className={rowGapClass} style={{ fontSize: bodyFontSizePx }}>
                 {contactItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[110px_10px_1fr] items-baseline leading-snug">
-                    <span className="font-semibold text-zinc-600">{item.label}</span>
+                  <div key={item.key} className="grid grid-cols-[120px_10px_1fr] items-baseline leading-snug min-w-0">
+                    <span className="font-semibold text-zinc-600 pr-2 break-words min-w-0">{item.label}</span>
                     <span className="text-zinc-400 font-bold">:</span>
-                    <span className="font-semibold text-zinc-900 break-words">{item.value}</span>
+                    <span className="font-semibold text-zinc-900 min-w-0 break-words">{item.value}</span>
                   </div>
                 ))}
               </div>

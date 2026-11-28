@@ -241,10 +241,10 @@ export const RoyalHinduBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
               </div>
               <div className="space-y-0.5 pl-1">
                 {familyItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[100px_10px_1fr] items-baseline leading-snug">
-                    <span className="font-semibold text-zinc-700">{item.label}</span>
+                  <div key={item.key} className="grid grid-cols-[112px_10px_1fr] items-baseline leading-snug min-w-0">
+                    <span className="font-semibold text-zinc-700 pr-2 break-words min-w-0">{item.label}</span>
                     <span className="text-zinc-500 font-bold">:</span>
-                    <span className="font-medium text-zinc-900 break-words">{item.value}</span>
+                    <span className="font-medium text-zinc-900 min-w-0 break-words">{item.value}</span>
                   </div>
                 ))}
               </div>

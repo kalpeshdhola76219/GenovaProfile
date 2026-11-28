@@ -180,10 +180,22 @@ export const sanitizeDocument = (doc: any): DocumentData => {
       }))
     : defaults.experience;
 
+  const normalizedAdditionalMembers = Array.isArray(doc.family?.additionalMembers)
+    ? doc.family.additionalMembers
+        .filter((member: any) => member && typeof member === 'object')
+        .map((member: any, idx: number) => ({
+          id: typeof member.id === 'string' && member.id ? member.id : `custom_${idx + 1}`,
+          relation: typeof member.relation === 'string' ? member.relation : '',
+          name: typeof member.name === 'string' ? member.name : '',
+          occupation: typeof member.occupation === 'string' ? member.occupation : '',
+        }))
+    : defaults.family.additionalMembers || [];
+
   const normalizedFamily = {
     ...defaults.family,
     ...(doc.family || {}),
     familyStatus: typeof doc.family?.familyStatus === 'string' ? doc.family.familyStatus : '',
+    additionalMembers: normalizedAdditionalMembers,
   };
 
   const normalizedMarriage = {

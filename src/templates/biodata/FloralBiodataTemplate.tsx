@@ -99,7 +99,7 @@ export const FloralBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm bg-white/70 p-3 rounded-2xl border border-rose-100">
             {sections.family.map((item) => (
-              <div key={item.key}>
+              <div key={item.key} className="min-w-0 break-words">
                 <span className="font-semibold text-rose-950">{item.label}:</span> {item.value}
               </div>
             ))}

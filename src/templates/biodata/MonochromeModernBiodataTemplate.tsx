@@ -196,10 +196,10 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
               </div>
               <div className="space-y-1 text-[11px] pl-1">
                 {familyItems.map((item) => (
-                  <div key={item.key} className="grid grid-cols-[105px_8px_1fr] items-baseline leading-tight">
-                    <span className="font-semibold text-zinc-600">{item.label}</span>
+                  <div key={item.key} className="grid grid-cols-[115px_8px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-semibold text-zinc-600 pr-2 break-words min-w-0">{item.label}</span>
                     <span className="text-zinc-400 font-bold">:</span>
-                    <span className="font-bold text-zinc-900 break-words">{item.value}</span>
+                    <span className="font-bold text-zinc-900 min-w-0 break-words">{item.value}</span>
                   </div>
                 ))}
               </div>

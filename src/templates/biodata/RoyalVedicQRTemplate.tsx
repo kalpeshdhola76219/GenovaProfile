@@ -8,6 +8,8 @@ import {
   BIODATA_HEADER_LEFT_STYLE,
   BIODATA_HEADER_RIGHT_STYLE,
   BIODATA_HEADER_ROW_STYLE,
+  MAX_ADDITIONAL_FAMILY_MEMBERS,
+  applyBiodataLimitsForRender,
   calculateAge,
   sanitizeDocumentTextFields,
 } from './biodataFields';
@@ -17,7 +19,7 @@ type CompactLevel = 0 | 1 | 2 | 3 | 4 | 5;
 const QR_QUIET_ZONE = 2;
 
 export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
-  const data = sanitizeDocumentTextFields(rawData);
+  const data = applyBiodataLimitsForRender(sanitizeDocumentTextFields(rawData));
   const { personal, contact, education, experience, family, marriage, customization } = data;
   const bgCream = '#fffcf7';
   const deepMaroon = customization.primaryColor || '#6b1111';
@@ -100,6 +102,23 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
     Boolean(workLocation) ||
     Boolean(annualIncome);
 
+  const validAdditionalFamilyMembers = useMemo(
+    () =>
+      (Array.isArray(family.additionalMembers) ? family.additionalMembers : [])
+        .slice(0, MAX_ADDITIONAL_FAMILY_MEMBERS)
+        .map((member) => {
+          if (!member) return null;
+          const label = (member.relation || '').trim();
+          if (!label) return null;
+          const name = (member.name || '').trim();
+          const occ = (member.occupation || '').trim();
+          const value = name ? (occ ? `${name} (${occ})` : name) : '';
+          return { id: member.id, label, value };
+        })
+        .filter((item): item is { id: string; label: string; value: string } => item !== null),
+    [family.additionalMembers]
+  );
+
   const hasFamilySection = Boolean(
     family.fatherName?.trim() ||
       family.fatherOccupation?.trim() ||
@@ -109,7 +128,8 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
       family.sistersCount?.trim() ||
       family.nativePlace?.trim() ||
       family.familyType?.trim() ||
-      family.familyStatus?.trim()
+      family.familyStatus?.trim() ||
+      validAdditionalFamilyMembers.length > 0
   );
 
   const hasProfileExpectations = Boolean(
@@ -117,12 +137,13 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
   );
 
   // Real scannable WhatsApp QR code generated synchronously from contact.phone
+  const rawPhone = rawData?.contact?.phone || '';
   const whatsappUrl = useMemo(() => {
-    const digits = (contact.phone || '').replace(/\D/g, '');
+    const digits = rawPhone.replace(/\D/g, '');
     if (!digits) return '';
     const waDigits = digits.length === 10 ? `91${digits}` : digits;
     return `https://wa.me/${waDigits}`;
-  }, [contact.phone]);
+  }, [rawPhone]);
 
   const qrMatrix = useMemo(() => {
     if (!whatsappUrl) return null;
@@ -681,6 +702,12 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
                     <span className="font-semibold text-slate-900 min-w-0 break-words">{family.familyStatus}</span>
                   </div>
                 )}
+                {validAdditionalFamilyMembers.map((member, idx) => (
+                  <div key={member.id || idx} className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">{member.label}:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{member.value}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

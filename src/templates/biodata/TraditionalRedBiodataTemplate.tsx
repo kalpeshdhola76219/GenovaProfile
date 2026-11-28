@@ -131,7 +131,7 @@ export const TraditionalRedBiodataTemplate: React.FC<{ data: DocumentData }> = (
           </div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs bg-amber-50/50 p-3.5 rounded border border-amber-200/60">
             {sections.family.map((item) => (
-              <div key={item.key}>
+              <div key={item.key} className="min-w-0 break-words">
                 <span className="font-semibold text-stone-700">{item.label}:</span> {item.value}
               </div>
             ))}

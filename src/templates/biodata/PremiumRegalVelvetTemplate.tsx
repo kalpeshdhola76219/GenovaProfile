@@ -128,7 +128,7 @@ export const PremiumRegalVelvetTemplate: React.FC<{ data: DocumentData }> = ({ d
           </h2>
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs bg-white p-3 rounded-lg border border-stone-200">
             {sections.family.map((item) => (
-              <div key={item.key}>
+              <div key={item.key} className="min-w-0 break-words">
                 <span className="text-stone-500">{item.label}:</span>{' '}
                 <strong className="text-stone-900">{item.value}</strong>
               </div>

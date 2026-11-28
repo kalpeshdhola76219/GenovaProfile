@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DocumentData } from '../../types/document';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
+import { applyBiodataLimitsForRender } from '../../templates/biodata/biodataFields';
 
 export interface OnePageFitProps {
   data: DocumentData;
@@ -424,7 +425,7 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
             height: `${TARGET_A4_HEIGHT}px`,
           }}
         >
-          <TemplateComponent data={sanitizeDocumentTextFields(data)} />
+          <TemplateComponent data={applyBiodataLimitsForRender(sanitizeDocumentTextFields(data))} />
         </div>
       </div>
 
@@ -476,7 +477,7 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
             padding: 0,
           }}
         >
-          <TemplateComponent data={sanitizeDocumentTextFields(data)} />
+          <TemplateComponent data={applyBiodataLimitsForRender(sanitizeDocumentTextFields(data))} />
         </div>
 
         {/* Diagonal PREVIEW Watermark Overlay for Unpaid Premium Templates */}

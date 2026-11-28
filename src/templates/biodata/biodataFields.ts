@@ -51,41 +51,177 @@ export const MAX_ADDITIONAL_FAMILY_MEMBERS = 4;
 export const MAX_ADDITIONAL_PHOTOS = 3;
 
 export const BIODATA_LIMITS = {
-  fullName: 60,
-  parentNames: 50,
-  fatherName: 50,
-  motherName: 50,
-  occupations: 60,
-  occupation: 60,
-  fatherOccupation: 60,
-  motherOccupation: 60,
-  companyName: 60,
-  workLocation: 50,
-  annualIncome: 40,
-  anyAddress: 120,
-  address: 120,
-  familyAddress: 120,
-  nativePlace: 50,
-  aboutMe: 350,
-  partnerExpectations: 250,
-  hobbies: 100,
-  interests: 100,
-  lifestyle: 80,
-  education: 80,
-  singleLine: 40,
-  defaultSingleLine: 40,
-  other: 40,
-  default: 40,
+  'personal.fullName': 40,
+  'personal.height': 15,
+  'personal.weight': 15,
+  'personal.bloodGroup': 15,
+  'personal.complexion': 15,
+  'personal.motherTongue': 25,
+  'personal.religion': 25,
+  'personal.caste': 25,
+  'personal.subCaste': 25,
+  'personal.gotra': 25,
+  'personal.rashi': 25,
+  'personal.nakshatra': 25,
+  'personal.placeOfBirth': 30,
+  'personal.workLocation': 30,
+  'personal.professionalTitle': 50,
+  'personal.companyName': 40,
+  'personal.annualIncome': 20,
+  'education.degree': 40,
+  'education.institute': 50,
+  'education.endYear': 9,
+  'family.fatherName': 35,
+  'family.motherName': 35,
+  'family.fatherOccupation': 40,
+  'family.motherOccupation': 40,
+  'family.brothersCount': 3,
+  'family.sistersCount': 3,
+  'family.marriedBrothers': 30,
+  'family.marriedSisters': 30,
+  'family.familyType': 40,
+  'family.nativePlace': 30,
+  'family.additionalMembers.relation': 15,
+  'family.additionalMembers.name': 15,
+  'marriage.hobbies': 80,
+  'marriage.aboutMe': 300,
+  'marriage.partnerExpectations': 250,
+  'contact.phone': 15,
+  'contact.email': 50,
+  'contact.address': 100,
+  'contact.city': 25,
+  'contact.state': 25,
+  'contact.country': 25,
 } as const;
 
+export type BiodataLimitKey = keyof typeof BIODATA_LIMITS;
+
 /**
- * Helper to retrieve character limit for a given field key.
+ * Counts Unicode code points (handles Devanagari/Gujarati letters accurately).
  */
-export function getBiodataFieldLimit(fieldKey: string): number {
-  if (fieldKey in BIODATA_LIMITS) {
-    return BIODATA_LIMITS[fieldKey as keyof typeof BIODATA_LIMITS];
-  }
-  return BIODATA_LIMITS.default;
+export function countChars(value?: string | null): number {
+  if (!value) return 0;
+  return Array.from(value).length;
+}
+
+/**
+ * Slices a value to the character limit for a given biodata path.
+ */
+export function sliceBiodataField(value: string, key: BiodataLimitKey): string {
+  const limit = BIODATA_LIMITS[key];
+  return Array.from(value).slice(0, limit).join('');
+}
+
+/**
+ * Render-time truncation for legacy saved documents exceeding BIODATA_LIMITS.
+ * Returns the original string unchanged when within the limit; appends "…" when cut.
+ */
+export function truncateBiodataText(value: string | undefined | null, key: BiodataLimitKey): string {
+  if (!value) return '';
+  const limit = BIODATA_LIMITS[key];
+  const chars = Array.from(value);
+  if (chars.length <= limit) return value;
+  return `${chars.slice(0, Math.max(1, limit - 1)).join('').trimEnd()}…`;
+}
+
+/**
+ * Returns a render-safe copy of a biodata document with over-limit fields
+ * truncated using "…" without mutating stored user data.
+ */
+export function applyBiodataLimitsForRender(rawData: DocumentData): DocumentData {
+  if (!rawData || rawData.type !== 'biodata') return rawData;
+  const p = rawData.personal || ({} as DocumentData['personal']);
+  const f = rawData.family || ({} as DocumentData['family']);
+  const m = rawData.marriage || ({} as DocumentData['marriage']);
+  const c = rawData.contact || ({} as DocumentData['contact']);
+
+  const cut = (val: string | undefined, key: BiodataLimitKey): string | undefined =>
+    typeof val === 'string' ? truncateBiodataText(val, key) : val;
+
+  return {
+    ...rawData,
+    personal: {
+      ...p,
+      fullName: cut(p.fullName, 'personal.fullName') ?? '',
+      height: cut(p.height, 'personal.height'),
+      weight: cut(p.weight, 'personal.weight'),
+      bloodGroup: cut(p.bloodGroup, 'personal.bloodGroup'),
+      complexion: cut(p.complexion, 'personal.complexion'),
+      motherTongue: cut(p.motherTongue, 'personal.motherTongue'),
+      religion: cut(p.religion, 'personal.religion'),
+      caste: cut(p.caste, 'personal.caste'),
+      subCaste: cut(p.subCaste, 'personal.subCaste'),
+      gotra: cut(p.gotra, 'personal.gotra'),
+      rashi: cut(p.rashi, 'personal.rashi'),
+      nakshatra: cut(p.nakshatra, 'personal.nakshatra'),
+      placeOfBirth: cut(p.placeOfBirth, 'personal.placeOfBirth'),
+      workLocation: cut(p.workLocation, 'personal.workLocation'),
+      professionalTitle: cut(p.professionalTitle, 'personal.professionalTitle'),
+      occupation: cut(p.occupation, 'personal.professionalTitle'),
+      companyName: cut(p.companyName, 'personal.companyName'),
+      annualIncome: cut(p.annualIncome, 'personal.annualIncome'),
+    },
+    education: Array.isArray(rawData.education)
+      ? rawData.education.map((edu) =>
+          edu
+            ? {
+                ...edu,
+                degree: cut(edu.degree, 'education.degree') ?? '',
+                institute: cut(edu.institute, 'education.institute') ?? '',
+                endYear: cut(edu.endYear, 'education.endYear'),
+              }
+            : edu
+        )
+      : rawData.education,
+    family: {
+      ...f,
+      fatherName: cut(f.fatherName, 'family.fatherName'),
+      motherName: cut(f.motherName, 'family.motherName'),
+      fatherOccupation: cut(f.fatherOccupation, 'family.fatherOccupation'),
+      motherOccupation: cut(f.motherOccupation, 'family.motherOccupation'),
+      brothersCount: cut(f.brothersCount, 'family.brothersCount'),
+      sistersCount: cut(f.sistersCount, 'family.sistersCount'),
+      marriedBrothers: cut(f.marriedBrothers, 'family.marriedBrothers'),
+      marriedSisters: cut(f.marriedSisters, 'family.marriedSisters'),
+      familyType: cut(f.familyType, 'family.familyType'),
+      nativePlace: cut(f.nativePlace, 'family.nativePlace'),
+      familyAddress: cut(f.familyAddress, 'contact.address'),
+      additionalMembers: Array.isArray(f.additionalMembers)
+        ? f.additionalMembers.map((member) =>
+            member
+              ? {
+                  ...member,
+                  relation: cut(member.relation, 'family.additionalMembers.relation') ?? '',
+                  name: cut(member.name, 'family.additionalMembers.name') ?? '',
+                }
+              : member
+          )
+        : f.additionalMembers,
+    },
+    marriage: {
+      ...m,
+      hobbies: cut(m.hobbies, 'marriage.hobbies'),
+      aboutMe: cut(m.aboutMe, 'marriage.aboutMe'),
+      partnerExpectations: cut(m.partnerExpectations, 'marriage.partnerExpectations'),
+    },
+    contact: {
+      ...c,
+      phone: cut(c.phone, 'contact.phone') ?? '',
+      email: cut(c.email, 'contact.email') ?? '',
+      address: cut(c.address, 'contact.address'),
+      city: cut(c.city, 'contact.city'),
+      state: cut(c.state, 'contact.state'),
+      country: cut(c.country, 'contact.country'),
+    },
+    summary: typeof rawData.summary === 'string' ? truncateBiodataText(rawData.summary, 'marriage.aboutMe') : rawData.summary,
+  };
+}
+
+/**
+ * Helper to retrieve character limit for a given biodata field path.
+ */
+export function getBiodataFieldLimit(fieldKey: BiodataLimitKey): number {
+  return BIODATA_LIMITS[fieldKey];
 }
 
 export interface BiodataFieldItem {
@@ -173,7 +309,7 @@ function addField(
  * Skips empty fields and formats multi-item fields cleanly.
  */
 export function getBiodataSections(rawData: DocumentData): BiodataSections {
-  const data = sanitizeDocumentTextFields(rawData);
+  const data = applyBiodataLimitsForRender(sanitizeDocumentTextFields(rawData));
   const personalData = data?.personal || ({} as DocumentData['personal']);
   const familyData = data?.family || ({} as DocumentData['family']);
   const marriageData = data?.marriage || ({} as DocumentData['marriage']);
@@ -228,22 +364,24 @@ export function getBiodataSections(rawData: DocumentData): BiodataSections {
   addField(family, 'nativePlace', 'Native Place', familyData.nativePlace);
   addField(family, 'familyAddress', 'Family Address', familyData.familyAddress);
 
-  // Additional Family Members (up to MAX_ADDITIONAL_FAMILY_MEMBERS = 4)
+  // Additional Family Members / Custom Family Detail (up to MAX_ADDITIONAL_FAMILY_MEMBERS = 4)
+  // Always appended LAST in the Family section.
+  // Printed as soon as relation (custom name / label) is non-empty; answer (name) may be empty ('').
   if (Array.isArray(familyData.additionalMembers)) {
     familyData.additionalMembers.slice(0, MAX_ADDITIONAL_FAMILY_MEMBERS).forEach((member, idx) => {
       if (!member) return;
-      const name = (member.name || '').trim();
-      const relation = (member.relation || '').trim();
-      const occ = (member.occupation || '').trim();
+      const relation = sanitizeText((member.relation || '').trim());
+      if (!relation) return;
 
-      if (name || relation || occ) {
-        const label = relation || `Family Member ${idx + 1}`;
-        const valParts = [name, occ ? `(${occ})` : ''].filter(Boolean);
-        const val = valParts.join(' ').trim() || occ || relation;
-        if (val) {
-          addField(family, `additionalMember_${idx + 1}`, label, val);
-        }
-      }
+      const name = sanitizeText((member.name || '').trim());
+      const occ = sanitizeText((member.occupation || '').trim());
+      const value = name ? (occ ? `${name} (${occ})` : name) : '';
+
+      family.push({
+        key: `additionalMember_${idx + 1}`,
+        label: relation,
+        value,
+      });
     });
   }
 
