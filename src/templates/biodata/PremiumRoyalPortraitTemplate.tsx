@@ -8,11 +8,12 @@ import {
   getBiodataSections,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const PremiumRoyalPortraitTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
-  const primary = customization.primaryColor || '#064e3b';
+  const primary = resolvePrimaryColor(customization.primaryColor, '#064e3b', customization.colorsCustomized);
   const gold = customization.secondaryColor || '#b45309';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cinzel');
   const baseFontSize =
@@ -203,7 +204,8 @@ export const PremiumRoyalPortraitTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       {sections.contact.length > 0 && (
-        <div className="pt-3 border-t border-stone-200 text-xs text-stone-500" style={BIODATA_HEADER_ROW_STYLE}>
+        <div className="pt-3 border-t border-stone-200 text-xs text-stone-500">
+          <div style={BIODATA_HEADER_ROW_STYLE}>
           <span className="font-cinzel uppercase text-[11px] tracking-wider" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle', color: gold }}>
             Royal Portrait Dignity Edition
           </span>
@@ -213,6 +215,7 @@ export const PremiumRoyalPortraitTemplate: React.FC<{ data: DocumentData }> = ({
                 <strong>{item.label}:</strong> {item.value}
               </span>
             ))}
+          </div>
           </div>
         </div>
       )}

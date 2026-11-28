@@ -4,8 +4,8 @@ import { getBiodataSections } from './biodataFields';
 
 export const PremiumRoyalBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
-  const royalBlue = '#1e1b4b';
-  const gold = '#ca8a04';
+  const royalBlue = customization.primaryColor || '#1e1b4b';
+  const gold = customization.accentColor || '#ca8a04';
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(
@@ -21,7 +21,7 @@ export const PremiumRoyalBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       }}
     >
       <div className="text-center pb-4 border-b-2 mb-6" style={{ borderColor: gold }}>
-        <p className="text-xs uppercase tracking-widest font-cinzel font-bold text-amber-700">
+        <p className="text-xs uppercase tracking-widest font-cinzel font-bold" style={{ color: gold }}>
           ❖ Royal Alliance Biodata ❖
         </p>
         <h1 className="text-3xl font-extrabold uppercase mt-1 font-cinzel" style={{ color: royalBlue }}>

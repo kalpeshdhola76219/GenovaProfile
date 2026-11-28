@@ -207,6 +207,7 @@ export interface DocumentCustomization {
   primaryColor?: string;
   accentColor?: string;
   secondaryColor?: string;
+  colorsCustomized?: boolean;
   paperColor?: string;
   showPhoto?: boolean;
   justifyText?: boolean;

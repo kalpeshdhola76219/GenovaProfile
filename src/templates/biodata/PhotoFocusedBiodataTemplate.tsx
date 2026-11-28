@@ -11,6 +11,7 @@ import {
 export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#065f46';
   const sections = getBiodataSections(data);
 
   return (
@@ -20,7 +21,10 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
-      <div className="flex gap-8 items-center bg-gradient-to-r from-emerald-50 to-teal-50/40 p-6 rounded-2xl border border-emerald-100 mb-6">
+      <div
+        className="flex gap-8 items-center p-6 rounded-2xl border mb-6"
+        style={{ backgroundColor: `${primary}0f`, borderColor: `${primary}26` }}
+      >
         {customization.showPhoto !== false && personal.profilePhoto ? (
           <div className="w-40 h-48 rounded-2xl overflow-hidden shadow-lg border-4 border-white shrink-0">
             <img
@@ -32,21 +36,24 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
             />
           </div>
         ) : (
-          <div className="w-32 h-36 rounded-2xl bg-emerald-100 flex items-center justify-center text-3xl font-bold text-emerald-800 shrink-0">
+          <div
+            className="w-32 h-36 rounded-2xl flex items-center justify-center text-3xl font-bold shrink-0"
+            style={{ backgroundColor: `${primary}1f`, color: primary }}
+          >
             {personal.fullName?.charAt(0) || 'B'}
           </div>
         )}
         <div className="flex-1">
-          <span className="text-xs uppercase tracking-widest text-emerald-700 font-bold">Matrimonial Biodata</span>
+          <span className="text-xs uppercase tracking-widest font-bold" style={{ color: primary }}>Matrimonial Biodata</span>
           <h1 className="text-3xl font-black tracking-tight text-slate-900 mt-1 font-matrimonial-heading">
             {personal.fullName || 'Full Name'}
           </h1>
           {personal.professionalTitle && (
-            <p className="text-sm font-semibold text-emerald-800 mt-0.5">{personal.professionalTitle}</p>
+            <p className="text-sm font-semibold mt-0.5" style={{ color: primary }}>{personal.professionalTitle}</p>
           )}
           {(personal.religion || personal.caste) && (
             <div className="flex flex-wrap gap-2 mt-3 text-xs">
-              <span className="bg-white px-2.5 py-1 rounded-md border border-emerald-200 font-medium">
+              <span className="bg-white px-2.5 py-1 rounded-md border font-medium" style={{ borderColor: `${primary}44` }}>
                 {[personal.religion, personal.caste, personal.subCaste ? `(${personal.subCaste})` : null].filter(Boolean).join(' • ')}
               </span>
             </div>
@@ -58,7 +65,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         <div className="space-y-4">
           {sections.personal.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Personal Details
               </h2>
               <div className="space-y-1.5 text-xs">
@@ -74,7 +81,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
           {sections.astrology.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Astrological Details
               </h2>
               <div className="space-y-1.5 text-xs">
@@ -90,7 +97,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
           {sections.family.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Family Background
               </h2>
               <div className="space-y-1.5 text-xs">
@@ -108,7 +115,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         <div className="space-y-4">
           {sections.careerEducation.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Education & Career
               </h2>
               <div className="space-y-2 text-xs">
@@ -124,7 +131,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
           {sections.aboutAndInterests.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 About & Lifestyle
               </h2>
               <div className="space-y-1 text-xs text-slate-700">
@@ -139,7 +146,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
           {sections.expectations.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Partner Preferences
               </h2>
               <div className="space-y-1 text-xs text-slate-700">
@@ -158,7 +165,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-4 avoid-break bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 font-matrimonial-heading">{sec.title}</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 font-matrimonial-heading" style={{ color: primary }}>{sec.title}</h2>
               {sec.items ? (
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {sec.items.map((i) => (
@@ -177,7 +184,7 @@ export const PhotoFocusedBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {personal.extraPhotos && personal.extraPhotos.length > 0 && (
         <div className="mb-4 avoid-break bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2 font-matrimonial-heading" style={{ color: primary }}>
             Additional Photos
           </h2>
           <div className="flex gap-3">

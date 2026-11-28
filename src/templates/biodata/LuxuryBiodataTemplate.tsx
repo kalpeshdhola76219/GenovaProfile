@@ -1,11 +1,12 @@
 import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getBiodataSections } from './biodataFields';
+import { resolvePrimaryColor, resolveAccentColor } from './biodataPalette';
 
 export const LuxuryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
-  const primary = customization.primaryColor || '#701a75';
-  const gold = customization.accentColor || '#ca8a04';
+  const primary = resolvePrimaryColor(customization.primaryColor, '#701a75', customization.colorsCustomized);
+  const gold = resolveAccentColor(customization.accentColor, '#ca8a04', customization.colorsCustomized);
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(

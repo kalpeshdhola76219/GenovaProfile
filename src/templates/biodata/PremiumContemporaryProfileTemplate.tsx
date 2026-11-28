@@ -5,6 +5,8 @@ import { getBiodataSections } from './biodataFields';
 
 export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#0c4a6e';
+  const accent = customization.accentColor || '#0284c7';
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
     customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13px]';
@@ -16,7 +18,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs mb-6">
         <div className="flex gap-6 items-center">
           {customization.showPhoto !== false && personal.profilePhoto && (
-            <div className="w-32 h-36 rounded-2xl overflow-hidden border-2 border-sky-100 shadow-sm shrink-0">
+            <div className="w-32 h-36 rounded-2xl overflow-hidden border-2 shadow-sm shrink-0" style={{ borderColor: `${primary}26` }}>
               <img
                 src={personal.profilePhoto}
                 alt={personal.fullName}
@@ -29,7 +31,10 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           <div className="flex-1">
             {(personal.religion || personal.caste) && (
               <div className="flex items-center gap-2 mb-1">
-                <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800">
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider"
+                  style={{ backgroundColor: `${primary}1c`, color: primary }}
+                >
                   {personal.religion || 'Matrimonial Profile'}
                 </span>
                 {personal.caste && (
@@ -39,7 +44,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
                 )}
               </div>
             )}
-            <h1 className={`text-3xl font-extrabold text-slate-900 tracking-tight ${fontClass}`}>
+            <h1 className={`text-3xl font-extrabold tracking-tight ${fontClass}`} style={{ color: primary }}>
               {personal.fullName || 'Ananya Iyer'}
             </h1>
             {personal.professionalTitle && (
@@ -54,7 +59,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           {sections.personal.length > 0 && (
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span>✦</span> Personal Vitals
+                <span style={{ color: accent }}>✦</span> Personal Vitals
               </h2>
               <div className="space-y-2 text-xs">
                 {sections.personal.map((item) => (
@@ -103,7 +108,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           {sections.careerEducation.length > 0 && (
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span>✦</span> Professional & Academic Background
+                <span style={{ color: accent }}>✦</span> Professional & Academic Background
               </h2>
               <div className="space-y-2 text-xs">
                 {sections.careerEducation.map((item) => (
@@ -119,7 +124,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           {sections.family.length > 0 && (
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span>✦</span> Family Background
+                <span style={{ color: accent }}>✦</span> Family Background
               </h2>
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                 {sections.family.map((item) => (
@@ -135,12 +140,12 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           {sections.aboutAndInterests.length > 0 && (
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5 font-matrimonial-heading">
-                <span>✦</span> About & Lifestyle
+                <span style={{ color: accent }}>✦</span> About & Lifestyle
               </h2>
               <div className="space-y-1 text-xs text-slate-700">
                 {sections.aboutAndInterests.map((item) => (
                   <div key={item.key}>
-                    <strong className="text-sky-900">{item.label}:</strong> {item.value}
+                    <strong style={{ color: primary }}>{item.label}:</strong> {item.value}
                   </div>
                 ))}
               </div>
@@ -148,16 +153,19 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           )}
 
           {sections.expectations.length > 0 && (
-            <div className="bg-gradient-to-r from-sky-50 to-indigo-50/50 p-4 rounded-2xl border border-sky-100 flex items-start gap-3">
+            <div
+              className="p-4 rounded-2xl border flex items-start gap-3"
+              style={{ backgroundColor: `${primary}0f`, borderColor: `${primary}26` }}
+            >
               <span className="text-xl">💍</span>
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-900 mb-1 font-matrimonial-heading">
+                <div className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>
                   Partner Preferences
                 </div>
                 <div className="space-y-1 text-xs text-slate-700">
                   {sections.expectations.map((item) => (
                     <div key={item.key}>
-                      <strong className="text-sky-900">{item.label}:</strong> {item.value}
+                      <strong style={{ color: primary }}>{item.label}:</strong> {item.value}
                     </div>
                   ))}
                 </div>
@@ -181,7 +189,7 @@ export const PremiumContemporaryProfileTemplate: React.FC<{ data: DocumentData }
           {personal.extraPhotos && personal.extraPhotos.length > 0 && (
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span>✦</span> Additional Photos
+                <span style={{ color: accent }}>✦</span> Additional Photos
               </h2>
               <div className="flex gap-3">
                 {personal.extraPhotos.map((photo, idx) => (

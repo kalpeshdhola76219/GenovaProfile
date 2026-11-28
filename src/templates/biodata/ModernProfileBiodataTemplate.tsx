@@ -14,6 +14,7 @@ import {
 export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#0f172a';
   const sections = getBiodataSections(data);
 
   return (
@@ -23,7 +24,11 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
-      <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-2xl mb-6 shadow-sm" style={BIODATA_HEADER_ROW_STYLE}>
+      <div
+        className="text-white p-6 rounded-2xl mb-6 shadow-sm"
+        style={{ background: `linear-gradient(to right, ${primary}, ${primary}e6)` }}
+      >
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
           <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Personal & Marriage Profile</span>
           <h1 className="text-3xl font-black text-white mt-1 font-matrimonial-heading">
@@ -51,12 +56,13 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
             />
           </div>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-6 mb-5">
         {sections.personal.length > 0 && (
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}2b` }}>
               Personal Profile
             </h2>
             <div className="space-y-1.5 text-xs">
@@ -72,7 +78,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.astrology.length > 0 && (
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}2b` }}>
               Astrological & Physical
             </h2>
             <div className="space-y-1.5 text-xs">
@@ -89,7 +95,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
       {sections.careerEducation.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}2b` }}>
             Education & Profession
           </h2>
           <div className="grid grid-cols-2 gap-3 text-xs">
@@ -105,7 +111,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
       {sections.family.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}2b` }}>
             Family Information
           </h2>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -121,7 +127,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
       {sections.aboutAndInterests.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>
             About & Lifestyle
           </h2>
           <div className="space-y-1 text-xs text-slate-700">
@@ -136,7 +142,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
       {sections.expectations.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>
             Partner Expectations
           </h2>
           <div className="space-y-1 text-xs text-slate-700">
@@ -153,7 +159,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-3 avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1 font-matrimonial-heading">{sec.title}</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>{sec.title}</h2>
               {sec.items ? (
                 <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                   {sec.items.map((i) => (
@@ -172,7 +178,7 @@ export const ModernProfileBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
       {personal.extraPhotos && personal.extraPhotos.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}2b` }}>
             Additional Photos
           </h2>
           <div className="flex gap-3">

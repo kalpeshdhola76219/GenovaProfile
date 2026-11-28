@@ -10,6 +10,8 @@ import {
 } from '../../data/sampleData';
 import { getPreviewDataForTemplate } from '../../data/previewSampleData';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
+import { applyBiodataTheme } from '../../utils/biodataTheme';
+import { OnePageFit } from '../preview/OnePageFit';
 import {
   X,
   ArrowLeft,
@@ -128,6 +130,8 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   if (!isOpen || !template) return null;
 
   const TemplateComponent = template.component;
+  const isBiodata = template.type === 'biodata';
+  const ONE_PAGE_BADGE_HEIGHT_PX = 44;
 
   // Use user data if explicitly selected AND user data is filled; otherwise always render sample data
   const previewData =
@@ -288,22 +292,33 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
         <div
           style={{
             width: `${Math.round(800 * zoom)}px`,
-            minHeight: `${Math.round(1130 * zoom)}px`,
+            ...(isBiodata
+              ? { height: `${Math.round((1131 + ONE_PAGE_BADGE_HEIGHT_PX) * zoom)}px` }
+              : { minHeight: `${Math.round(1130 * zoom)}px` }),
             position: 'relative',
           }}
           className="my-auto transition-all"
           onClick={(e) => e.stopPropagation()}
         >
           <div
-            className="transition-transform duration-150 origin-top-left shadow-2xl rounded-sm"
+            className={`transition-transform duration-150 origin-top-left rounded-sm${isBiodata ? '' : ' shadow-2xl'}`}
             style={{
               transform: `scale(${zoom})`,
               transformOrigin: 'top left',
               width: '800px',
-              minHeight: '1130px',
+              ...(isBiodata
+                ? { height: `${1131 + ONE_PAGE_BADGE_HEIGHT_PX}px` }
+                : { minHeight: '1130px' }),
             }}
           >
-            <TemplateComponent data={sanitizeDocumentTextFields(previewData)} />
+            {isBiodata ? (
+              <OnePageFit
+                data={applyBiodataTheme(sanitizeDocumentTextFields(previewData))}
+                TemplateComponent={TemplateComponent}
+              />
+            ) : (
+              <TemplateComponent data={sanitizeDocumentTextFields(previewData)} />
+            )}
           </div>
         </div>
       </div>

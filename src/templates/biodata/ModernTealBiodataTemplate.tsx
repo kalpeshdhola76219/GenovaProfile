@@ -21,8 +21,16 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
   const sections = getBiodataSections(data);
   const { personal, marriage, contact, customization } = data;
 
-  const tealBg = customization.primaryColor || '#123940'; // Deep Dark Teal
-  const goldAccent = customization.secondaryColor || customization.accentColor || '#eab308'; // Radiant Warm Gold
+  const chosenPrimary = customization.primaryColor?.trim();
+  const chosenAccent = (customization.secondaryColor || customization.accentColor)?.trim();
+  const inheritedPrimary =
+    !customization.colorsCustomized &&
+    (!chosenPrimary || chosenPrimary.toLowerCase() === '#991b1b' || chosenPrimary.toLowerCase() === '#881337');
+  const inheritedAccent =
+    !customization.colorsCustomized &&
+    (!chosenAccent || chosenAccent.toLowerCase() === '#b45309');
+  const tealBg = inheritedPrimary ? '#123940' : (chosenPrimary || '#123940'); // Deep Dark Teal
+  const goldAccent = inheritedAccent ? '#eab308' : (chosenAccent || '#eab308'); // Radiant Warm Gold
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
     customization.fontSize === 'sm' ? 'text-[11px]' : customization.fontSize === 'lg' ? 'text-[13px]' : 'text-[12px]';
@@ -51,7 +59,8 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
       }}
     >
       {/* Top Header Banner: Cursive Name, Bio & Profile Photo */}
-      <div className="pt-7 px-8 pb-5 bg-white relative" style={BIODATA_HEADER_ROW_STYLE}>
+      <div className="pt-7 px-8 pb-5 bg-white relative">
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
           {/* Script / Stylized Name */}
           <h1
@@ -119,6 +128,7 @@ export const ModernTealBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Main Two-Tone Split Layout */}

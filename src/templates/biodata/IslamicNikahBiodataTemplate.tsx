@@ -11,8 +11,8 @@ import {
 export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
-  const emerald = '#065f46';
-  const gold = '#d97706';
+  const emerald = customization.primaryColor || '#065f46';
+  const gold = customization.accentColor || '#d97706';
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(
@@ -28,11 +28,11 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       }}
     >
       <div className="text-center pb-4 border-b-2 mb-6" style={{ borderColor: gold }}>
-        <p className="text-lg font-bold tracking-widest text-emerald-800 font-serif">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+        <p className="text-lg font-bold tracking-widest font-serif" style={{ color: emerald }}>بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
         <p className="text-xs uppercase tracking-widest font-sans font-semibold mt-1" style={{ color: gold }}>
           In the Name of Allah, the Most Beneficent, the Most Merciful
         </p>
-        <h1 className="text-3xl font-extrabold uppercase mt-2 font-cinzel text-emerald-950">
+        <h1 className="text-3xl font-extrabold uppercase mt-2 font-cinzel" style={{ color: emerald }}>
           Matrimonial Nikah Biodata
         </h1>
         <p className="text-2xl font-bold text-stone-900 font-cinzel mt-1">
@@ -62,10 +62,10 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           </div>
         )}
         {personalItems.length > 0 && (
-          <div className="flex-1 bg-white p-4 rounded-xl border shadow-xs" style={{ borderColor: '#a7f3d0' }}>
-            <h2 className="text-xs font-bold uppercase tracking-wider mb-2 font-cinzel text-emerald-900 border-b pb-1 border-emerald-100" style={BIODATA_HEADER_ROW_STYLE}>
+          <div className="flex-1 bg-white p-4 rounded-xl border shadow-xs" style={{ borderColor: `${emerald}44` }}>
+            <h2 className="text-xs font-bold uppercase tracking-wider mb-2 font-cinzel border-b pb-1" style={{ ...BIODATA_HEADER_ROW_STYLE, color: emerald, borderColor: `${emerald}26` }}>
               <span style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>Personal Details</span>
-              <span className="text-[10px] text-emerald-700 font-sans" style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle' }}>Deen & Values</span>
+              <span className="text-[10px] font-sans" style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', color: emerald }}>Deen & Values</span>
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
               {personalItems.map((item) => (
@@ -126,11 +126,11 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.aboutAndInterests.length > 0 && (
         <div className="mb-4 avoid-break p-3.5 bg-emerald-50/40 rounded-xl border border-emerald-100 text-xs">
-          <span className="font-bold uppercase tracking-wider block mb-1 text-emerald-900 font-cinzel">About & Lifestyle</span>
+          <span className="font-bold uppercase tracking-wider block mb-1 font-cinzel" style={{ color: emerald }}>About & Lifestyle</span>
           <div className="space-y-1 text-stone-700">
             {sections.aboutAndInterests.map((item) => (
               <div key={item.key}>
-                <span className="font-semibold text-emerald-950">{item.label}:</span> {item.value}
+                <span className="font-semibold" style={{ color: emerald }}>{item.label}:</span> {item.value}
               </div>
             ))}
           </div>
@@ -139,11 +139,11 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.expectations.length > 0 && (
         <div className="mb-4 avoid-break p-3.5 bg-emerald-50/40 rounded-xl border border-emerald-100 text-xs">
-          <span className="font-bold uppercase tracking-wider block mb-1 text-emerald-900 font-cinzel">Partner Expectations</span>
+          <span className="font-bold uppercase tracking-wider block mb-1 font-cinzel" style={{ color: emerald }}>Partner Expectations</span>
           <div className="space-y-1 text-stone-700">
             {sections.expectations.map((item) => (
               <div key={item.key}>
-                <span className="font-semibold text-emerald-950">{item.label}:</span> {item.value}
+                <span className="font-semibold" style={{ color: emerald }}>{item.label}:</span> {item.value}
               </div>
             ))}
           </div>
@@ -154,7 +154,7 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-4 avoid-break p-3 bg-white rounded-xl border border-emerald-100 text-xs">
-              <span className="font-bold uppercase tracking-wider block mb-1 text-emerald-900 font-cinzel">{sec.title}</span>
+              <span className="font-bold uppercase tracking-wider block mb-1 font-cinzel" style={{ color: emerald }}>{sec.title}</span>
               <p className="text-stone-700 leading-relaxed">{sec.content}</p>
             </div>
           ))}
@@ -182,7 +182,8 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       )}
 
       {sections.contact.length > 0 && (
-        <div className="pt-3 border-t-2 text-xs" style={{ ...BIODATA_HEADER_ROW_STYLE, borderColor: gold }}>
+        <div className="pt-3 border-t-2 text-xs" style={{ borderColor: gold }}>
+          <div style={BIODATA_HEADER_ROW_STYLE}>
           <div className="text-stone-600 font-sans flex flex-wrap gap-3" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
             {sections.contact.map((item) => (
               <span key={item.key}>
@@ -190,8 +191,9 @@ export const IslamicNikahBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
               </span>
             ))}
           </div>
-          <div className="text-emerald-800 font-bold uppercase tracking-widest text-[10px] font-sans" style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '110px' }}>
+          <div className="font-bold uppercase tracking-widest text-[10px] font-sans" style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '110px', color: emerald }}>
             Alhamdulillah
+          </div>
           </div>
         </div>
       )}

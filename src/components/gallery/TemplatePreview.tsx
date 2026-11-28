@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { TemplateMetadata, DocumentData } from '../../types/document';
 import { getPreviewDataForTemplate } from '../../data/previewSampleData';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
+import { applyBiodataTheme } from '../../utils/biodataTheme';
 
 interface TemplatePreviewProps {
   template: TemplateMetadata;
@@ -161,7 +162,15 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
             }}
             className="origin-top-left transition-transform duration-75"
           >
-            <TemplateComponent data={sanitizeDocumentTextFields(previewData)} />
+            <TemplateComponent
+              data={applyBiodataTheme(
+                sanitizeDocumentTextFields(
+                  template.type === 'biodata'
+                    ? { ...previewData, templateId: template.id }
+                    : previewData
+                )
+              )}
+            />
           </div>
         </TemplateErrorBoundary>
       )}

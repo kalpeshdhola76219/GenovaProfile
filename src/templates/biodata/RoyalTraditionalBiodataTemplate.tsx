@@ -4,8 +4,8 @@ import { getBiodataSections } from './biodataFields';
 
 export const RoyalTraditionalBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
-  const royal = '#831843';
-  const gold = '#b45309';
+  const royal = customization.primaryColor || '#831843';
+  const gold = customization.accentColor || '#b45309';
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(

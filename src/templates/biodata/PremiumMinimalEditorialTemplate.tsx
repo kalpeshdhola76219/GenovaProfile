@@ -15,6 +15,7 @@ import {
 export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#1c1917';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cormorant');
   const baseFontSize =
     customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13.5px]';
@@ -23,7 +24,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
   return (
     <div className={`document-page-sheet p-12 bg-[#faf9f6] text-stone-900 shadow-sm ${baseFontSize}`}>
-      <div className="pb-6 mb-8 border-b border-stone-200">
+      <div className="pb-6 mb-8 border-b" style={{ borderColor: `${primary}26` }}>
         <div className="mb-3" style={BIODATA_HEADER_ROW_STYLE}>
           <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-stone-400" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'baseline' }}>
             Matrimonial Profile
@@ -34,7 +35,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
         </div>
         <div style={BIODATA_HEADER_ROW_STYLE}>
           <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'bottom' }}>
-            <h1 className={`text-5xl font-light tracking-tight text-stone-900 leading-none ${fontClass}`}>
+            <h1 className={`text-5xl font-light tracking-tight leading-none ${fontClass}`} style={{ color: primary }}>
               {personal.fullName || 'Devina Kapoor'}
             </h1>
             {personal.professionalTitle && (
@@ -68,7 +69,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
         <div className="col-span-4 space-y-6">
           {sections.personal.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Vital Details
               </h2>
               <div className="space-y-2 text-xs font-sans">
@@ -84,7 +85,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
           {sections.astrology.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Astrology
               </h2>
               <div className="space-y-2 text-xs font-sans">
@@ -100,7 +101,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
           {sections.family.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Family Lineage
               </h2>
               <div className="space-y-2 text-xs font-sans">
@@ -118,7 +119,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
         <div className="col-span-5 space-y-6">
           {sections.careerEducation.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Career & Academics
               </h2>
               <div className="space-y-3">
@@ -134,7 +135,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
           {sections.aboutAndInterests.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 About & Lifestyle
               </h2>
               <div className="space-y-2 text-xs text-stone-700 font-sans">
@@ -151,7 +152,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
             <>
               {customSections.map((sec) => (
                 <section key={sec.id}>
-                  <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+                  <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                     {sec.title}
                   </h2>
                   <p className="text-xs text-stone-700 font-sans">{sec.content}</p>
@@ -164,7 +165,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
         <div className="col-span-3 space-y-6">
           {sections.expectations.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Partner Preferences
               </h2>
               <div className="space-y-2 text-xs text-stone-700 font-sans">
@@ -179,7 +180,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
           {sections.contact.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Communication
               </h2>
               <div className="space-y-2 text-xs font-sans text-stone-700">
@@ -194,7 +195,7 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
 
           {personal.extraPhotos && personal.extraPhotos.length > 0 && (
             <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400 mb-3 pb-1 border-b border-stone-200">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3 pb-1 border-b" style={{ color: primary, opacity: 0.55, borderColor: `${primary}26` }}>
                 Photos
               </h2>
               <div className="flex flex-col gap-2">
@@ -214,9 +215,11 @@ export const PremiumMinimalEditorialTemplate: React.FC<{ data: DocumentData }> =
         </div>
       </div>
 
-      <div className="pt-4 border-t border-stone-200 text-[11px] text-stone-400 font-mono" style={BIODATA_HEADER_ROW_STYLE}>
-        <span style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>EDITORIAL ALLIANCE DOSSIER</span>
-        <span style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle' }}>STRICTLY CONFIDENTIAL</span>
+      <div className="pt-4 border-t text-[11px] text-stone-400 font-mono" style={{ borderColor: `${primary}26` }}>
+        <div style={BIODATA_HEADER_ROW_STYLE}>
+          <span style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>EDITORIAL ALLIANCE DOSSIER</span>
+          <span style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle' }}>STRICTLY CONFIDENTIAL</span>
+        </div>
       </div>
     </div>
   );

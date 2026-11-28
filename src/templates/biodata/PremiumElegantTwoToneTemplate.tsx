@@ -8,11 +8,12 @@ import {
   getBiodataSections,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const PremiumElegantTwoToneTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
-  const sapphireNavy = customization.primaryColor || '#0f172a';
+  const sapphireNavy = resolvePrimaryColor(customization.primaryColor, '#0f172a', customization.colorsCustomized);
   const champagneGold = customization.secondaryColor || '#d97706';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cinzel');
   const baseFontSize =

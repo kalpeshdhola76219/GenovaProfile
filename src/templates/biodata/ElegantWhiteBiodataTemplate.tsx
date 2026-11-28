@@ -4,6 +4,8 @@ import { getBiodataSections } from './biodataFields';
 
 export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#334155';
+  const accent = customization.accentColor || '#94a3b8';
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(
@@ -17,9 +19,9 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         fontSize: customization.fontSize === 'sm' ? '14px' : customization.fontSize === 'lg' ? '17px' : '15px',
       }}
     >
-      <div className="text-center pb-6 border-b border-slate-200 mb-8">
-        <span className="text-xs uppercase tracking-widest text-slate-400 font-sans">Matrimonial Profile</span>
-        <h1 className="text-3xl font-normal tracking-wide text-slate-900 mt-2 font-playfair italic">
+      <div className="text-center pb-6 border-b mb-8" style={{ borderColor: `${primary}33` }}>
+        <span className="text-xs uppercase tracking-widest font-sans" style={{ color: accent }}>Matrimonial Profile</span>
+        <h1 className="text-3xl font-normal tracking-wide mt-2 font-playfair italic" style={{ color: primary }}>
           {personal.fullName || 'Full Name'}
         </h1>
         {(personal.religion || personal.caste) && (
@@ -43,7 +45,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         )}
         {personalItems.length > 0 && (
           <div className="flex-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
               Personal Information
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -59,7 +61,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.astrology.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Horoscope / Astrology Details
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -74,7 +76,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.careerEducation.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Education & Career
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -89,7 +91,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.family.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Family Information
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -104,7 +106,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.aboutAndInterests.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             About & Lifestyle
           </h2>
           <div className="space-y-1 text-sm">
@@ -119,7 +121,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {sections.expectations.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Partner Expectations
           </h2>
           <div className="space-y-1 text-sm">
@@ -136,7 +138,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-4 avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
                 {sec.title}
               </h2>
               {sec.items ? (
@@ -157,7 +159,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
 
       {personal.extraPhotos && personal.extraPhotos.length > 0 && (
         <div className="mb-6 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Additional Photos
           </h2>
           <div className="flex gap-3">
@@ -176,7 +178,7 @@ export const ElegantWhiteBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       )}
 
       {sections.contact.length > 0 && (
-        <div className="mt-8 pt-4 border-t border-slate-200 text-center text-xs text-slate-500 font-sans avoid-break">
+        <div className="mt-8 pt-4 border-t text-center text-xs text-slate-500 font-sans avoid-break" style={{ borderColor: `${primary}33` }}>
           <div className="flex justify-center flex-wrap gap-4">
             {sections.contact.map((item) => (
               <span key={item.key}>

@@ -4,6 +4,8 @@ import { getBiodataSections } from './biodataFields';
 
 export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#44403c';
+  const accent = customization.accentColor || '#a8a29e';
   const sections = getBiodataSections(data);
 
   // Exclude fields shown in header
@@ -13,14 +15,15 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
   return (
     <div
-      className="document-page-sheet p-8 font-jakarta text-stone-900 border-4 border-stone-300 relative bg-[#fffdfb]"
+      className="document-page-sheet p-8 font-jakarta text-stone-900 border-4 relative bg-[#fffdfb]"
       style={{
+        borderColor: `${primary}44`,
         fontSize: customization.fontSize === 'sm' ? '14px' : customization.fontSize === 'lg' ? '17px' : '15px',
       }}
     >
-      <div className="text-center pb-4 border-b border-stone-200 mb-6">
+      <div className="text-center pb-4 border-b mb-6" style={{ borderColor: `${accent}66` }}>
         <span className="text-xs uppercase tracking-widest text-stone-500 font-sans">Matrimonial Biodata</span>
-        <h1 className="text-3xl font-normal text-stone-900 mt-1 font-playfair italic">
+        <h1 className="text-3xl font-normal mt-1 font-playfair italic" style={{ color: primary }}>
           {personal.fullName || 'Rahul Sharma'}
         </h1>
         {(personal.religion || personal.caste) && (
@@ -44,7 +47,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
         )}
         {personalItems.length > 0 && (
           <div className="flex-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
               Personal Details
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -60,7 +63,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {sections.astrology.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Horoscope / Astrology Details
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs bg-stone-50 p-3 rounded">
@@ -75,7 +78,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {sections.careerEducation.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Academics & Profession
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -90,7 +93,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {sections.family.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Family Lineage
           </h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs bg-stone-50 p-3 rounded">
@@ -105,7 +108,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {sections.aboutAndInterests.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             About & Lifestyle
           </h2>
           <div className="space-y-1 text-xs">
@@ -120,7 +123,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {sections.expectations.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Partner Preferences
           </h2>
           <div className="space-y-1 text-xs">
@@ -137,7 +140,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-4 avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
                 {sec.title}
               </h2>
               {sec.items ? (
@@ -158,7 +161,7 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
 
       {personal.extraPhotos && personal.extraPhotos.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-stone-700 border-b border-stone-200 pb-1 mb-2 font-sans">
+          <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 font-sans" style={{ color: primary, borderColor: `${primary}33` }}>
             Additional Photos
           </h2>
           <div className="flex gap-3">
@@ -177,11 +180,11 @@ export const ElegantClassicBiodataTemplate: React.FC<{ data: DocumentData }> = (
       )}
 
       {sections.contact.length > 0 && (
-        <div className="mt-5 pt-3 border-t border-stone-300 text-center text-xs text-stone-600 font-sans avoid-break">
+        <div className="mt-5 pt-3 border-t text-center text-xs text-stone-600 font-sans avoid-break" style={{ borderColor: `${primary}44` }}>
           <div className="flex justify-center flex-wrap gap-4">
             {sections.contact.map((item) => (
               <span key={item.key}>
-                <strong className="text-stone-700">{item.label}:</strong> {item.value}
+                <strong style={{ color: primary }}>{item.label}:</strong> {item.value}
               </span>
             ))}
           </div>

@@ -1,10 +1,11 @@
 import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getBiodataSections } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const ModernIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
-  const primary = customization.primaryColor || '#c2410c';
+  const primary = resolvePrimaryColor(customization.primaryColor, '#c2410c', customization.colorsCustomized);
   const sections = getBiodataSections(data);
 
   const personalItems = sections.personal.filter(

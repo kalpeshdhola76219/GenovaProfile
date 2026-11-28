@@ -15,12 +15,13 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { getBiodataSections } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const ElegantBlueWeddingTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
 
-  const royalNavy = customization.primaryColor || '#0c4a6e';
+  const royalNavy = resolvePrimaryColor(customization.primaryColor, '#0c4a6e', customization.colorsCustomized);
   const gold = customization.accentColor || '#b45309';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cormorant');
   const baseFontSize =

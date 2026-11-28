@@ -13,6 +13,8 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
   const data = sanitizeDocumentTextFields(rawData);
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
+  const primary = customization.primaryColor || '#78350f';
+  const accent = customization.accentColor || '#d97706';
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
@@ -39,7 +41,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       {/* Top Circular Header */}
       <div className="text-center pb-4 border-b border-stone-200 mb-3 shrink-0">
         {customization.showPhoto !== false && (
-          <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-amber-500 shadow-md mx-auto mb-2 p-0.5 bg-white">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-4 shadow-md mx-auto mb-2 p-0.5 bg-white" style={{ borderColor: accent }}>
             {personal.profilePhoto ? (
               <img
                 src={personal.profilePhoto}
@@ -49,14 +51,17 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
                 className="w-full h-full object-cover object-top rounded-full"
               />
             ) : (
-              <div className="w-full h-full rounded-full bg-amber-100 flex items-center justify-center text-2xl font-bold text-amber-800">
+              <div
+                className="w-full h-full rounded-full flex items-center justify-center text-2xl font-bold"
+                style={{ backgroundColor: `${primary}1f`, color: primary }}
+              >
                 {personal.fullName?.charAt(0) || 'M'}
               </div>
             )}
           </div>
         )}
-        <span className="text-xs uppercase tracking-widest text-amber-700 font-sans font-bold">Matrimonial Biodata</span>
-        <h1 className="text-2xl font-extrabold uppercase mt-0.5 font-cinzel text-stone-900">
+        <span className="text-xs uppercase tracking-widest font-sans font-bold" style={{ color: accent }}>Matrimonial Biodata</span>
+        <h1 className="text-2xl font-extrabold uppercase mt-0.5 font-cinzel" style={{ color: primary }}>
           {personal.fullName || 'MATRIMONIAL PROFILE'}
         </h1>
       </div>
@@ -66,7 +71,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Personal Details */}
         {personalItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               Personal Profile
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -83,7 +88,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Astrology Details */}
         {astrologyItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               Kundali & Astrology
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -100,7 +105,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Education & Career */}
         {careerItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               Education & Professional Career
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -117,7 +122,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Family Details */}
         {familyItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               Family Heritage
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -134,7 +139,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* About & Interests */}
         {aboutItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               About & Lifestyle
             </h2>
             <div className="space-y-1 text-xs">
@@ -151,7 +156,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Expectations */}
         {expectationsItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1 font-cinzel" style={{ color: primary }}>
               Partner Preferences
             </h2>
             <div className="space-y-1 text-xs italic text-stone-700">
@@ -165,7 +170,7 @@ export const CircularPhotoBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Contact Information */}
         {contactItems.length > 0 && (
           <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-amber-900 border-b border-stone-200 pb-1 mb-1.5 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-stone-200 pb-1 mb-1.5 font-cinzel" style={{ color: primary }}>
               Contact Information
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">

@@ -13,6 +13,8 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
   const data = sanitizeDocumentTextFields(rawData);
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
+  const primary = customization.primaryColor || '#134e4a';
+  const accent = customization.accentColor || '#0d9488';
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
@@ -37,7 +39,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       }}
     >
       {/* Top Banner Header */}
-      <div className="flex gap-6 items-center border-b-2 border-teal-800 pb-4 mb-3 shrink-0">
+      <div className="flex gap-6 items-center border-b-2 pb-4 mb-3 shrink-0" style={{ borderColor: primary }}>
         {customization.showPhoto !== false && (
           <div className="shrink-0">
             {personal.profilePhoto ? (
@@ -46,19 +48,23 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
                 alt={personal.fullName || 'Candidate'}
                 crossOrigin="anonymous"
                 referrerPolicy="no-referrer"
-                className="w-24 h-28 object-cover object-top rounded-2xl border-2 border-teal-600 shadow-sm"
+                className="w-24 h-28 object-cover object-top rounded-2xl border-2 shadow-sm"
+                style={{ borderColor: accent }}
               />
             ) : null}
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <span className="text-[10.5px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 px-2 py-0.5 rounded">
+          <span
+            className="text-[10.5px] font-bold uppercase tracking-widest px-2 py-0.5 rounded"
+            style={{ color: accent, backgroundColor: `${primary}14` }}
+          >
             Matrimonial Biodata
           </span>
           <h1 className="text-2xl font-black text-slate-900 mt-1 font-matrimonial-heading truncate">
             {personal.fullName || 'MATRIMONIAL PROFILE'}
           </h1>
-          <p className="text-xs font-semibold text-teal-800 mt-0.5 truncate">
+          <p className="text-xs font-semibold mt-0.5 truncate" style={{ color: primary }}>
             {[
               personal.occupation || personal.professionalTitle,
               personal.caste || personal.religion,
@@ -76,7 +82,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Personal Details */}
           {personalItems.length > 0 && (
             <div className="p-3 bg-teal-50/50 rounded-xl border border-teal-100">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 border-b border-teal-200 pb-1 mb-1.5 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-1.5 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}33` }}>
                 Personal Particulars
               </h2>
               <div className="space-y-1 text-xs">
@@ -93,7 +99,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Astrology & Kundali */}
           {astrologyItems.length > 0 && (
             <div className="p-3 bg-teal-50/50 rounded-xl border border-teal-100">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 border-b border-teal-200 pb-1 mb-1.5 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-1.5 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}33` }}>
                 Horoscope & Kundali
               </h2>
               <div className="space-y-1 text-xs">
@@ -110,7 +116,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* About & Interests */}
           {aboutItems.length > 0 && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 mb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>
                 About & Interests
               </h2>
               <div className="space-y-1 text-xs text-slate-700">
@@ -129,7 +135,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Education & Career */}
           {careerItems.length > 0 && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 border-b border-slate-200 pb-1 mb-1.5 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-1.5 font-matrimonial-heading" style={{ color: primary }}>
                 Education & Career
               </h2>
               <div className="space-y-1 text-xs">
@@ -146,7 +152,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Family Details */}
           {familyItems.length > 0 && (
             <div className="p-3 bg-teal-50/50 rounded-xl border border-teal-100">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 border-b border-teal-200 pb-1 mb-1.5 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b pb-1 mb-1.5 font-matrimonial-heading" style={{ color: primary, borderColor: `${primary}33` }}>
                 Family Background
               </h2>
               <div className="space-y-1 text-xs">
@@ -163,7 +169,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Partner Expectations */}
           {expectationsItems.length > 0 && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 mb-1 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-1 font-matrimonial-heading" style={{ color: primary }}>
                 Partner Preferences
               </h2>
               <div className="space-y-1 text-xs italic text-slate-700">
@@ -177,7 +183,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
           {/* Contact Details */}
           {contactItems.length > 0 && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-teal-900 border-b border-slate-200 pb-1 mb-1.5 font-matrimonial-heading">
+              <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-1.5 font-matrimonial-heading" style={{ color: primary }}>
                 Contact Information
               </h2>
               <div className="space-y-1 text-xs">
@@ -213,7 +219,7 @@ export const ContemporaryBiodataTemplate: React.FC<{ data: DocumentData }> = ({ 
       </div>
 
       {/* Footer */}
-      <div className="mt-3 pt-2 border-t-2 border-teal-800 text-center text-xs text-slate-600 shrink-0">
+      <div className="mt-3 pt-2 border-t-2 text-center text-xs text-slate-600 shrink-0" style={{ borderColor: primary }}>
         Confidential Matrimonial Profile
       </div>
     </div>

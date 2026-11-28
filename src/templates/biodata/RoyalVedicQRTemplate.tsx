@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { DocumentData } from '../../types/document';
 import { getStaticFontClass } from '../../utils/fontClassMap';
 import { GaneshaVector, ToranArchPattern } from './decorativeAssets';
@@ -7,8 +8,13 @@ import {
   BIODATA_HEADER_LEFT_STYLE,
   BIODATA_HEADER_RIGHT_STYLE,
   BIODATA_HEADER_ROW_STYLE,
+  calculateAge,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+
+type CompactLevel = 0 | 1 | 2 | 3 | 4 | 5;
+
+const QR_QUIET_ZONE = 2;
 
 export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
@@ -21,44 +27,290 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
   const baseFontSize =
     customization.fontSize === 'sm' ? 'text-[11.5px]' : customization.fontSize === 'lg' ? 'text-[13.5px]' : 'text-[12.5px]';
 
-  const kundaliItems: { label: string; value?: string }[] = [
-    { label: 'Date of Birth', value: personal.dateOfBirth },
-    { label: 'Time of Birth', value: personal.timeOfBirth },
-    { label: 'Place of Birth', value: personal.placeOfBirth },
-    { label: 'Rashi / Moon Sign', value: personal.rashi },
-    { label: 'Nakshatra', value: personal.nakshatra },
-    { label: 'Gotra', value: personal.gotra },
-    { label: 'Manglik Status', value: personal.manglik },
-    { label: 'Sub-Caste', value: personal.subCaste },
-    { label: 'Mother Tongue', value: personal.motherTongue },
-  ].filter((item) => item.value && item.value.trim() !== '');
+  const resolvedAge = (personal.age || '').trim() || calculateAge(personal.dateOfBirth);
+  // Display personal.gender strictly as entered; never default to "Other"; hide row if empty
+  const resolvedGender = typeof personal.gender === 'string' ? personal.gender.trim() : '';
 
-  const physicalItems: { label: string; value?: string }[] = [
-    { label: 'Height', value: personal.height },
-    { label: 'Weight', value: personal.weight },
-    { label: 'Complexion', value: personal.complexion },
-    { label: 'Blood Group', value: personal.bloodGroup },
-    { label: 'Marital Status', value: personal.maritalStatus },
-    { label: 'Lifestyle / Diet', value: marriage.lifestyle },
-  ].filter((item) => item.value && item.value.trim() !== '');
+  // Personal Details (3-column grid -> 4 compact rows instead of 6, placed before Kundali)
+  const personalItems: { label: string; value: string }[] = [
+    { label: 'Gender', value: resolvedGender },
+    { label: 'Age', value: resolvedAge },
+    { label: 'Date of Birth', value: (personal.dateOfBirth || '').trim() },
+    { label: 'Height', value: (personal.height || '').trim() },
+    { label: 'Weight', value: (personal.weight || '').trim() },
+    { label: 'Complexion', value: (personal.complexion || '').trim() },
+    { label: 'Blood Group', value: (personal.bloodGroup || '').trim() },
+    { label: 'Marital Status', value: (personal.maritalStatus || '').trim() },
+    { label: 'Religion', value: (personal.religion || '').trim() },
+    { label: 'Caste', value: (personal.caste || '').trim() },
+    { label: 'Sub-Caste', value: (personal.subCaste || '').trim() },
+    { label: 'Mother Tongue', value: (personal.motherTongue || '').trim() },
+  ].filter((item) => item.value !== '');
 
-  const primaryEducation = education[0];
-  const primaryCareer = experience[0];
+  // Kundali keeps strictly astrological details
+  const kundaliItems: { label: string; value: string }[] = [
+    { label: 'Time of Birth', value: (personal.timeOfBirth || '').trim() },
+    { label: 'Place of Birth', value: (personal.placeOfBirth || '').trim() },
+    { label: 'Rashi / Moon Sign', value: (personal.rashi || '').trim() },
+    { label: 'Nakshatra', value: (personal.nakshatra || '').trim() },
+    { label: 'Gotra', value: (personal.gotra || '').trim() },
+    { label: 'Manglik Status', value: (personal.manglik || '').trim() },
+  ].filter((item) => item.value !== '');
+
+  // Lifestyle / Diet combines diet & lifestyle cleanly without duplicates or stray separators
+  const lifestyleDietValue = useMemo(() => {
+    const diet = (personal.diet || '').trim();
+    const lifestyle = (marriage.lifestyle || '').trim();
+    if (diet && lifestyle) {
+      if (lifestyle.toLowerCase().includes(diet.toLowerCase())) return lifestyle;
+      if (diet.toLowerCase().includes(lifestyle.toLowerCase())) return diet;
+      return `${diet} • ${lifestyle}`;
+    }
+    return lifestyle || diet;
+  }, [personal.diet, marriage.lifestyle]);
+
+  // Clean filtered Education and Career lists
+  const validEducation = useMemo(
+    () =>
+      (Array.isArray(education) ? education : []).filter(
+        (edu) => edu && (edu.degree?.trim() || edu.institute?.trim() || edu.endYear?.trim() || edu.score?.trim())
+      ),
+    [education]
+  );
+
+  const validExperience = useMemo(
+    () =>
+      (Array.isArray(experience) ? experience : []).filter(
+        (exp) => exp && (exp.jobTitle?.trim() || exp.company?.trim() || exp.location?.trim() || exp.achievements?.trim())
+      ),
+    [experience]
+  );
+
+  const primaryCareer = validExperience[0];
+
+  // Header subtitle = job title (+ " at " company if available) ONLY — no degree
+  const subtitleJobTitle = (personal.professionalTitle || primaryCareer?.jobTitle || personal.occupation || '').trim();
+  const subtitleCompany = (primaryCareer?.company || personal.companyName || '').trim();
+  const headerSubtitle = subtitleJobTitle
+    ? subtitleCompany
+      ? `${subtitleJobTitle} at ${subtitleCompany}`
+      : subtitleJobTitle
+    : subtitleCompany;
+
+  const annualIncome = (personal.annualIncome || '').trim();
+  const hasEducationBlock = validEducation.length > 0 || Boolean((personal.education || '').trim());
+  const hasCareerBlock =
+    validExperience.length > 0 ||
+    Boolean((personal.occupation || '').trim()) ||
+    Boolean((personal.professionalTitle || '').trim()) ||
+    Boolean((personal.companyName || '').trim()) ||
+    Boolean(annualIncome);
+
+  const hasFamilySection = Boolean(
+    family.fatherName?.trim() ||
+      family.fatherOccupation?.trim() ||
+      family.motherName?.trim() ||
+      family.motherOccupation?.trim() ||
+      family.brothersCount?.trim() ||
+      family.sistersCount?.trim() ||
+      family.nativePlace?.trim() ||
+      family.familyType?.trim() ||
+      family.familyStatus?.trim()
+  );
+
+  const hasProfileExpectations = Boolean(
+    marriage.aboutMe?.trim() || lifestyleDietValue || marriage.partnerExpectations?.trim()
+  );
+
+  // Real scannable WhatsApp QR code generated synchronously from contact.phone
+  const whatsappUrl = useMemo(() => {
+    const digits = (contact.phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const waDigits = digits.length === 10 ? `91${digits}` : digits;
+    return `https://wa.me/${waDigits}`;
+  }, [contact.phone]);
+
+  const qrMatrix = useMemo(() => {
+    if (!whatsappUrl) return null;
+    try {
+      const qr = QRCode.create(whatsappUrl, { errorCorrectionLevel: 'Q' });
+      const size = qr.modules.size;
+      const cells: { x: number; y: number }[] = [];
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          if (qr.modules.get(row, col)) {
+            cells.push({ x: col, y: row });
+          }
+        }
+      }
+      return { size, cells };
+    } catch {
+      return null;
+    }
+  }, [whatsappUrl]);
+
+  // 5-step auto-compaction on bodyRef (measured synchronously in useLayoutEffect + after document.fonts.ready)
+  // Step 0: default (mb-5, gap-y-1.5, photo w-32 h-44, default font, Kundali 2-col)
+  // Step 1: section gap mb-5 -> mb-3
+  // Step 2: row spacing smaller + photo w-28 h-40
+  // Step 3: base font -1px (min 10.5px)
+  // Step 4: base font -2px (min 10.5px)
+  // Step 5: merge Kundali into a single compact 3-column grid
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [compactLevel, setCompactLevel] = useState<CompactLevel>(0);
+
+  const contentSignature = useMemo(
+    () =>
+      JSON.stringify([
+        personalItems,
+        kundaliItems,
+        validEducation,
+        validExperience,
+        personal.education || '',
+        personal.occupation || '',
+        personal.professionalTitle || '',
+        personal.companyName || '',
+        annualIncome,
+        family,
+        marriage.aboutMe || '',
+        lifestyleDietValue,
+        marriage.partnerExpectations || '',
+        contact,
+        personal.profilePhoto || '',
+        customization.showPhoto !== false,
+        customization.fontFamily || '',
+        customization.fontSize || '',
+      ]),
+    [
+      personalItems,
+      kundaliItems,
+      validEducation,
+      validExperience,
+      personal.education,
+      personal.occupation,
+      personal.professionalTitle,
+      personal.companyName,
+      annualIncome,
+      family,
+      marriage.aboutMe,
+      lifestyleDietValue,
+      marriage.partnerExpectations,
+      contact,
+      personal.profilePhoto,
+      customization.showPhoto,
+      customization.fontFamily,
+      customization.fontSize,
+    ]
+  );
+
+  const lastSignatureRef = useRef(contentSignature);
+
+  useLayoutEffect(() => {
+    if (lastSignatureRef.current !== contentSignature) {
+      lastSignatureRef.current = contentSignature;
+      if (compactLevel !== 0) {
+        setCompactLevel(0);
+        return;
+      }
+    }
+
+    const el = bodyRef.current;
+    if (!el || el.clientHeight <= 0) return;
+
+    if (el.scrollHeight > el.clientHeight + 1 && compactLevel < 5) {
+      setCompactLevel((prev) => (prev < 5 ? ((prev + 1) as CompactLevel) : prev));
+    }
+  }, [contentSignature, compactLevel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const checkOverflow = () => {
+      if (cancelled) return;
+      const el = bodyRef.current;
+      if (!el || el.clientHeight <= 0) return;
+      if (el.scrollHeight > el.clientHeight + 1) {
+        setCompactLevel((prev) => (prev < 5 ? ((prev + 1) as CompactLevel) : prev));
+      }
+    };
+
+    const scheduleRecheck = () => {
+      if (cancelled) return;
+      raf1 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        raf2 = window.requestAnimationFrame(checkOverflow);
+      });
+    };
+
+    const fontsReady =
+      typeof document !== 'undefined' && document.fonts && document.fonts.ready
+        ? document.fonts.ready
+        : Promise.resolve();
+
+    fontsReady.then(scheduleRecheck).catch(scheduleRecheck);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && bodyRef.current) {
+      observer = new ResizeObserver(checkOverflow);
+      observer.observe(bodyRef.current);
+    }
+
+    return () => {
+      cancelled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (observer) observer.disconnect();
+    };
+  }, [contentSignature]);
+
+  const defaultBodyPx = customization.fontSize === 'sm' ? 11.5 : customization.fontSize === 'lg' ? 13 : 12;
+  const bodyFontPx =
+    compactLevel <= 2
+      ? defaultBodyPx
+      : compactLevel === 3
+        ? Math.max(10.5, defaultBodyPx - 1)
+        : Math.max(10.5, defaultBodyPx - 2);
+  const bodyFontSize = `${bodyFontPx}px`;
+  const noteFontSize = `${Math.max(10.5, bodyFontPx - 0.5)}px`;
+
+  const sectionMarginClass =
+    compactLevel === 0 ? 'mb-5' : compactLevel <= 2 ? 'mb-3' : compactLevel === 3 ? 'mb-2.5' : 'mb-2';
+  const headingMarginClass =
+    compactLevel >= 4 ? 'pb-0.5 mb-1' : compactLevel >= 2 ? 'pb-0.5 mb-1.5' : 'pb-1 mb-2';
+  const headingTextClass =
+    compactLevel >= 4
+      ? 'text-[13px] font-extrabold uppercase tracking-wider font-serif'
+      : 'text-sm font-extrabold uppercase tracking-wider font-serif';
+  const gridGapYClass = compactLevel >= 2 ? 'gap-y-0.5' : 'gap-y-1.5';
+  const cardPaddingClass = compactLevel >= 4 ? 'px-2 py-1' : compactLevel >= 2 ? 'px-2 py-1.5' : 'p-2';
+  const boxPaddingClass = compactLevel >= 4 ? 'px-2 py-1' : compactLevel >= 2 ? 'px-2.5 py-1.5' : 'p-2.5';
+  const paragraphLeadingClass = compactLevel >= 2 ? 'leading-snug' : 'leading-relaxed';
+
+  const photoSizeClass = compactLevel >= 2 ? 'w-28 h-40' : 'w-32 h-44';
+  const photoColWidth = compactLevel >= 2 ? '120px' : '136px';
+  const useCompactKundali = compactLevel >= 5;
+
+  const qrTotalSize = qrMatrix ? qrMatrix.size + QR_QUIET_ZONE * 2 : 0;
+  const qrCenter = qrTotalSize / 2;
 
   return (
     <div
-      className={`document-page-sheet relative shadow-md flex flex-col justify-between overflow-hidden text-slate-800 font-jakarta ${baseFontSize}`}
+      className={`document-page-sheet relative shadow-md flex flex-col overflow-hidden text-slate-800 font-jakarta ${baseFontSize} ${fontClass}`}
       style={{
         boxSizing: 'border-box',
         width: '210mm',
         minHeight: '297mm',
+        height: '297mm',
         maxWidth: '210mm',
         backgroundColor: bgCream,
-        padding: '8mm 9mm',
+        padding: '6mm 8mm',
       }}
     >
+      {/* Strict flex column inside border frame: [header shrink-0] [body flex-1 min-h-0 overflow-hidden] [contact+QR footer shrink-0] */}
       <div
-        className="w-full h-full flex flex-col justify-between relative p-5 rounded-lg"
+        className="w-full flex-1 min-h-0 flex flex-col justify-start relative px-4 py-3 rounded-lg"
         style={{
           border: `2px solid ${gold}`,
           outline: `1px solid ${deepMaroon}33`,
@@ -66,246 +318,397 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
           backgroundColor: '#fffdfa',
         }}
       >
-        <div className="absolute top-1 left-1 w-6 h-6 border-t-2 border-l-2" style={{ borderColor: deepMaroon }} />
-        <div className="absolute top-1 right-1 w-6 h-6 border-t-2 border-r-2" style={{ borderColor: deepMaroon }} />
-        <div className="absolute bottom-1 left-1 w-6 h-6 border-b-2 border-l-2" style={{ borderColor: deepMaroon }} />
-        <div className="absolute bottom-1 right-1 w-6 h-6 border-b-2 border-r-2" style={{ borderColor: deepMaroon }} />
+        <div className="absolute top-1 left-1 w-6 h-6 border-t-2 border-l-2 pointer-events-none" style={{ borderColor: deepMaroon }} />
+        <div className="absolute top-1 right-1 w-6 h-6 border-t-2 border-r-2 pointer-events-none" style={{ borderColor: deepMaroon }} />
+        <div className="absolute bottom-1 left-1 w-6 h-6 border-b-2 border-l-2 pointer-events-none" style={{ borderColor: deepMaroon }} />
+        <div className="absolute bottom-1 right-1 w-6 h-6 border-b-2 border-r-2 pointer-events-none" style={{ borderColor: deepMaroon }} />
 
-        <div className="relative text-center pb-2 border-b" style={{ borderColor: `${gold}55` }}>
-          <div className="w-full mb-1 flex justify-center opacity-85">
-            <ToranArchPattern color={gold} />
-          </div>
-          <div className="flex items-center justify-center gap-3">
-            <GaneshaVector size={38} color={deepMaroon} variant="maroon" />
-            <div>
-              <p
-                className="text-xl sm:text-2xl font-black tracking-[0.18em] uppercase font-serif"
-                style={{ color: deepMaroon }}
-              >
-                ॥ श्री गणेशाय नमः ॥
-              </p>
-              <div className="flex items-center justify-center gap-2 mt-0.5">
-                <span className="w-8 h-px" style={{ backgroundColor: gold }} />
-                <span className="text-[10.5px] uppercase tracking-widest font-bold font-serif" style={{ color: saffron }}>
-                  शुभ विवाह Shubh Vivah Biodata
-                </span>
-                <span className="w-8 h-px" style={{ backgroundColor: gold }} />
+        {/* HEADER BLOCK (shrink-0): Ornament Header + Name/Subtitle/Photo */}
+        <div className="shrink-0">
+          {/* Ornament Header */}
+          <div className="relative text-center pb-1 border-b" style={{ borderColor: `${gold}55` }}>
+            <div className="w-full flex justify-center opacity-85">
+              <ToranArchPattern color={gold} />
+            </div>
+            <div className="flex items-center justify-center gap-2.5 -mt-0.5">
+              <GaneshaVector size={32} color={deepMaroon} variant="maroon" />
+              <div>
+                <p
+                  className="text-lg sm:text-xl font-black tracking-[0.18em] uppercase font-serif leading-tight"
+                  style={{ color: deepMaroon }}
+                >
+                  ॥ श्री गणेशाय नमः ॥
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  <span className="w-8 h-px" style={{ backgroundColor: gold }} />
+                  <span className="text-[10px] uppercase tracking-widest font-bold font-serif" style={{ color: saffron }}>
+                    शुभ विवाह Shubh Vivah Biodata
+                  </span>
+                  <span className="w-8 h-px" style={{ backgroundColor: gold }} />
+                </div>
               </div>
+            </div>
+          </div>
+
+          {/* Name, Subtitle & Photo Header (tight spacing directly below ornament header) */}
+          <div className="mt-1 mb-1.5 px-1.5" style={{ overflow: 'visible' }}>
+            <div style={{ ...BIODATA_HEADER_ROW_STYLE, overflow: 'visible' }}>
+              <div
+                style={{
+                  ...BIODATA_HEADER_LEFT_STYLE,
+                  verticalAlign: 'middle',
+                  overflow: 'visible',
+                  wordBreak: 'break-word',
+                }}
+              >
+                <div
+                  className="inline-block px-2.5 py-0.5 rounded-sm text-[10px] uppercase font-bold tracking-wider mb-1"
+                  style={{ backgroundColor: `${deepMaroon}12`, color: deepMaroon }}
+                >
+                  {personal.caste || personal.religion || 'Hindu'} •{' '}
+                  {personal.gotra ? `Gotra: ${personal.gotra}` : 'Matrimonial Profile'}
+                </div>
+                <h1
+                  className="text-2xl sm:text-3xl font-black font-serif tracking-wide leading-tight"
+                  style={{
+                    color: deepMaroon,
+                    overflow: 'visible',
+                    wordBreak: 'break-word',
+                    overflowWrap: 'break-word',
+                  }}
+                >
+                  {personal.fullName || 'Candidate Name'}
+                </h1>
+                {headerSubtitle && (
+                  <p
+                    className="text-sm font-semibold mt-0.5 leading-snug"
+                    style={{
+                      color: saffron,
+                      overflow: 'visible',
+                      wordBreak: 'break-word',
+                      overflowWrap: 'break-word',
+                    }}
+                  >
+                    {headerSubtitle}
+                  </p>
+                )}
+              </div>
+              {customization.showPhoto !== false && (
+                <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: photoColWidth }}>
+                  {personal.profilePhoto ? (
+                    <div
+                      className={`${photoSizeClass} rounded-md p-1 shadow-md relative overflow-hidden inline-block`}
+                      style={{
+                        backgroundColor: '#fff',
+                        border: `2px solid ${gold}`,
+                        outline: `1px solid ${deepMaroon}40`,
+                      }}
+                    >
+                      <img
+                        src={personal.profilePhoto}
+                        alt={personal.fullName}
+                        crossOrigin="anonymous"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top rounded-sm"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`${photoSizeClass} rounded-md inline-flex flex-col items-center justify-center text-slate-400 bg-amber-50/60`}
+                      style={{ border: `1.5px dashed ${gold}` }}
+                    >
+                      <User size={36} className="opacity-60 mb-1" style={{ color: deepMaroon }} />
+                      <span className="text-[10px] font-serif uppercase tracking-wider text-slate-500">Photo</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="mt-3.5 mb-3 px-2" style={BIODATA_HEADER_ROW_STYLE}>
-          <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
-            <div
-              className="inline-block px-2.5 py-0.5 rounded-sm text-[10px] uppercase font-bold tracking-wider mb-1"
-              style={{ backgroundColor: `${deepMaroon}12`, color: deepMaroon }}
-            >
-              {personal.caste || personal.religion || 'Hindu'} • {personal.gotra ? `Gotra: ${personal.gotra}` : 'Matrimonial Profile'}
+        {/* BODY BLOCK (flex-1 min-h-0 overflow-hidden): auto-compacts across 5 steps so content fits strictly above contact footer */}
+        <div
+          ref={bodyRef}
+          data-compact-level={compactLevel}
+          className="flex-1 min-h-0 overflow-hidden px-1"
+        >
+          {/* Personal Details (3 columns -> 4 compact rows) */}
+          {personalItems.length > 0 && (
+            <div className={`avoid-break ${sectionMarginClass}`}>
+              <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
+                <span className="w-1.5 h-1.5 rotate-45 shrink-0" style={{ backgroundColor: deepMaroon }} />
+                <h2 className={headingTextClass} style={{ color: deepMaroon }}>
+                  Personal Details (व्यक्तिगत विवरण)
+                </h2>
+              </div>
+              <div className={`grid grid-cols-3 gap-x-3 ${gridGapYClass}`} style={{ fontSize: bodyFontSize }}>
+                {personalItems.map((item, idx) => (
+                  <div key={idx} className="flex items-baseline gap-1 leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 shrink-0">{item.label}:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{item.value}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <h1
-              className="text-2xl sm:text-3xl font-black font-serif tracking-wide leading-tight"
-              style={{ color: deepMaroon }}
-            >
-              {personal.fullName || 'Candidate Name'}
-            </h1>
-            <p className="text-sm font-semibold mt-0.5" style={{ color: saffron }}>
-              {[
-                personal.professionalTitle || primaryCareer?.jobTitle,
-                primaryEducation?.degree,
-              ]
-                .filter(Boolean)
-                .join(' • ')}
-            </p>
-          </div>
-          {customization.showPhoto !== false && (
-            <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '120px' }}>
-              {personal.profilePhoto ? (
-                <div
-                  className="w-28 h-36 rounded-md p-1 shadow-md relative overflow-hidden inline-block"
-                  style={{
-                    backgroundColor: '#fff',
-                    border: `2px solid ${gold}`,
-                    outline: `1px solid ${deepMaroon}40`,
-                  }}
-                >
-                  <img
-                    src={personal.profilePhoto}
-                    alt={personal.fullName}
-                    crossOrigin="anonymous"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top rounded-sm"
-                  />
+          )}
+
+          {/* Kundali & Astrological Details (2-col default; merges into 3-col at Step 5) */}
+          {kundaliItems.length > 0 && (
+            <div className={`avoid-break ${sectionMarginClass}`}>
+              <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
+                <span className="w-1.5 h-1.5 rotate-45 shrink-0" style={{ backgroundColor: deepMaroon }} />
+                <h2 className={headingTextClass} style={{ color: deepMaroon }}>
+                  Kundali & Astrological Details (कुंडली विवरण)
+                </h2>
+              </div>
+              {useCompactKundali ? (
+                <div className={`grid grid-cols-3 gap-x-3 ${gridGapYClass}`} style={{ fontSize: bodyFontSize }}>
+                  {kundaliItems.map((item, idx) => (
+                    <div key={idx} className="flex items-baseline gap-1 leading-tight min-w-0">
+                      <span className="font-bold text-slate-700 shrink-0">{item.label}:</span>
+                      <span className="font-semibold text-slate-900 min-w-0 break-words">{item.value}</span>
+                    </div>
+                  ))}
                 </div>
               ) : (
-                <div
-                  className="w-28 h-36 rounded-md inline-flex flex-col items-center justify-center text-slate-400 bg-amber-50/60"
-                  style={{ border: `1.5px dashed ${gold}` }}
-                >
-                  <User size={36} className="opacity-60 mb-1" style={{ color: deepMaroon }} />
-                  <span className="text-[10px] font-serif uppercase tracking-wider text-slate-500">Photo</span>
+                <div className={`grid grid-cols-2 gap-x-6 ${gridGapYClass}`} style={{ fontSize: bodyFontSize }}>
+                  {kundaliItems.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                      <span className="font-bold text-slate-700 pr-2 break-words">{item.label}:</span>
+                      <span className="font-semibold text-slate-900 min-w-0 break-words">{item.value}</span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           )}
-        </div>
 
-        <div className="flex-1 space-y-3 px-1">
-          {kundaliItems.length > 0 && (
-            <div className="avoid-break mb-5">
-              <div className="flex items-center gap-2 pb-1 mb-2 border-b" style={{ borderColor: `${gold}66` }}>
-                <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: deepMaroon }} />
-                <h2 className="text-sm font-extrabold uppercase tracking-wider font-serif" style={{ color: deepMaroon }}>
-                  Kundali & Astrological Details (कुंडली विवरण)
+          {/* Education & Profession (Hindi heading, separated Education and Career sub-blocks) */}
+          {(hasEducationBlock || hasCareerBlock) && (
+            <div className={`avoid-break ${sectionMarginClass}`}>
+              <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
+                <span className="w-1.5 h-1.5 rotate-45 shrink-0" style={{ backgroundColor: deepMaroon }} />
+                <h2 className={headingTextClass} style={{ color: deepMaroon }}>
+                  Education & Profession (शैक्षिक एवं व्यावसायिक विवरण)
                 </h2>
               </div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
-                {kundaliItems.map((item, idx) => (
-                  <div key={idx} className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">{item.label}:</span>
-                    <span className="font-semibold text-slate-900 break-words">{item.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
-          {(education.length > 0 || experience.length > 0 || personal.professionalTitle) && (
-            <div className="avoid-break mb-5">
-              <div className="flex items-center gap-2 pb-1 mb-2 border-b" style={{ borderColor: `${gold}66` }}>
-                <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: deepMaroon }} />
-                <h2 className="text-sm font-extrabold uppercase tracking-wider font-serif" style={{ color: deepMaroon }}>
-                  Education & Profession (शैक्षणिक आणि नोकरी)
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
-                {education.map((edu, idx) => (
-                  <div key={idx} className="bg-amber-50/40 p-2 rounded border border-amber-200/50">
-                    <div className="font-bold text-slate-900">{edu.degree}</div>
-                    <div className="text-slate-700 font-medium">
-                      {edu.institute} {edu.endYear ? `(${edu.endYear})` : ''}
+              <div className={compactLevel >= 2 ? 'space-y-1' : 'space-y-2'} style={{ fontSize: bodyFontSize }}>
+                {hasEducationBlock && (
+                  <div>
+                    <h3
+                      className="text-[10.5px] font-bold uppercase tracking-wider mb-0.5"
+                      style={{ color: saffron }}
+                    >
+                      Education
+                    </h3>
+                    <div className={`grid grid-cols-2 gap-x-4 ${compactLevel >= 2 ? 'gap-y-1' : 'gap-y-1.5'}`}>
+                      {validEducation.length > 0 ? (
+                        validEducation.map((edu, idx) => {
+                          const subline = [
+                            edu.institute?.trim(),
+                            edu.endYear?.trim() ? `(${edu.endYear.trim()})` : '',
+                            edu.score?.trim() ? `[${edu.score.trim()}]` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ');
+                          return (
+                            <div
+                              key={idx}
+                              className={`bg-amber-50/40 ${cardPaddingClass} rounded border border-amber-200/50 min-w-0`}
+                            >
+                              {edu.degree?.trim() && (
+                                <div className="font-bold text-slate-900 break-words leading-snug">{edu.degree.trim()}</div>
+                              )}
+                              {subline && (
+                                <div className="text-slate-700 font-medium break-words leading-snug">{subline}</div>
+                              )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className={`bg-amber-50/40 ${cardPaddingClass} rounded border border-amber-200/50 min-w-0`}>
+                          <div className="font-bold text-slate-900 break-words leading-snug">
+                            {personal.education?.trim()}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
-                ))}
-                {experience.map((exp, idx) => (
-                  <div key={idx} className="bg-amber-50/40 p-2 rounded border border-amber-200/50">
-                    <div className="font-bold text-slate-900">{exp.jobTitle}</div>
-                    <div className="text-slate-700 font-medium">
-                      {exp.company} {exp.location ? `• ${exp.location}` : ''}
-                    </div>
-                    {exp.achievements && (
-                      <div className="text-[11px] font-semibold text-amber-900 mt-0.5">
-                        Income / Notes: {exp.achievements}
+                )}
+
+                {hasCareerBlock && (
+                  <div>
+                    <h3
+                      className="text-[10.5px] font-bold uppercase tracking-wider mb-0.5"
+                      style={{ color: saffron }}
+                    >
+                      Career
+                    </h3>
+                    {(validExperience.length > 0 ||
+                      personal.occupation?.trim() ||
+                      personal.professionalTitle?.trim() ||
+                      personal.companyName?.trim()) && (
+                      <div className={`grid grid-cols-2 gap-x-4 ${compactLevel >= 2 ? 'gap-y-1' : 'gap-y-1.5'}`}>
+                        {validExperience.length > 0 ? (
+                          validExperience.map((exp, idx) => {
+                            const companyLine = [exp.company?.trim(), exp.location?.trim()].filter(Boolean).join(' • ');
+                            return (
+                              <div
+                                key={idx}
+                                className={`bg-amber-50/40 ${cardPaddingClass} rounded border border-amber-200/50 min-w-0`}
+                              >
+                                {exp.jobTitle?.trim() && (
+                                  <div className="font-bold text-slate-900 break-words leading-snug">
+                                    {exp.jobTitle.trim()}
+                                  </div>
+                                )}
+                                {companyLine && (
+                                  <div className="text-slate-700 font-medium break-words leading-snug">{companyLine}</div>
+                                )}
+                                {exp.achievements?.trim() && (
+                                  <div
+                                    className="font-medium text-amber-900/90 mt-0.5 break-words leading-snug"
+                                    style={{ fontSize: noteFontSize }}
+                                  >
+                                    {exp.achievements.trim()}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className={`bg-amber-50/40 ${cardPaddingClass} rounded border border-amber-200/50 min-w-0`}>
+                            {(personal.occupation?.trim() || personal.professionalTitle?.trim()) && (
+                              <div className="font-bold text-slate-900 break-words leading-snug">
+                                {personal.occupation?.trim() || personal.professionalTitle?.trim()}
+                              </div>
+                            )}
+                            {personal.companyName?.trim() && (
+                              <div className="text-slate-700 font-medium break-words leading-snug">
+                                {personal.companyName.trim()}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {annualIncome && (
+                      <div className="mt-1 grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                        <span className="font-bold text-slate-700 pr-2 break-words">Annual Income:</span>
+                        <span className="font-semibold text-slate-900 min-w-0 break-words">{annualIncome}</span>
                       </div>
                     )}
                   </div>
-                ))}
+                )}
               </div>
             </div>
           )}
 
-          {(family.fatherName || family.motherName || family.brothersCount || family.sistersCount || family.nativePlace) && (
-            <div className="avoid-break mb-5">
-              <div className="flex items-center gap-2 pb-1 mb-2 border-b" style={{ borderColor: `${gold}66` }}>
-                <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: deepMaroon }} />
-                <h2 className="text-sm font-extrabold uppercase tracking-wider font-serif" style={{ color: deepMaroon }}>
-                  Family Details (कौटुंबिक माहिती)
+          {/* Family Details (Hindi heading) */}
+          {hasFamilySection && (
+            <div className={`avoid-break ${sectionMarginClass}`}>
+              <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
+                <span className="w-1.5 h-1.5 rotate-45 shrink-0" style={{ backgroundColor: deepMaroon }} />
+                <h2 className={headingTextClass} style={{ color: deepMaroon }}>
+                  Family Details (पारिवारिक विवरण)
                 </h2>
               </div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
-                {family.fatherName && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Father's Name:</span>
-                    <span className="font-semibold text-slate-900">{family.fatherName}</span>
+              <div className={`grid grid-cols-2 gap-x-6 ${gridGapYClass}`} style={{ fontSize: bodyFontSize }}>
+                {family.fatherName?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Father's Name:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.fatherName}</span>
                   </div>
                 )}
-                {family.fatherOccupation && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Father's Occupation:</span>
-                    <span className="font-semibold text-slate-900">{family.fatherOccupation}</span>
+                {family.fatherOccupation?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Father's Occupation:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.fatherOccupation}</span>
                   </div>
                 )}
-                {family.motherName && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Mother's Name:</span>
-                    <span className="font-semibold text-slate-900">{family.motherName}</span>
+                {family.motherName?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Mother's Name:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.motherName}</span>
                   </div>
                 )}
-                {family.motherOccupation && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Mother's Occupation:</span>
-                    <span className="font-semibold text-slate-900">{family.motherOccupation}</span>
+                {family.motherOccupation?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Mother's Occupation:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.motherOccupation}</span>
                   </div>
                 )}
-                {(family.brothersCount || family.sistersCount) && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Siblings:</span>
-                    <span className="font-semibold text-slate-900">
+                {(family.brothersCount?.trim() || family.sistersCount?.trim()) && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Siblings:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">
                       {[
-                        family.brothersCount ? `${family.brothersCount} Brother(s)` : null,
-                        family.sistersCount ? `${family.sistersCount} Sister(s)` : null,
+                        family.brothersCount?.trim() ? `${family.brothersCount.trim()} Brother(s)` : null,
+                        family.sistersCount?.trim() ? `${family.sistersCount.trim()} Sister(s)` : null,
                       ]
                         .filter(Boolean)
                         .join(', ')}
                     </span>
                   </div>
                 )}
-                {family.nativePlace && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Native Place:</span>
-                    <span className="font-semibold text-slate-900">{family.nativePlace}</span>
+                {family.nativePlace?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Native Place:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.nativePlace}</span>
                   </div>
                 )}
-                {family.familyType && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Family Type:</span>
-                    <span className="font-semibold text-slate-900">{family.familyType}</span>
+                {family.familyType?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Family Type:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.familyType}</span>
                   </div>
                 )}
-                {family.familyStatus && (
-                  <div className="grid grid-cols-[130px_1fr] items-baseline">
-                    <span className="font-bold text-slate-700">Family Status:</span>
-                    <span className="font-semibold text-slate-900">{family.familyStatus}</span>
+                {family.familyStatus?.trim() && (
+                  <div className="grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0">
+                    <span className="font-bold text-slate-700 pr-2 break-words">Family Status:</span>
+                    <span className="font-semibold text-slate-900 min-w-0 break-words">{family.familyStatus}</span>
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {(physicalItems.length > 0 || marriage.aboutMe || marriage.partnerExpectations) && (
-            <div className="avoid-break mb-5">
-              <div className="flex items-center gap-2 pb-1 mb-2 border-b" style={{ borderColor: `${gold}66` }}>
-                <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: deepMaroon }} />
-                <h2 className="text-sm font-extrabold uppercase tracking-wider font-serif" style={{ color: deepMaroon }}>
-                  Profile & Expectations (अपेक्षा)
+          {/* Profile & Expectations (Hindi heading; keeps About Myself, Lifestyle/Diet, Partner Expectation only) */}
+          {hasProfileExpectations && (
+            <div className="avoid-break">
+              <div className={`flex items-center gap-2 ${headingMarginClass} border-b`} style={{ borderColor: `${gold}66` }}>
+                <span className="w-1.5 h-1.5 rotate-45 shrink-0" style={{ backgroundColor: deepMaroon }} />
+                <h2 className={headingTextClass} style={{ color: deepMaroon }}>
+                  Profile & Expectations (अपेक्षाएँ)
                 </h2>
               </div>
-              {marriage.aboutMe && (
-                <div className="mb-2 bg-amber-50/40 p-2.5 rounded border border-amber-200/60">
-                  <span className="text-[11px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: deepMaroon }}>
+              {marriage.aboutMe?.trim() && (
+                <div className={`${compactLevel >= 2 ? 'mb-1' : 'mb-1.5'} bg-amber-50/40 ${boxPaddingClass} rounded border border-amber-200/60`}>
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: deepMaroon }}>
                     About Myself:
                   </span>
-                  <p className="text-xs text-slate-700 leading-relaxed">
+                  <p className={`text-slate-700 ${paragraphLeadingClass}`} style={{ fontSize: bodyFontSize }}>
                     {marriage.aboutMe}
                   </p>
                 </div>
               )}
-              {physicalItems.length > 0 && (
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs mb-2">
-                  {physicalItems.map((item, idx) => (
-                    <div key={idx} className="grid grid-cols-[130px_1fr] items-baseline">
-                      <span className="font-bold text-slate-700">{item.label}:</span>
-                      <span className="font-semibold text-slate-900">{item.value}</span>
-                    </div>
-                  ))}
+              {lifestyleDietValue && (
+                <div
+                  className={`${compactLevel >= 2 ? 'mb-1' : 'mb-1.5'} grid grid-cols-[150px_1fr] items-baseline leading-tight min-w-0`}
+                  style={{ fontSize: bodyFontSize }}
+                >
+                  <span className="font-bold text-slate-700 pr-2 break-words">Lifestyle / Diet:</span>
+                  <span className="font-semibold text-slate-900 min-w-0 break-words">{lifestyleDietValue}</span>
                 </div>
               )}
-              {marriage.partnerExpectations && (
-                <div className="bg-amber-50/60 p-2.5 rounded border border-amber-200/80">
-                  <span className="text-[11px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: deepMaroon }}>
+              {marriage.partnerExpectations?.trim() && (
+                <div className={`bg-amber-50/60 ${boxPaddingClass} rounded border border-amber-200/80`}>
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: deepMaroon }}>
                     Partner Expectation:
                   </span>
-                  <p className="text-xs italic text-slate-700 leading-relaxed">
+                  <p className={`italic text-slate-700 ${paragraphLeadingClass}`} style={{ fontSize: bodyFontSize }}>
                     "{marriage.partnerExpectations}"
                   </p>
                 </div>
@@ -314,98 +717,98 @@ export const RoyalVedicQRTemplate: React.FC<{ data: DocumentData }> = ({ data: r
           )}
         </div>
 
-        <div
-          className="avoid-break mt-auto pt-3 border-t-2 bg-gradient-to-r from-amber-50/70 via-white to-amber-50/70 p-3 rounded-lg"
-          style={{ ...BIODATA_HEADER_ROW_STYLE, borderColor: gold }}
-        >
-          <div className="space-y-1.5 text-xs" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
-            <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider font-serif text-[11px]" style={{ color: deepMaroon }}>
-              <Heart className="w-3.5 h-3.5 fill-current" />
-              <span>Contact & Residence (संपर्क पत्ता)</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-800">
-              {contact.phone && (
-                <div className="flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                  <span className="font-bold">{contact.phone}</span>
+        {/* FOOTER BLOCK (shrink-0, non-overlapping): Contact & Residence + Real Scannable WhatsApp QR + Brand Line */}
+        <div className="shrink-0 mt-1.5">
+          <div
+            className="avoid-break pt-2 border-t-2 bg-gradient-to-r from-amber-50/70 via-white to-amber-50/70 px-2.5 py-2 rounded-lg"
+            style={{ borderColor: gold }}
+          >
+            <div style={BIODATA_HEADER_ROW_STYLE}>
+              <div className="space-y-1 text-xs" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
+                <div
+                  className="flex items-center gap-1.5 font-bold uppercase tracking-wider font-serif text-[11px]"
+                  style={{ color: deepMaroon }}
+                >
+                  <Heart className="w-3.5 h-3.5 fill-current" />
+                  <span>Contact & Residence (संपर्क एवं निवास)</span>
                 </div>
-              )}
-              {contact.email && (
-                <div className="flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                  <span className="truncate">{contact.email}</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-800">
+                  {contact.phone?.trim() && (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Phone className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <span className="font-bold break-words">{contact.phone}</span>
+                    </div>
+                  )}
+                  {contact.email?.trim() && (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Mail className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      <span className="break-words">{contact.email}</span>
+                    </div>
+                  )}
+                  {(contact.address?.trim() || family.familyAddress?.trim()) && (
+                    <div className="flex items-start gap-1.5 sm:col-span-2 mt-0.5 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                      <span className="text-[11.5px] leading-snug break-words">
+                        {[contact.address?.trim() || family.familyAddress?.trim(), contact.city?.trim(), contact.state?.trim()]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
-              {(contact.address || family.familyAddress) && (
-                <div className="flex items-start gap-1.5 sm:col-span-2 mt-0.5">
-                  <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
-                  <span className="text-[11.5px] leading-snug">
-                    {contact.address || family.familyAddress}
-                    {contact.city ? `, ${contact.city}` : ''}
-                    {contact.state ? `, ${contact.state}` : ''}
-                  </span>
+              </div>
+
+              {qrMatrix && (
+                <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '116px' }}>
+                  <div
+                    className="inline-flex flex-col items-center text-center p-1.5 rounded-lg bg-white border shadow-xs"
+                    style={{ borderColor: `${gold}99` }}
+                  >
+                    <div className="w-[68px] h-[68px] p-0.5 relative flex items-center justify-center bg-white">
+                      <svg
+                        viewBox={`0 0 ${qrTotalSize} ${qrTotalSize}`}
+                        shapeRendering="crispEdges"
+                        role="img"
+                        aria-label={`WhatsApp QR code for ${whatsappUrl}`}
+                        data-qr-url={whatsappUrl}
+                        className="w-full h-full"
+                      >
+                        <rect x={0} y={0} width={qrTotalSize} height={qrTotalSize} fill="#ffffff" />
+                        {qrMatrix.cells.map((cell) => (
+                          <rect
+                            key={`${cell.x}-${cell.y}`}
+                            x={cell.x + QR_QUIET_ZONE}
+                            y={cell.y + QR_QUIET_ZONE}
+                            width={1}
+                            height={1}
+                            fill={deepMaroon}
+                          />
+                        ))}
+                        <circle
+                          cx={qrCenter}
+                          cy={qrCenter}
+                          r={qrMatrix.size * 0.09}
+                          fill="#ffffff"
+                          stroke={gold}
+                          strokeWidth={0.45}
+                        />
+                        <circle cx={qrCenter} cy={qrCenter} r={qrMatrix.size * 0.052} fill={saffron} />
+                      </svg>
+                    </div>
+                    <div className="mt-0.5 text-[8.5px] font-bold text-slate-700 leading-tight max-w-[96px]">
+                      Scan to chat on WhatsApp
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle', width: '124px' }}>
-            <div className="inline-flex flex-col items-center text-center p-2 rounded-lg bg-white border shadow-xs" style={{ borderColor: `${gold}99` }}>
-            <div className="w-18 h-18 p-1 relative flex items-center justify-center bg-white">
-              <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
-                <rect x="5" y="5" width="26" height="26" rx="2" stroke={deepMaroon} strokeWidth="3" />
-                <rect x="11" y="11" width="14" height="14" fill={deepMaroon} />
-                <rect x="69" y="5" width="26" height="26" rx="2" stroke={deepMaroon} strokeWidth="3" />
-                <rect x="75" y="11" width="14" height="14" fill={deepMaroon} />
-                <rect x="5" y="69" width="26" height="26" rx="2" stroke={deepMaroon} strokeWidth="3" />
-                <rect x="11" y="75" width="14" height="14" fill={deepMaroon} />
-                <g fill={deepMaroon}>
-                  <rect x="36" y="8" width="5" height="5" />
-                  <rect x="46" y="8" width="5" height="5" />
-                  <rect x="56" y="8" width="5" height="5" />
-                  <rect x="8" y="36" width="5" height="5" />
-                  <rect x="8" y="46" width="5" height="5" />
-                  <rect x="8" y="56" width="5" height="5" />
-                  <rect x="36" y="20" width="5" height="5" />
-                  <rect x="46" y="24" width="6" height="6" />
-                  <rect x="58" y="20" width="5" height="5" />
-                  <rect x="36" y="36" width="7" height="7" />
-                  <rect x="48" y="36" width="6" height="6" />
-                  <rect x="60" y="36" width="6" height="6" />
-                  <rect x="74" y="36" width="6" height="6" />
-                  <rect x="86" y="36" width="6" height="6" />
-                  <rect x="22" y="48" width="6" height="6" />
-                  <rect x="36" y="48" width="6" height="6" />
-                  <rect x="64" y="48" width="6" height="6" />
-                  <rect x="78" y="48" width="6" height="6" />
-                  <rect x="24" y="60" width="6" height="6" />
-                  <rect x="38" y="60" width="6" height="6" />
-                  <rect x="52" y="60" width="6" height="6" />
-                  <rect x="68" y="60" width="6" height="6" />
-                  <rect x="84" y="60" width="6" height="6" />
-                  <rect x="38" y="76" width="6" height="6" />
-                  <rect x="50" y="76" width="6" height="6" />
-                  <rect x="64" y="76" width="6" height="6" />
-                  <rect x="80" y="76" width="6" height="6" />
-                  <rect x="44" y="86" width="6" height="6" />
-                  <rect x="58" y="86" width="6" height="6" />
-                  <rect x="72" y="86" width="6" height="6" />
-                </g>
-                <circle cx="50" cy="50" r="10" fill="#fff" stroke={gold} strokeWidth="1.5" />
-                <circle cx="50" cy="50" r="6" fill={saffron} />
-              </svg>
-            </div>
-            <div className="mt-1 text-[9px] font-bold text-slate-700 leading-tight max-w-[100px]">
-              Scan to connect on WhatsApp / View Full Kundali
-            </div>
+          <div className="pt-1 text-center text-[10px] text-slate-500 font-serif flex items-center justify-center gap-3">
+            <span>卐</span>
+            <span className="text-amber-600 font-bold">शुभं भवतु</span>
+            <span className="text-[9px] opacity-60">GenovaProfile Royal Matrimonial Record</span>
           </div>
-          </div>
-        </div>
-
-        <div className="pt-2 text-center text-[10px] text-slate-500 font-serif flex items-center justify-center gap-3">
-          <span>卐</span>
-          <span className="text-amber-600 font-bold">शुभं भवतु</span>
-          <span>GenovaProfile Royal Matrimonial Record</span>
         </div>
       </div>
     </div>

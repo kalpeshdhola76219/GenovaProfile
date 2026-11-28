@@ -51,6 +51,8 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   paid = false,
   targetAction,
 }) => {
+  const ONE_PAGE_BADGE_HEIGHT_PX = 44;
+
   const calculateOptimalZoom = () => {
     if (typeof window === 'undefined') return 0.9;
     const isMobile = window.innerWidth < 1024;
@@ -762,7 +764,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             <div
               style={{
                 width: `${Math.round(800 * zoom)}px`,
-                height: `${Math.round((pageCount * 1131 + Math.max(0, pageCount - 1) * 32) * zoom)}px`,
+                height: `${Math.round((pageCount * 1131 + Math.max(0, pageCount - 1) * 32 + (doc.type === 'biodata' ? ONE_PAGE_BADGE_HEIGHT_PX : 0)) * zoom)}px`,
                 position: 'relative',
                 overflow: 'hidden',
               }}
@@ -774,7 +776,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   transform: `scale(${zoom})`,
                   transformOrigin: 'top left',
                   width: '800px',
-                  height: `${pageCount * 1131 + Math.max(0, pageCount - 1) * 32}px`,
+                  height: `${pageCount * 1131 + Math.max(0, pageCount - 1) * 32 + (doc.type === 'biodata' ? ONE_PAGE_BADGE_HEIGHT_PX : 0)}px`,
                   transition: 'transform 0.15s ease-out',
                 }}
                 className="print:transform-none print:shadow-none relative origin-top-left"

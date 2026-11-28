@@ -97,7 +97,8 @@ export const RoyalHinduBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
       </div>
 
       {/* Top Header Section */}
-      <div className="relative z-10 mb-3 px-2" style={BIODATA_HEADER_ROW_STYLE}>
+      <div className="relative z-10 mb-3 px-2">
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         {/* Left Side: Circular Photo with Concentric Rings */}
         {customization.showPhoto !== false && (
           <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle', width: '144px', paddingRight: '16px' }}>
@@ -164,6 +165,7 @@ export const RoyalHinduBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
             <div className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: gold }} />
             <div className="w-10 h-px" style={{ backgroundColor: gold }} />
           </div>
+        </div>
         </div>
       </div>
 
@@ -368,11 +370,11 @@ export const RoyalHinduBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
       <div
         className="relative z-10 rounded-lg p-2.5 border mt-auto"
         style={{
-          ...BIODATA_HEADER_ROW_STYLE,
           backgroundColor: '#faede1',
           borderColor: `${gold}55`,
         }}
       >
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ display: 'table-cell', verticalAlign: 'middle', width: '48px', textAlign: 'center' }}>
           <div className="w-12 h-12 flex items-center justify-center">
             <GaneshaVector size={38} color={maroon} variant="line" />
@@ -395,6 +397,7 @@ export const RoyalHinduBiodataTemplate: React.FC<{ data: DocumentData }> = ({ da
           <div className="w-12 h-12 flex items-center justify-center">
             <OmLotusVector size={38} color={maroon} />
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -10,12 +10,13 @@ import {
   getBiodataSections,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+import { resolvePrimaryColor, resolveAccentColor } from './biodataPalette';
 
 export const ModernMinimalBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
-  const primary = customization.primaryColor || '#0f172a';
-  const accent = customization.accentColor || '#0284c7';
+  const primary = resolvePrimaryColor(customization.primaryColor, '#0f172a', customization.colorsCustomized);
+  const accent = resolveAccentColor(customization.accentColor, '#0284c7', customization.colorsCustomized);
   const sections = getBiodataSections(data);
 
   return (
@@ -25,7 +26,8 @@ export const ModernMinimalBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
-      <div className="border-b pb-6 mb-8" style={{ ...BIODATA_HEADER_ROW_STYLE, borderColor: '#e2e8f0' }}>
+      <div className="border-b pb-6 mb-8" style={{ borderColor: '#e2e8f0' }}>
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'bottom' }}>
           <span className="text-xs uppercase tracking-widest font-semibold text-slate-400">Marriage Biodata</span>
           <h1 className="text-3xl font-extrabold tracking-tight mt-1 font-matrimonial-heading" style={{ color: primary }}>
@@ -46,6 +48,7 @@ export const ModernMinimalBiodataTemplate: React.FC<{ data: DocumentData }> = ({
             />
           </div>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-12 gap-8">

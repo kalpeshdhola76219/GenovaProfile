@@ -1,6 +1,7 @@
 import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getTemplatesByType, templateSupportsPhoto } from '../../templates/registry';
+import { applyBiodataTheme } from '../../utils/biodataTheme';
 import { Check, SlidersHorizontal } from 'lucide-react';
 
 interface DocumentCustomizerProps {
@@ -24,6 +25,9 @@ const PRESET_COLORS = [
 export const DocumentCustomizer: React.FC<DocumentCustomizerProps> = ({ data, onChange, onClose }) => {
   const currentTemplates = getTemplatesByType(data.type);
 
+  const effectiveData = data.type === 'biodata' ? applyBiodataTheme(data) : data;
+  const effectivePrimaryColor = effectiveData.customization.primaryColor || '#0f172a';
+
   const updateCustomization = (field: string, value: any) => {
     onChange({
       ...data,
@@ -32,6 +36,21 @@ export const DocumentCustomizer: React.FC<DocumentCustomizerProps> = ({ data, on
         [field]: value,
       },
     });
+  };
+
+  const handlePrimaryColorChange = (color: string) => {
+    if (data.type === 'biodata') {
+      onChange({
+        ...data,
+        customization: {
+          ...effectiveData.customization,
+          primaryColor: color,
+          colorsCustomized: true,
+        },
+      });
+      return;
+    }
+    updateCustomization('primaryColor', color);
   };
 
   const switchTemplate = (templateId: string) => {
@@ -81,28 +100,31 @@ export const DocumentCustomizer: React.FC<DocumentCustomizerProps> = ({ data, on
           Accent / Theme Color
         </label>
         <div className="flex flex-wrap items-center gap-2 mb-2">
-          {PRESET_COLORS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => updateCustomization('primaryColor', color)}
-              className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 flex items-center justify-center shadow-xs cursor-pointer"
-              style={{
-                backgroundColor: color,
-                borderColor: data.customization.primaryColor === color ? '#ffffff' : 'transparent',
-                outline: data.customization.primaryColor === color ? '2px solid #6366f1' : 'none',
-              }}
-            >
-              {data.customization.primaryColor === color && (
-                <Check className="w-3 h-3 text-white stroke-[3]" />
-              )}
-            </button>
-          ))}
+          {PRESET_COLORS.map((color) => {
+            const isSelected = effectivePrimaryColor.toLowerCase() === color.toLowerCase();
+            return (
+              <button
+                key={color}
+                type="button"
+                onClick={() => handlePrimaryColorChange(color)}
+                className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 flex items-center justify-center shadow-xs cursor-pointer"
+                style={{
+                  backgroundColor: color,
+                  borderColor: isSelected ? '#ffffff' : 'transparent',
+                  outline: isSelected ? '2px solid #6366f1' : 'none',
+                }}
+              >
+                {isSelected && (
+                  <Check className="w-3 h-3 text-white stroke-[3]" />
+                )}
+              </button>
+            );
+          })}
           <div className="flex items-center gap-1.5 ml-2 border border-slate-200 rounded-lg px-2 py-1 bg-slate-50">
             <input
               type="color"
-              value={data.customization.primaryColor || '#0f172a'}
-              onChange={(e) => updateCustomization('primaryColor', e.target.value)}
+              value={effectivePrimaryColor}
+              onChange={(e) => handlePrimaryColorChange(e.target.value)}
               className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
             />
             <span className="text-[10px] font-mono text-slate-600">Custom</span>

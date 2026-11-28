@@ -13,6 +13,8 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
   const data = sanitizeDocumentTextFields(rawData);
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
+  const primary = customization.primaryColor || '#1e293b';
+  const accent = customization.accentColor || '#64748b';
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
@@ -37,9 +39,10 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       }}
     >
       {/* Header */}
-      <div className="border-b-2 border-slate-800 pb-3 mb-3 shrink-0" style={BIODATA_HEADER_ROW_STYLE}>
+      <div className="border-b-2 pb-3 mb-3 shrink-0" style={{ borderColor: primary }}>
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={BIODATA_HEADER_LEFT_STYLE}>
-          <h1 className="text-2xl font-bold uppercase tracking-wider text-slate-900 font-matrimonial-heading">
+          <h1 className="text-2xl font-bold uppercase tracking-wider font-matrimonial-heading" style={{ color: primary }}>
             Matrimonial Profile
           </h1>
           <p className="text-xl font-semibold text-slate-700 mt-0.5">
@@ -48,7 +51,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         </div>
         {customization.showPhoto !== false && personal.profilePhoto && (
           <div style={{ ...BIODATA_HEADER_RIGHT_STYLE, width: '104px' }}>
-            <div className="w-24 h-28 border border-slate-300 p-1 bg-white inline-block">
+            <div className="w-24 h-28 border p-1 bg-white inline-block" style={{ borderColor: `${accent}66` }}>
               <img
                 src={personal.profilePhoto}
                 alt={personal.fullName || 'Candidate'}
@@ -59,6 +62,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Content */}
@@ -66,7 +70,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Personal Details */}
         {personalItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               1. Personal Details
             </h2>
             <table className="w-full text-xs border-collapse">
@@ -85,7 +89,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Kundali & Astrology */}
         {astrologyItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               2. Kundali & Horoscope
             </h2>
             <table className="w-full text-xs border-collapse">
@@ -104,7 +108,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Education & Profession */}
         {careerItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               3. Education & Profession
             </h2>
             <table className="w-full text-xs border-collapse">
@@ -123,7 +127,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Family Details */}
         {familyItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               4. Family Details
             </h2>
             <table className="w-full text-xs border-collapse">
@@ -142,7 +146,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* About & Interests */}
         {aboutItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               5. About & Interests
             </h2>
             <div className="space-y-1 text-xs text-slate-700">
@@ -158,7 +162,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Expectations */}
         {expectationsItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               6. Partner Preferences
             </h2>
             <div className="space-y-1 text-xs italic text-slate-700">
@@ -172,7 +176,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Contact Details */}
         {contactItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 text-slate-900 mb-1.5 border-l-4 border-slate-800 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-slate-100 px-2 py-0.5 mb-1.5 border-l-4 font-matrimonial-heading" style={{ color: primary, borderColor: primary }}>
               7. Contact Details
             </h2>
             <table className="w-full text-xs border-collapse">
@@ -209,7 +213,7 @@ export const ClassicSimpleBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       {/* Footer */}
-      <div className="pt-2 border-t-2 border-slate-800 text-xs text-slate-600 shrink-0 text-center">
+      <div className="pt-2 border-t-2 text-xs text-slate-600 shrink-0 text-center" style={{ borderColor: primary }}>
         Confidential Document
       </div>
     </div>

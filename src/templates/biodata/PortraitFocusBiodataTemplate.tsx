@@ -4,6 +4,7 @@ import { getBiodataSections } from './biodataFields';
 
 export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#0f172a';
   const sections = getBiodataSections(data);
 
   return (
@@ -13,7 +14,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
-      <div className="w-[32%] bg-slate-900 text-white p-6 flex flex-col justify-between">
+      <div className="w-[32%] text-white p-6 flex flex-col justify-between" style={{ backgroundColor: primary }}>
         <div>
           {customization.showPhoto !== false && personal.profilePhoto ? (
             <div className="w-full aspect-[3/4] rounded-2xl overflow-hidden border-2 border-amber-400 mb-5 shadow-lg">
@@ -70,9 +71,9 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       <div className="w-[68%] p-7 space-y-5">
-        <div className="border-b-2 border-slate-900 pb-4">
+        <div className="border-b-2 pb-4" style={{ borderColor: primary }}>
           <span className="text-xs font-bold uppercase tracking-widest text-amber-600">Matrimonial Biodata</span>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight mt-1 font-matrimonial-heading">
+          <h1 className="text-3xl font-black tracking-tight mt-1 font-matrimonial-heading" style={{ color: primary }}>
             {personal.fullName || 'Rahul Sharma'}
           </h1>
           {personal.professionalTitle && (
@@ -87,7 +88,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.astrology.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading" style={{ color: primary }}>
               Astrology Details
             </h2>
             <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/80">
@@ -103,7 +104,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.careerEducation.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading" style={{ color: primary }}>
               Education & Career
             </h2>
             <div className="space-y-2 text-xs">
@@ -119,7 +120,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.family.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2.5 font-matrimonial-heading" style={{ color: primary }}>
               Family Background
             </h2>
             <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/80">
@@ -135,7 +136,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.aboutAndInterests.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading" style={{ color: primary }}>
               About & Lifestyle
             </h2>
             <div className="space-y-1 text-xs text-slate-700">
@@ -150,7 +151,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {sections.expectations.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading" style={{ color: primary }}>
               Partner Preferences
             </h2>
             <div className="space-y-1 text-xs bg-amber-50/50 p-2.5 rounded-xl border border-amber-200 text-slate-700">
@@ -167,7 +168,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           <>
             {customSections.map((sec) => (
               <div key={sec.id}>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-1 font-matrimonial-heading">{sec.title}</h2>
+                <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-1 font-matrimonial-heading" style={{ color: primary }}>{sec.title}</h2>
                 {sec.items ? (
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
                     {sec.items.map((i) => (
@@ -186,7 +187,7 @@ export const PortraitFocusBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {personal.extraPhotos && personal.extraPhotos.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b border-slate-200 pb-1 mb-2 font-matrimonial-heading" style={{ color: primary }}>
               Additional Photos
             </h2>
             <div className="flex gap-3">

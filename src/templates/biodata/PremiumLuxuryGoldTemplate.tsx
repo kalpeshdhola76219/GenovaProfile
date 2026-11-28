@@ -2,10 +2,11 @@ import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getStaticFontClass } from '../../utils/fontClassMap';
 import { getBiodataSections } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const PremiumLuxuryGoldTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, customSections, customization } = data;
-  const goldPrimary = customization.primaryColor || '#b45309';
+  const goldPrimary = resolvePrimaryColor(customization.primaryColor, '#b45309', customization.colorsCustomized);
   const deepCharcoal = customization.secondaryColor || '#292524';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cinzel');
   const baseFontSize =

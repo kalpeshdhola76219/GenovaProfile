@@ -2,11 +2,12 @@ import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getStaticFontClass } from '../../utils/fontClassMap';
 import { getBiodataSections, sanitizeDocumentTextFields } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const PremiumRegalVelvetTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
-  const regalEmerald = customization.primaryColor || '#064e3b';
+  const regalEmerald = resolvePrimaryColor(customization.primaryColor, '#064e3b', customization.colorsCustomized);
   const royalGold = customization.secondaryColor || '#ca8a04';
   const fontClass = getStaticFontClass(customization.fontFamily, 'cinzel');
   const baseFontSize =

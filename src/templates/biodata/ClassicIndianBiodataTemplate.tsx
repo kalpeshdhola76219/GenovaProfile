@@ -6,6 +6,8 @@ import { getBiodataSections } from './biodataFields';
 export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
+  const primary = customization.primaryColor || '#292524';
+  const accent = customization.accentColor || '#78716c';
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const baseFontSize =
@@ -21,8 +23,9 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
   return (
     <div
-      className={`document-page-sheet p-7 font-jakarta text-stone-900 border-4 border-stone-800 relative bg-[#fdfdfc] flex flex-col justify-between overflow-hidden ${baseFontSize} ${fontClass}`}
+      className={`document-page-sheet p-7 font-jakarta text-stone-900 border-4 relative bg-[#fdfdfc] flex flex-col justify-between overflow-hidden ${baseFontSize} ${fontClass}`}
       style={{
+        borderColor: primary,
         boxSizing: 'border-box',
         width: '210mm',
         minHeight: '297mm',
@@ -30,12 +33,12 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       }}
     >
       {/* Top Header */}
-      <div className="text-center pb-3 border-b-2 border-stone-800 mb-3 shrink-0">
-        <div className="text-xl font-bold font-cinzel text-stone-900 mb-0.5">॥ श्री गणेशाय नमः ॥</div>
-        <h1 className="text-xl font-bold uppercase tracking-widest text-stone-900 font-cinzel">
+      <div className="text-center pb-3 border-b-2 mb-3 shrink-0" style={{ borderColor: primary }}>
+        <div className="text-xl font-bold font-cinzel mb-0.5" style={{ color: primary }}>॥ श्री गणेशाय नमः ॥</div>
+        <h1 className="text-xl font-bold uppercase tracking-widest font-cinzel" style={{ color: primary }}>
           Marriage Biodata (बायोडाटा)
         </h1>
-        <p className="text-xl font-bold mt-0.5 text-stone-900 font-cinzel">
+        <p className="text-xl font-bold mt-0.5 font-cinzel" style={{ color: primary }}>
           {personal.fullName || 'MATRIMONIAL PROFILE'}
         </p>
       </div>
@@ -45,7 +48,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {customization.showPhoto !== false && (
           <div className="shrink-0">
             {personal.profilePhoto ? (
-              <div className="w-32 h-40 border border-stone-400 p-1 bg-white shadow-xs">
+              <div className="w-32 h-40 border p-1 bg-white shadow-xs" style={{ borderColor: accent }}>
                 <img
                   src={personal.profilePhoto}
                   alt={personal.fullName || 'Candidate'}
@@ -60,7 +63,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
 
         {personalItems.length > 0 && (
           <div className="flex-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Personal Particulars
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -80,7 +83,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Astrology Details */}
         {astrologyItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Kundali & Horoscope
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -97,7 +100,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Education & Career */}
         {careerItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Educational Qualifications & Career
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -114,7 +117,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Family Details */}
         {familyItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Family Details
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -131,7 +134,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* About & Lifestyle */}
         {aboutItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               About & Interests
             </h2>
             <div className="space-y-1 text-xs text-stone-800">
@@ -147,7 +150,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Expectations */}
         {expectationsItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Partner Preferences
             </h2>
             <div className="space-y-1 text-xs italic text-stone-800">
@@ -161,7 +164,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         {/* Contact Details */}
         {contactItems.length > 0 && (
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 text-stone-900 mb-1.5 border-l-2 border-stone-800 font-cinzel">
+            <h2 className="text-xs font-bold uppercase tracking-wider bg-stone-100 px-2 py-0.5 mb-1.5 border-l-2 font-cinzel" style={{ color: primary, borderColor: primary }}>
               Contact Particulars
             </h2>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
@@ -196,7 +199,7 @@ export const ClassicIndianBiodataTemplate: React.FC<{ data: DocumentData }> = ({
       </div>
 
       {/* Footer */}
-      <div className="mt-3 pt-2 border-t-2 border-stone-800 text-center text-xs text-stone-700 shrink-0 font-sans">
+      <div className="mt-3 pt-2 border-t-2 text-center text-xs text-stone-700 shrink-0 font-sans" style={{ borderColor: primary }}>
         Confidential Indian Matrimonial Document
       </div>
     </div>

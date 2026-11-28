@@ -14,6 +14,7 @@ import { getBiodataSections } from './biodataFields';
 export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
+  const primary = customization.primaryColor || '#111827';
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'sans');
   const baseFontSize =
@@ -51,7 +52,7 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
         >
           <path
             d="M0 0 L450 0 C400 70 350 160 160 185 C80 195 0 150 0 150 Z"
-            fill="#111827"
+            fill={primary}
           />
         </svg>
 
@@ -107,7 +108,7 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
           {/* PERSONAL DETAILS */}
           {personalDetails.length > 0 && (
             <section>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900 text-white font-bold text-[10.5px] uppercase tracking-wider mb-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white font-bold text-[10.5px] uppercase tracking-wider mb-2" style={{ backgroundColor: primary }}>
                 <User size={12} />
                 <span>PERSONAL DETAILS</span>
               </div>
@@ -166,9 +167,9 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
           {/* EDUCATION & CAREER */}
           {careerItems.length > 0 && (
             <section>
-              <div className="flex items-center gap-2 pb-1 border-b-2 border-zinc-900 mb-2">
-                <GraduationCap size={14} className="text-zinc-900" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900 font-matrimonial-heading">
+              <div className="flex items-center gap-2 pb-1 border-b-2 mb-2" style={{ borderColor: primary }}>
+                <GraduationCap size={14} style={{ color: primary }} />
+                <h3 className="text-xs font-black uppercase tracking-wider font-matrimonial-heading" style={{ color: primary }}>
                   EDUCATION & CAREER
                 </h3>
               </div>
@@ -187,9 +188,9 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
           {/* FAMILY DETAILS */}
           {familyItems.length > 0 && (
             <section>
-              <div className="flex items-center gap-2 pb-1 border-b-2 border-zinc-900 mb-2">
-                <Users size={14} className="text-zinc-900" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900 font-matrimonial-heading">
+              <div className="flex items-center gap-2 pb-1 border-b-2 mb-2" style={{ borderColor: primary }}>
+                <Users size={14} style={{ color: primary }} />
+                <h3 className="text-xs font-black uppercase tracking-wider font-matrimonial-heading" style={{ color: primary }}>
                   FAMILY DETAILS
                 </h3>
               </div>
@@ -208,9 +209,9 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
           {/* PARTNER EXPECTATIONS */}
           {expectationsItems.length > 0 && (
             <section>
-              <div className="flex items-center gap-2 pb-1 border-b-2 border-zinc-900 mb-2">
-                <Heart size={14} className="text-zinc-900" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900 font-matrimonial-heading">
+              <div className="flex items-center gap-2 pb-1 border-b-2 mb-2" style={{ borderColor: primary }}>
+                <Heart size={14} style={{ color: primary }} />
+                <h3 className="text-xs font-black uppercase tracking-wider font-matrimonial-heading" style={{ color: primary }}>
                   PARTNER PREFERENCES
                 </h3>
               </div>
@@ -227,9 +228,9 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
           {/* CONTACT DETAILS */}
           {contactItems.length > 0 && (
             <section>
-              <div className="flex items-center gap-2 pb-1 border-b-2 border-zinc-900 mb-2">
-                <Phone size={14} className="text-zinc-900" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900 font-matrimonial-heading">
+              <div className="flex items-center gap-2 pb-1 border-b-2 mb-2" style={{ borderColor: primary }}>
+                <Phone size={14} style={{ color: primary }} />
+                <h3 className="text-xs font-black uppercase tracking-wider font-matrimonial-heading" style={{ color: primary }}>
                   CONTACT DETAILS
                 </h3>
               </div>
@@ -276,7 +277,7 @@ export const MonochromeModernBiodataTemplate: React.FC<{ data: DocumentData }> =
         >
           <path
             d="M220 100 C320 40 420 10 600 0 L600 100 Z"
-            fill="#111827"
+            fill={primary}
           />
         </svg>
 

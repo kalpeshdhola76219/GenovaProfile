@@ -2,6 +2,7 @@ import React from 'react';
 import { DocumentData } from '../../types/document';
 import { getTemplateById, TEMPLATE_REGISTRY } from '../../templates/registry';
 import { sanitizeDocument } from '../../services/storageService';
+import { applyBiodataTheme } from '../../utils/biodataTheme';
 import { PaginatedDocumentPreview } from './PaginatedDocumentPreview';
 import { CoverLetterOnePagePreview } from './CoverLetterOnePagePreview';
 
@@ -16,7 +17,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   isUnpaidPremium = false,
   onPageCountChange,
 }) => {
-  const safeData = sanitizeDocument(data);
+  const safeData = applyBiodataTheme(sanitizeDocument(data));
   let templateMeta = getTemplateById(safeData.templateId);
   if (!templateMeta) {
     templateMeta = TEMPLATE_REGISTRY.find((t) => t.type === safeData.type) || TEMPLATE_REGISTRY[0];

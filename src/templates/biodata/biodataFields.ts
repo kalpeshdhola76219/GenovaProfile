@@ -251,36 +251,68 @@ export function getBiodataSections(rawData: DocumentData): BiodataSections {
   addField(careerEducation, 'occupation', 'Occupation', personalData.occupation);
   addField(careerEducation, 'companyName', 'Company / Organization', personalData.companyName);
   addField(careerEducation, 'annualIncome', 'Annual Income', personalData.annualIncome);
-  addField(careerEducation, 'professionalTitle', 'Professional Title', personalData.professionalTitle);
+
+  // Pre-build valid education entries so single vs numbered labels are accurate
+  const validEducation = educationList
+    .map((edu) => {
+      if (!edu) return null;
+      const degree = (edu.degree || '').trim();
+      const institute = (edu.institute || '').trim();
+      const endYear = (edu.endYear || '').trim();
+      const score = (edu.score || '').trim();
+      const degreeAndInstitute = [degree, institute].filter(Boolean).join(' — ');
+      const combined = [
+        degreeAndInstitute,
+        endYear ? `(${endYear})` : '',
+        score ? `[${score}]` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return combined ? { value: combined } : null;
+    })
+    .filter((item): item is { value: string } => item !== null);
+
+  // Pre-build valid experience entries so single vs numbered labels and title dedup are accurate
+  const validExperience = experienceList
+    .map((exp) => {
+      if (!exp) return null;
+      const jobTitle = (exp.jobTitle || '').trim();
+      const company = (exp.company || '').trim();
+      const location = (exp.location || '').trim();
+      const achievements = (exp.achievements || '').trim();
+      const rolePart = [
+        jobTitle,
+        company ? `at ${company}` : '',
+        location ? `(${location})` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const combined = [rolePart, achievements].filter(Boolean).join(' — ');
+      return combined ? { jobTitle, value: combined } : null;
+    })
+    .filter((item): item is { jobTitle: string; value: string } => item !== null);
+
+  const trimmedProfessionalTitle = (personalData.professionalTitle || '').trim();
+  const firstExperienceTitle = validExperience[0]?.jobTitle || '';
+  const isDuplicateProfessionalTitle =
+    trimmedProfessionalTitle !== '' &&
+    firstExperienceTitle !== '' &&
+    trimmedProfessionalTitle.toLowerCase() === firstExperienceTitle.toLowerCase();
+
+  if (!isDuplicateProfessionalTitle) {
+    addField(careerEducation, 'professionalTitle', 'Professional Title', personalData.professionalTitle);
+  }
 
   // Array-based education items (if present)
-  educationList.forEach((edu, idx) => {
-    if (!edu) return;
-    const parts = [
-      edu.degree?.trim(),
-      edu.institute?.trim(),
-      edu.endYear ? `(${edu.endYear.trim()})` : '',
-      edu.score ? `[${edu.score.trim()}]` : '',
-    ].filter(Boolean);
-    const combined = parts.join(' • ');
-    if (combined) {
-      addField(careerEducation, `educationItem_${idx + 1}`, edu.degree || 'Education', combined);
-    }
+  validEducation.forEach((edu, idx) => {
+    const label = validEducation.length === 1 ? 'Education' : `Education ${idx + 1}`;
+    addField(careerEducation, `educationItem_${idx + 1}`, label, edu.value);
   });
 
   // Array-based experience items (if present)
-  experienceList.forEach((exp, idx) => {
-    if (!exp) return;
-    const parts = [
-      exp.jobTitle?.trim(),
-      exp.company ? `at ${exp.company.trim()}` : '',
-      exp.location ? `(${exp.location.trim()})` : '',
-      exp.achievements ? `• ${exp.achievements.trim()}` : '',
-    ].filter(Boolean);
-    const combined = parts.join(' ');
-    if (combined) {
-      addField(careerEducation, `experienceItem_${idx + 1}`, exp.jobTitle || 'Career', combined);
-    }
+  validExperience.forEach((exp, idx) => {
+    const label = validExperience.length === 1 ? 'Experience' : `Experience ${idx + 1}`;
+    addField(careerEducation, `experienceItem_${idx + 1}`, label, exp.value);
   });
 
   // 5. About & Interests

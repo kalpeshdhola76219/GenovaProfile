@@ -14,6 +14,8 @@ import {
 export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#4f46e5';
+  const accent = customization.accentColor || '#0f172a';
   const sections = getBiodataSections(data);
 
   return (
@@ -23,12 +25,16 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
         fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
-      <div className="border-b pb-6 mb-7 border-slate-200" style={BIODATA_HEADER_ROW_STYLE}>
+      <div className="border-b pb-6 mb-7 border-slate-200">
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+          <span
+            className="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded"
+            style={{ color: primary, backgroundColor: `${primary}14` }}
+          >
             Matrimonial Profile
           </span>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 mt-1 font-matrimonial-heading">
+          <h1 className="text-3xl font-black tracking-tight mt-1 font-matrimonial-heading" style={{ color: accent }}>
             {personal.fullName || 'Rahul Sharma'}
           </h1>
           {personal.professionalTitle && (
@@ -51,6 +57,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
             />
           </div>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-12 gap-7">
@@ -58,7 +65,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           {sections.personal.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Personal Info
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }}></span> Personal Info
               </h2>
               <div className="space-y-2 text-xs">
                 {sections.personal.map((item) => (
@@ -74,7 +81,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           {sections.astrology.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-1.5 font-matrimonial-heading">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Astrology Details
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }}></span> Astrology Details
               </h2>
               <div className="space-y-2 text-xs">
                 {sections.astrology.map((item) => (
@@ -90,7 +97,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           {sections.contact.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 flex items-center gap-1.5 font-matrimonial-heading">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Contact
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }}></span> Contact
               </h2>
               <div className="space-y-1.5 text-xs text-slate-700">
                 {sections.contact.map((item) => (
@@ -107,7 +114,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           {sections.careerEducation.length > 0 && (
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 flex items-center gap-1.5 font-matrimonial-heading">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Career & Academics
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }}></span> Career & Academics
               </h2>
               <div className="space-y-2 text-xs">
                 {sections.careerEducation.map((item) => (
@@ -123,7 +130,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
           {sections.family.length > 0 && (
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 flex items-center gap-1.5 font-matrimonial-heading">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> Family Details
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }}></span> Family Details
               </h2>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {sections.family.map((item) => (
@@ -144,7 +151,7 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
               <div className="space-y-1 text-xs text-slate-700">
                 {sections.aboutAndInterests.map((item) => (
                   <div key={item.key}>
-                    <strong className="text-indigo-900">{item.label}:</strong> {item.value}
+                    <strong style={{ color: primary }}>{item.label}:</strong> {item.value}
                   </div>
                 ))}
               </div>
@@ -156,10 +163,13 @@ export const ModernElegantBiodataTemplate: React.FC<{ data: DocumentData }> = ({
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 font-matrimonial-heading">
                 Partner Preferences
               </h2>
-              <div className="space-y-1 text-xs bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
+              <div
+                className="space-y-1 text-xs p-2.5 rounded-xl border"
+                style={{ backgroundColor: `${primary}10`, borderColor: `${primary}28` }}
+              >
                 {sections.expectations.map((item) => (
                   <div key={item.key}>
-                    <strong className="text-indigo-900">{item.label}:</strong> {item.value}
+                    <strong style={{ color: primary }}>{item.label}:</strong> {item.value}
                   </div>
                 ))}
               </div>

@@ -14,6 +14,8 @@ import {
 export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const { personal, customSections, customization } = data;
+  const primary = customization.primaryColor || '#0f172a';
+  const accent = customization.accentColor || '#f59e0b';
   const sections = getBiodataSections(data);
 
   return (
@@ -23,9 +25,10 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
         fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
-      <div className="bg-slate-900 text-white rounded-2xl p-6 mb-6 shadow-md" style={BIODATA_HEADER_ROW_STYLE}>
+      <div className="text-white rounded-2xl p-6 mb-6 shadow-md" style={{ backgroundColor: primary }}>
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
-          <span className="text-xs uppercase tracking-widest text-amber-400 font-semibold">Matrimonial Profile</span>
+          <span className="text-xs uppercase tracking-widest font-semibold" style={{ color: accent }}>Matrimonial Profile</span>
           <h1 className="text-3xl font-extrabold tracking-tight mt-1 text-white font-cinzel">
             {personal.fullName || 'Full Name'}
           </h1>
@@ -42,17 +45,19 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
               alt={personal.fullName}
               crossOrigin="anonymous"
               referrerPolicy="no-referrer"
-              className="w-24 h-28 object-cover object-top rounded-xl border-2 border-amber-400 shadow-md inline-block"
+              className="w-24 h-28 object-cover object-top rounded-xl border-2 shadow-md inline-block"
+              style={{ borderColor: accent }}
             />
           </div>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-6 mb-5">
         {sections.personal.length > 0 && (
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-              <span className="text-amber-500">✦</span> Personal Details
+            <h2 className="text-xs font-bold uppercase tracking-wider mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+              <span style={{ color: accent }}>✦</span> Personal Details
             </h2>
             <div className="space-y-1.5 text-xs">
               {sections.personal.map((item) => (
@@ -67,8 +72,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
         {sections.astrology.length > 0 && (
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-              <span className="text-amber-500">✦</span> Astrology Details
+            <h2 className="text-xs font-bold uppercase tracking-wider mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+              <span style={{ color: accent }}>✦</span> Astrology Details
             </h2>
             <div className="space-y-1.5 text-xs">
               {sections.astrology.map((item) => (
@@ -84,8 +89,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
       {sections.careerEducation.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-            <span className="text-amber-500">✦</span> Education & Career
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+            <span style={{ color: accent }}>✦</span> Education & Career
           </h2>
           <div className="grid grid-cols-2 gap-3 text-xs">
             {sections.careerEducation.map((item) => (
@@ -100,8 +105,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
       {sections.family.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-            <span className="text-amber-500">✦</span> Family Details
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-3 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+            <span style={{ color: accent }}>✦</span> Family Details
           </h2>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {sections.family.map((item) => (
@@ -116,8 +121,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
       {sections.aboutAndInterests.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-            <span className="text-amber-500">✦</span> About & Lifestyle
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+            <span style={{ color: accent }}>✦</span> About & Lifestyle
           </h2>
           <div className="space-y-1 text-xs text-slate-700">
             {sections.aboutAndInterests.map((item) => (
@@ -131,8 +136,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
       {sections.expectations.length > 0 && (
         <div className="mb-5 avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-            <span className="text-amber-500">✦</span> Partner Preferences
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+            <span style={{ color: accent }}>✦</span> Partner Preferences
           </h2>
           <div className="space-y-1 text-xs text-slate-700">
             {sections.expectations.map((item) => (
@@ -148,7 +153,7 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
         <>
           {customSections.map((sec) => (
             <div key={sec.id} className="mb-4 avoid-break bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 font-matrimonial-heading">{sec.title}</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider mb-2 font-matrimonial-heading" style={{ color: primary }}>{sec.title}</h2>
               {sec.items ? (
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {sec.items.map((i) => (
@@ -167,8 +172,8 @@ export const PremiumDarkBiodataTemplate: React.FC<{ data: DocumentData }> = ({ d
 
       {personal.extraPhotos && personal.extraPhotos.length > 0 && (
         <div className="mb-5 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading">
-            <span className="text-amber-500">✦</span> Additional Photos
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2 border-b border-slate-200 pb-1 flex items-center gap-1.5 font-matrimonial-heading" style={{ color: primary }}>
+            <span style={{ color: accent }}>✦</span> Additional Photos
           </h2>
           <div className="flex gap-3">
             {personal.extraPhotos.map((photo, idx) => (

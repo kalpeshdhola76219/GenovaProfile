@@ -7,13 +7,14 @@ import {
   getBiodataSections,
   sanitizeDocumentTextFields,
 } from './biodataFields';
+import { resolvePrimaryColor } from './biodataPalette';
 
 export const ChristianWeddingBiodataTemplate: React.FC<{ data: DocumentData }> = ({ data: rawData }) => {
   const data = sanitizeDocumentTextFields(rawData);
   const sections = getBiodataSections(data);
   const { personal, marriage, customization } = data;
 
-  const royalNavy = customization.primaryColor || '#1e3a8a';
+  const royalNavy = resolvePrimaryColor(customization.primaryColor, '#1e3a8a', customization.colorsCustomized);
   const champagneGold = customization.accentColor || '#b45309';
 
   const personalItems = sections.personal.filter((item) => item.key !== 'fullName');
@@ -185,12 +186,14 @@ export const ChristianWeddingBiodataTemplate: React.FC<{ data: DocumentData }> =
       </div>
 
       {/* Footer Note */}
-      <div className="pt-2 mt-auto border-t-2 text-xs shrink-0" style={{ ...BIODATA_HEADER_ROW_STYLE, borderColor: champagneGold }}>
+      <div className="pt-2 mt-auto border-t-2 text-xs shrink-0" style={{ borderColor: champagneGold }}>
+        <div style={BIODATA_HEADER_ROW_STYLE}>
         <div className="text-stone-600 font-sans text-[11px] italic" style={{ ...BIODATA_HEADER_LEFT_STYLE, verticalAlign: 'middle' }}>
           May Grace and Joy Fill This Union
         </div>
         <div className="text-amber-800 font-bold uppercase tracking-widest text-[10px] font-sans" style={{ ...BIODATA_HEADER_RIGHT_STYLE, verticalAlign: 'middle' }}>
           God Bless Our Union
+        </div>
         </div>
       </div>
     </div>
