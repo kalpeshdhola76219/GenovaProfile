@@ -31,7 +31,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
         <section className="space-y-2">
           <h2 className="text-sm font-extrabold text-slate-900">1. Who We Are &amp; Acceptance of Terms</h2>
           <p>
-            Welcome to <strong>Genova Profile, operated by Kalpesh Dhola (Surat, Gujarat, India)</strong> (
+            Welcome to <strong>GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)</strong> (
             <a href="https://genovaprofile.com" className="text-indigo-600 underline">genovaprofile.com</a>, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;).
           </p>
           <p>

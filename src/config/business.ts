@@ -1,9 +1,9 @@
 /**
- * Authoritative Business Details Configuration for Genova Profile
+ * Authoritative Business Details Configuration for GenovaProfile
  * Single source of truth across all pages, footer, receipts, and policies.
  * Rules:
- * - Brand name: Genova Profile
- * - Legal operator: Genova Profile, operated by Kalpesh Dhola (Surat, Gujarat, India)
+ * - Brand name: GenovaProfile
+ * - Legal operator: GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)
  *   (no middle name and no house/society/street address)
  * - Support email: support@genovaprofile.com
  * - Support phone / WhatsApp: +91 98700 20198
@@ -12,9 +12,9 @@
  * - Governing law: Laws of India; exclusive jurisdiction of courts in Surat, Gujarat, India.
  */
 export const BUSINESS = {
-  name: 'Genova Profile',
-  legalName: 'Genova Profile, operated by Kalpesh Dhola (Surat, Gujarat, India)',
-  legalOperator: 'Genova Profile, operated by Kalpesh Dhola (Surat, Gujarat, India)',
+  name: 'GenovaProfile',
+  legalName: 'GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)',
+  legalOperator: 'GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)',
   domain: 'genovaprofile.com',
   website: 'https://genovaprofile.com',
   email: 'support@genovaprofile.com',

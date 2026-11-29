@@ -19,7 +19,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           {BUSINESS.name}
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto">
-          Genova Profile (genovaprofile.com) is an online document builder for creating ATS-friendly resumes, matrimonial biodatas, and cover letters.
+          GenovaProfile (genovaprofile.com) is an online document builder for creating ATS-friendly resumes, matrimonial biodatas, and cover letters.
         </p>
       </div>
 
@@ -46,7 +46,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               Software-Only Tool Disclaimer &mdash; Not a Matchmaking or Matrimonial Agency
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              <strong className="text-navy">Genova Profile</strong> is strictly a self-service{' '}
+              <strong className="text-navy">GenovaProfile</strong> is strictly a self-service{' '}
               <strong className="text-navy">PDF Document &amp; Bio-Profile Formatting Software Tool (SaaS)</strong>. We are{' '}
               <strong className="text-navy">NOT a matchmaking, dating, marriage bureau, or matrimonial agency</strong>, and we do not operate any partner-search platform, public profile directory, user messaging network, or matrimonial brokerage service. Our software solely enables users to format their own personal and career information into downloadable PDF and PNG documents.
             </p>

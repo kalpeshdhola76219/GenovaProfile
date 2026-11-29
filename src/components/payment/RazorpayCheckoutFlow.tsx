@@ -680,7 +680,7 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
               </button>
 
               <p className="text-[11px] leading-relaxed text-slate-500 text-center">
-                By proceeding, you agree to Genova Profile&apos;s{' '}
+                By proceeding, you agree to GenovaProfile&apos;s{' '}
                 <a
                   href="/terms"
                   target="_blank"

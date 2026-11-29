@@ -105,7 +105,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             1. Who We Are and How to Contact Us
           </h2>
           <p>
-            <strong>Genova Profile, operated by Kalpesh Dhola (Surat, Gujarat, India)</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates the website{' '}
+            <strong>GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates the website{' '}
             <a href="https://genovaprofile.com" className="text-indigo-600 underline">genovaprofile.com</a>{' '}
             for creating professional resumes, marriage biodatas, and cover letters.
           </p>
@@ -216,7 +216,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <span className="font-bold text-slate-900 block">Razorpay Software Pvt. Ltd. (PCI-DSS Compliant Payment Gateway)</span>
               <span className="text-slate-600 text-[11px]">
-                When purchasing a paid template, payment processing is handled end-to-end by PCI-DSS compliant Razorpay. Your order amount and transient mobile number are passed to Razorpay to create a secure payment session for UPI, card, or net-banking checkout. Genova Profile never accesses or stores your card details, CVV, UPI PIN, or net-banking credentials, and Razorpay does not receive your resume or biodata contents.
+                When purchasing a paid template, payment processing is handled end-to-end by PCI-DSS compliant Razorpay. Your order amount and transient mobile number are passed to Razorpay to create a secure payment session for UPI, card, or net-banking checkout. GenovaProfile never accesses or stores your card details, CVV, UPI PIN, or net-banking credentials, and Razorpay does not receive your resume or biodata contents.
               </span>
             </div>
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
@@ -322,7 +322,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             8. Security Practices &amp; Zero Payment Credential Storage
           </h2>
           <p>
-            All data in transit is encrypted using industry-standard HTTPS/TLS. Database access is restricted behind authenticated service keys. Payment transactions are processed exclusively via PCI-DSS compliant Razorpay, with zero storage of credit/debit card details, UPI PINs, or net-banking credentials on Genova Profile servers. Paid documents are retained for {PAID_DOCUMENT_RETENTION_DAYS} days for re-downloads and recovery, and you retain full delete control at any time using the tools below.
+            All data in transit is encrypted using industry-standard HTTPS/TLS. Database access is restricted behind authenticated service keys. Payment transactions are processed exclusively via PCI-DSS compliant Razorpay, with zero storage of credit/debit card details, UPI PINs, or net-banking credentials on GenovaProfile servers. Paid documents are retained for {PAID_DOCUMENT_RETENTION_DAYS} days for re-downloads and recovery, and you retain full delete control at any time using the tools below.
           </p>
         </section>
 

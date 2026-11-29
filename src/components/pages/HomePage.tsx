@@ -738,7 +738,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 Important Disclaimer: Self-Service PDF Formatting Software Only
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                <strong className="text-navy">Genova Profile (genovaprofile.com)</strong> is strictly a self-service{' '}
+                <strong className="text-navy">GenovaProfile (genovaprofile.com)</strong> is strictly a self-service{' '}
                 <strong className="text-navy">PDF Document &amp; Bio-Profile Formatting Software Tool (SaaS)</strong>. We are{' '}
                 <strong className="text-navy">NOT a matchmaking, dating, marriage bureau, or matrimonial agency</strong>. We do not host public profile directories, broker introductions, connect users, or offer partner-search services. Users simply format their own details into templates and download PDF/PNG files for personal use.
               </p>

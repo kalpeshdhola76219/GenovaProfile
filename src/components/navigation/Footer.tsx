@@ -25,7 +25,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <GenovaDocLogo size="md" theme="dark" showTagline />
             </a>
             <p className="text-slate-300/90 text-xs leading-relaxed max-w-sm">
-              Genova Profile (genovaprofile.com) is an online document builder for creating ATS-friendly resumes, matrimonial biodatas, and cover letters.
+              GenovaProfile (genovaprofile.com) is an online document builder for creating ATS-friendly resumes, matrimonial biodatas, and cover letters.
             </p>
             {/* Merchant Details Block */}
             <div className="pt-3 border-t border-white/10 space-y-2 text-[12px] text-slate-300/90">
@@ -220,7 +220,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         <div className="mt-10 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 flex items-start gap-3 text-[12px] text-slate-300 leading-relaxed">
           <Info className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <p>
-            <strong className="text-white font-semibold">Disclaimer:</strong> Genova Profile is strictly a self-service{' '}
+            <strong className="text-white font-semibold">Disclaimer:</strong> GenovaProfile is strictly a self-service{' '}
             <span className="text-white font-medium">PDF Document &amp; Bio-Profile Formatting Software Tool (SaaS)</span>. We are{' '}
             <span className="text-white font-medium">NOT a matchmaking, dating, marriage bureau, or matrimonial agency</span>, and we do not host public profile directories, connect users, or provide partner-finding services.
           </p>
