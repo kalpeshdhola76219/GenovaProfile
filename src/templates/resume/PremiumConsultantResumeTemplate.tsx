@@ -11,7 +11,18 @@ import {
   ResumeDescriptionBlock,
   ResumeSplitRow,
   sanitizeDocumentTextFields,
+  sanitizeText,
 } from './resumeTemplateUtils';
+
+const formatDisplayUrl = (url?: string): string => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = sanitizeText(url).trim();
+  if (!trimmed) return '';
+  return trimmed
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '');
+};
 
 export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, contact, summary, experience = [], education = [], skills = [], projects = [], certifications = [], customSections = [], customization } = sanitizeDocumentTextFields(data);
@@ -123,18 +134,40 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
             Key Client Engagements & Strategic Programs
           </h2>
           <div className="space-y-3 text-xs">
-            {projects.map((p) => (
-              <div key={p.id} data-entry="true">
-                <ResumeSplitRow
-                  className="font-bold text-slate-900"
-                  wrapRight
-                  left={p.name}
-                  rightClassName="font-normal text-slate-500 text-[11px]"
-                  right={p.technologies}
-                />
-                {p.description && <p className="text-slate-700 mt-0.5 leading-relaxed">{p.description}</p>}
-              </div>
-            ))}
+            {projects.map((p) => {
+              const name = typeof p.name === 'string' ? p.name.trim() : '';
+              const displayLink = formatDisplayUrl(p.link);
+              const description = typeof p.description === 'string' ? p.description.trim() : '';
+              const technologies = typeof p.technologies === 'string' ? p.technologies.trim() : '';
+
+              if (!name && !displayLink && !description && !technologies) return null;
+
+              return (
+                <div key={p.id} data-entry="true">
+                  {(name || displayLink) && (
+                    <ResumeSplitRow
+                      className="text-xs"
+                      style={{ tableLayout: 'auto' }}
+                      wrapRight={false}
+                      rightWidth="1%"
+                      leftClassName="font-bold text-slate-900"
+                      left={name}
+                      rightClassName="font-normal text-slate-500 text-[11px]"
+                      rightStyle={{ whiteSpace: 'nowrap', overflow: 'visible' }}
+                      right={displayLink || undefined}
+                    />
+                  )}
+                  {description && (
+                    <p className="text-slate-700 mt-0.5 leading-relaxed">{description}</p>
+                  )}
+                  {technologies && (
+                    <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                      <span className="font-semibold">Technologies:</span> {technologies}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
