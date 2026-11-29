@@ -39,8 +39,9 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
         fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
-      {/* Top Luxury Gold Accent Hairline */}
-      <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mb-6"></div>
+      <div data-header-block="true">
+        {/* Top Luxury Gold Accent Hairline */}
+        <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mb-6"></div>
 
       {/* Hero Header */}
       <ResumeHeaderTable
@@ -106,11 +107,14 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
           <p className="text-xs leading-relaxed text-slate-700 text-justify">{summary}</p>
         </div>
       )}
+      </div>
 
       {/* Main Two-Column Structure */}
       <div className="grid grid-cols-12 gap-8">
         {/* Left Main Experience Column (8 cols) */}
-        <div className="col-span-8 space-y-6">
+        <div data-column="main" className="col-span-8">
+          <div data-page-viewport="true" data-col-viewport="main">
+            <div data-page-flow="true" data-col-flow="main" className="space-y-6">
           {experience.length > 0 && (
             <div>
               <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
@@ -186,33 +190,37 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
               </div>
             </div>
           )}
+            </div>
+          </div>
         </div>
 
         {/* Right Sidebar Column (4 cols) */}
-        <div className="col-span-4 space-y-6 no-justify">
-          {skills.length > 0 && (
-            <div className="avoid-break">
-              <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
-                Strategic Toolkit
-              </h2>
-              <div className="flex flex-wrap gap-1.5 no-justify">
-                {skills.map((s) => (
-                  <span
-                    key={s.id}
-                    className="text-[10px] bg-slate-100 text-slate-800 border border-slate-200/80 px-2.5 py-1 rounded-md font-semibold"
-                  >
-                    {s.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+        <div data-column="sidebar" className="col-span-4 no-justify">
+          <div data-page-viewport="true" data-col-viewport="sidebar">
+            <div data-page-flow="true" data-col-flow="sidebar" className="space-y-6">
+              {skills.length > 0 && (
+                <div className="avoid-break">
+                  <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
+                    Strategic Toolkit
+                  </h2>
+                  <div className="flex flex-wrap gap-1.5 no-justify">
+                    {skills.map((s) => (
+                      <span
+                        key={s.id}
+                        className="text-[10px] bg-slate-100 text-slate-800 border border-slate-200/80 px-2.5 py-1 rounded-md font-semibold"
+                      >
+                        {s.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {education.length > 0 && (
-            <div className="avoid-break">
-              <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
-                Academic Pedigree
-              </h2>
+              {education.length > 0 && (
+                <div>
+                  <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
+                    Academic Pedigree
+                  </h2>
               <div className="space-y-2.5 text-xs">
                 {education.map((e) => {
                   const metaLine = joinNonEmpty([e.endYear, formatEducationScore(e.score)], ' • ');
@@ -229,7 +237,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
           )}
 
           {validCertifications.length > 0 && (
-            <div className="avoid-break">
+            <div>
               <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
                 Credentials
               </h2>
@@ -273,6 +281,8 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
               )}
             </div>
           ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

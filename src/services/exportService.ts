@@ -3,6 +3,13 @@ import html2canvas from 'html2canvas-pro';
 import jsPDF from 'jspdf';
 import { formatRgb } from 'culori';
 import { rebuildCoverLetterBodyLinesForExport } from '../utils/coverLetterLineBreaker';
+import {
+  EXPORT_A4_WIDTH_PX,
+  EXPORT_A4_HEIGHT_PX,
+  EXPORT_PAGE_TOP_MARGIN_PX,
+  EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  layoutPaginatedDocument,
+} from './paginationEngine';
 
 export interface ExportResult {
   success: boolean;
@@ -33,11 +40,6 @@ export const EXPORT_CONFIG = {
   maxCanvasPixelsMobile: 16000000,
   jpegQuality: 1.0,
 } as const;
-
-const EXPORT_A4_WIDTH_PX = 794;
-const EXPORT_A4_HEIGHT_PX = 1123;
-const EXPORT_PAGE_TOP_MARGIN_PX = 36;
-const EXPORT_PAGE_BOTTOM_MARGIN_PX = 40;
 
 let isExportInProgress = false;
 
@@ -924,186 +926,12 @@ function layoutClonedMultiPageSheet(
   // Force reflow at exact 794px desktop A4 width
   void flowRoot.offsetHeight;
 
-  const getRelRect = (el: HTMLElement) => {
-    const rootTop = flowRoot.getBoundingClientRect().top;
-    const r = el.getBoundingClientRect();
-    return {
-      top: r.top - rootTop,
-      bottom: r.bottom - rootTop,
-      height: r.height,
-      width: r.width,
-    };
-  };
-
-  const measureContentBottom = (): number => {
-    void flowRoot.offsetHeight;
-    const rootTop = flowRoot.getBoundingClientRect().top;
-    let maxLeafBottom = 0;
-    const allEls = Array.from(flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, img')) as HTMLElement[];
-    for (const el of allEls) {
-      if ((el.children.length === 0 && (el.textContent || '').trim().length > 0) || el.tagName === 'IMG') {
-        const b = el.getBoundingClientRect().bottom - rootTop;
-        if (b > maxLeafBottom) maxLeafBottom = b;
-      }
-    }
-    return Math.max(maxLeafBottom, flowRoot.scrollHeight);
-  };
-
-  const pushToNextPage = (el: HTMLElement, pageIdx: number) => {
-    const curRect = getRelRect(el);
-    const targetTop = (pageIdx + 1) * EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX;
-    const delta = Math.ceil(targetTop - curRect.top);
-    if (delta > 0) {
-      const view = clonedDoc.defaultView || window;
-      const existingMargin = parseFloat(view.getComputedStyle(el).marginTop) || 0;
-      el.style.marginTop = `${existingMargin + delta}px`;
-      void flowRoot.offsetHeight;
-    }
-  };
-
-  const totalNaturalHeight = measureContentBottom();
-  if (totalNaturalHeight > EXPORT_A4_HEIGHT_PX) {
-    const pushedElements = new Set<HTMLElement>();
-
-    // Pass 1: Scan entries, headings, compact avoid-break sections, and compact space-y items in document order
-    const blocks = Array.from(
-      flowRoot.querySelectorAll(
-        'h1, h2, h3, [data-heading], [data-section-title], [data-entry], .avoid-break, [data-atomic], .space-y-1 > div, .space-y-1\\.5 > div, .space-y-2 > div, .space-y-2\\.5 > div, .space-y-3 > div, .space-y-4 > div'
-      )
-    ) as HTMLElement[];
-
-    for (let i = 0; i < blocks.length; i++) {
-      const el = blocks[i];
-      if (pushedElements.has(el)) continue;
-
-      const rect = getRelRect(el);
-      if (rect.height < 6) continue;
-
-      const isHeading = /^(H1|H2|H3)$/.test(el.tagName) || el.hasAttribute('data-heading') || el.hasAttribute('data-section-title');
-      const isExplicitBlock =
-        isHeading ||
-        el.hasAttribute('data-entry') ||
-        el.hasAttribute('data-atomic') ||
-        el.classList.contains('avoid-break');
-
-      // Skip large generic wrappers (e.g. outer section containers) matched via .space-y-* > div
-      if (!isExplicitBlock) {
-        if (rect.height > 320 || el.querySelector('h2, h3, [data-heading], [data-section-title], [data-entry]')) {
-          continue;
-        }
-      }
-
-      // Never treat an outer full-width multi-column wrapper (> 320px tall without data-entry) as atomic
-      if (!isHeading && el.classList.contains('avoid-break') && !el.hasAttribute('data-entry')) {
-        if (rect.height > 320) continue;
-      }
-
-      const pageIdx = Math.floor(Math.max(0, rect.top) / EXPORT_A4_HEIGHT_PX);
-      const pageEnd = (pageIdx + 1) * EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX;
-
-      if (isHeading) {
-        // Check whether the heading itself crosses pageEnd or would be orphaned from its immediate next item
-        let orphaned = rect.bottom > pageEnd;
-        if (!orphaned) {
-          for (let j = i + 1; j < blocks.length; j++) {
-            const candidate = blocks[j];
-            if (el.contains(candidate) || candidate.contains(el)) continue;
-            const cRect = getRelRect(candidate);
-            if (cRect.top >= rect.bottom - 2 && cRect.top - rect.bottom <= 70) {
-              if (cRect.height <= 220 && cRect.bottom > pageEnd) {
-                orphaned = true;
-              } else if (cRect.height > 220) {
-                const firstBullet = candidate.querySelector('[data-bullet], li') as HTMLElement | null;
-                if (firstBullet && getRelRect(firstBullet).bottom > pageEnd) {
-                  orphaned = true;
-                }
-              }
-              break;
-            }
-          }
-        }
-        if (orphaned && rect.top > pageIdx * EXPORT_A4_HEIGHT_PX + 120) {
-          pushToNextPage(el, pageIdx);
-          pushedElements.add(el);
-        }
-        continue;
-      }
-
-      if (rect.bottom <= pageEnd) continue;
-
-      // Element crosses pageEnd
-      // Treat individual entries (experience, education, project, certification) as atomic
-      // break-inside: avoid units unless a single entry exceeds 580px with multiple bullets.
-      const bullets = Array.from(el.querySelectorAll('[data-bullet], li')) as HTMLElement[];
-      const isSplittableLargeEntry = el.hasAttribute('data-entry') && rect.height > 580 && bullets.length >= 2;
-
-      if (isSplittableLargeEntry) {
-        // Keep header + first bullet together; if even first bullet doesn't fit, push whole entry
-        const firstBulletRect = getRelRect(bullets[0]);
-        if (firstBulletRect.bottom > pageEnd && rect.top > pageIdx * EXPORT_A4_HEIGHT_PX + 120) {
-          pushToNextPage(el, pageIdx);
-          pushedElements.add(el);
-        } else {
-          for (const b of bullets) {
-            const bRect = getRelRect(b);
-            const bPageIdx = Math.floor(Math.max(0, bRect.top) / EXPORT_A4_HEIGHT_PX);
-            const bPageEnd = (bPageIdx + 1) * EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX;
-            if (bRect.bottom > bPageEnd && bRect.height < EXPORT_A4_HEIGHT_PX - 120) {
-              pushToNextPage(b, bPageIdx);
-              pushedElements.add(b);
-            }
-          }
-        }
-      } else {
-        // Compact entry (e.g. Featured Project, Education, Certification) or compact avoid-break block: move whole block
-        // If a heading sits immediately above this block with no siblings before it, push the heading too
-        let precedingHeading: HTMLElement | null = null;
-        for (let k = i - 1; k >= 0; k--) {
-          const prev = blocks[k];
-          if (/^(H2|H3)$/.test(prev.tagName) || prev.hasAttribute('data-heading') || prev.hasAttribute('data-section-title')) {
-            const pRect = getRelRect(prev);
-            const hasEntryBetween = blocks.slice(k + 1, i).some((mid) => !prev.contains(mid) && mid.hasAttribute('data-entry'));
-            if (!hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * EXPORT_A4_HEIGHT_PX + 120) {
-              precedingHeading = prev;
-            }
-            break;
-          }
-        }
-        if (precedingHeading && !pushedElements.has(precedingHeading)) {
-          pushToNextPage(precedingHeading, pageIdx);
-          pushedElements.add(precedingHeading);
-        } else if (rect.top > pageIdx * EXPORT_A4_HEIGHT_PX + 80 && rect.height < EXPORT_A4_HEIGHT_PX - 120) {
-          pushToNextPage(el, pageIdx);
-          pushedElements.add(el);
-        }
-      }
-    }
-
-    // Pass 2: Safety sweep over leaf paragraphs/bullets/tables/grid cells so no single line gets sliced by 1123px
-    const leafCandidates = Array.from(
-      flowRoot.querySelectorAll('[data-bullet], li, p, table, .grid > div')
-    ) as HTMLElement[];
-    for (const leaf of leafCandidates) {
-      if (pushedElements.has(leaf)) continue;
-      const lRect = getRelRect(leaf);
-      if (lRect.height <= 4 || lRect.height > 220) continue;
-      // Skip multi-column layout wrappers (only check leaf grid cells <= 80px tall)
-      if (leaf.parentElement?.classList.contains('grid') && lRect.height > 80) continue;
-      const lPageIdx = Math.floor(Math.max(0, lRect.top) / EXPORT_A4_HEIGHT_PX);
-      const lPageEnd = (lPageIdx + 1) * EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX;
-      if (lRect.bottom > lPageEnd && lRect.top > lPageIdx * EXPORT_A4_HEIGHT_PX + 80) {
-        pushToNextPage(leaf, lPageIdx);
-        pushedElements.add(leaf);
-      }
-    }
-  }
-
-  // Measure final rendered bottom across all non-empty leaf elements (without min-height inflation)
-  const maxBottom = measureContentBottom();
-  const totalPages =
-    maxBottom <= EXPORT_A4_HEIGHT_PX
-      ? 1
-      : Math.max(1, Math.ceil((maxBottom + 12) / EXPORT_A4_HEIGHT_PX));
+  const { pageCount: totalPages } = layoutPaginatedDocument(flowRoot, {
+    pageHeight: EXPORT_A4_HEIGHT_PX,
+    topPadding: EXPORT_PAGE_TOP_MARGIN_PX,
+    bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
+    applySpacers: true,
+  });
   const finalHeightPx = totalPages * EXPORT_A4_HEIGHT_PX;
 
   clonedRoot.style.height = `${finalHeightPx}px`;

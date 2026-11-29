@@ -32,10 +32,13 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
   return (
     <div
       className={`document-page-sheet min-h-[1123px] bg-white text-slate-800 shadow-sm flex flex-col ${baseFontSize}`}
-      style={{ fontFamily: FONT_FAMILY_CSS_MAP.jakarta }}
+      style={{
+        fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
+        background: 'linear-gradient(to right, #f8fafc 0%, #f8fafc 33.333333%, #ffffff 33.333333%, #ffffff 100%)',
+      }}
     >
       {/* Header Banner */}
-      <div className="p-8 text-white" style={{ backgroundColor: primary }}>
+      <div data-header-block="true" className="p-8 text-white" style={{ backgroundColor: primary }}>
         <ResumeHeaderTable
           verticalAlign="middle"
           left={
@@ -66,8 +69,10 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
       {/* Main Grid */}
       <div className="grid grid-cols-12 flex-1">
         {/* Left Sidebar (4 cols) */}
-        <div className="col-span-4 bg-slate-50 p-6 border-r border-slate-200 space-y-6 no-justify">
-          {skills.length > 0 && (
+        <div data-column="sidebar" className="col-span-4 bg-slate-50 p-6 border-r border-slate-200 no-justify">
+          <div data-page-viewport="true" data-col-viewport="sidebar">
+            <div data-page-flow="true" data-col-flow="sidebar" className="space-y-6">
+              {skills.length > 0 && (
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2.5">
                 Core Competencies
@@ -127,10 +132,14 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
               </div>
             </div>
           )}
+            </div>
+          </div>
         </div>
 
         {/* Right Main Content (8 cols) */}
-        <div className="col-span-8 p-7 space-y-6">
+        <div data-column="main" className="col-span-8 p-7">
+          <div data-page-viewport="true" data-col-viewport="main">
+            <div data-page-flow="true" data-col-flow="main" className="space-y-6">
           {displaySummary && (
             <div className="avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
@@ -224,6 +233,8 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
               ))}
             </div>
           )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

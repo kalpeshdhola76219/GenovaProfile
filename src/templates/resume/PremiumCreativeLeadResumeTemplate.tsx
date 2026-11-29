@@ -29,7 +29,8 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
     >
       <div className="absolute left-0 top-0 bottom-0 w-2.5" style={{ backgroundColor: terracotta }}></div>
 
-      <div className="pb-6 mb-6 border-b border-stone-300">
+      <div data-header-block="true">
+        <div className="pb-6 mb-6 border-b border-stone-300">
         <ResumeHeaderTable
           left={
             <>
@@ -62,9 +63,12 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
           <p className="text-xs text-stone-700 leading-relaxed font-sans">{summary}</p>
         </div>
       )}
+      </div>
 
       <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-8 space-y-6">
+        <div data-column="main" className="col-span-8">
+          <div data-page-viewport="true" data-col-viewport="main">
+            <div data-page-flow="true" data-col-flow="main" className="space-y-6">
           {experience.length > 0 && (
             <section>
               <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-3 pb-1 border-b border-stone-200 font-sans">
@@ -122,14 +126,18 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
               </div>
             </section>
           )}
+            </div>
+          </div>
         </div>
 
-        <div className="col-span-4 space-y-6 font-sans no-justify">
-          {skills.length > 0 && (
-            <section>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
-                Skills & Toolkit
-              </h2>
+        <div data-column="sidebar" className="col-span-4 font-sans no-justify">
+          <div data-page-viewport="true" data-col-viewport="sidebar">
+            <div data-page-flow="true" data-col-flow="sidebar" className="space-y-6">
+              {skills.length > 0 && (
+                <section className="avoid-break">
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
+                    Skills & Toolkit
+                  </h2>
               <div className="flex flex-wrap gap-1.5 no-justify">
                 {skills.map((s) => (
                   <span key={s.id} className="px-2 py-0.5 rounded text-[11px] bg-orange-50 text-orange-900 border border-orange-200/60 font-medium">
@@ -163,7 +171,7 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
           )}
 
           {validCertifications.length > 0 && (
-            <section className="avoid-break">
+            <section>
               <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
                 Certifications
               </h2>
@@ -216,6 +224,8 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
               ))}
             </section>
           )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

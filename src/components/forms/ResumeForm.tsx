@@ -81,9 +81,10 @@ function getResumeInputBorderClass(value: string | undefined | null, limitKey: R
 interface ResumeFormProps {
   data: DocumentData;
   onChange: (updated: DocumentData) => void;
+  pageCount?: number;
 }
 
-export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
+export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCount }) => {
   const [activeTab, setActiveTab] = useState<
     'personal' | 'metrics' | 'summary' | 'experience' | 'education' | 'skills' | 'projects' | 'credentials' | 'custom'
   >('personal');
@@ -490,6 +491,15 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
         <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-xl border border-emerald-200 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{notification}</span>
+        </div>
+      )}
+
+      {(pageCount ?? 1) >= 5 && (
+        <div
+          role="status"
+          className="p-3 bg-amber-50 text-amber-900 text-xs rounded-xl border border-amber-200 flex items-center gap-2"
+        >
+          <span>Your resume is very long - 1 to 2 pages is best for ATS</span>
         </div>
       )}
 

@@ -706,7 +706,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             {doc.type === 'biodata' ? (
               <BiodataForm data={doc} onChange={handleDocumentChange} />
             ) : (
-              <ResumeForm data={doc} onChange={handleDocumentChange} />
+              <ResumeForm data={doc} onChange={handleDocumentChange} pageCount={pageCount} />
             )}
           </div>
         </div>

@@ -35,7 +35,7 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
       }}
     >
       {/* Creative Header */}
-      <div className="border-b pb-3 mb-4 border-slate-200">
+      <div data-header-block="true" className="border-b pb-3 mb-4 border-slate-200">
         <div>
           <div className="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider text-white mb-1" style={{ backgroundColor: accent }}>
             {personal.professionalTitle || 'Creative Technologist'}

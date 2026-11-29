@@ -24,20 +24,22 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
         fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
+        background: 'linear-gradient(to right, #0f172a 0%, #0f172a 35%, #ffffff 35%, #ffffff 100%)',
       }}
     >
       {/* Left Dark Sidebar (35%) */}
-      <div className="w-[35%] bg-slate-900 text-white p-7 flex flex-col justify-between no-justify">
-        <div>
-          <div className="mb-6">
-            <h1 className="text-xl font-bold tracking-tight text-white leading-tight">
-              {personal.fullName || 'Full Name'}
-            </h1>
-            <p className="text-xs text-sky-400 mt-1 font-medium no-justify">
-              {personal.professionalTitle || 'Software Engineer'}
-            </p>
-          </div>
-          <div className="space-y-4 text-xs text-slate-300">
+      <div data-column="sidebar" className="w-[35%] bg-slate-900 text-white p-7 flex flex-col justify-between no-justify">
+        <div data-page-viewport="true" data-col-viewport="sidebar">
+          <div data-page-flow="true" data-col-flow="sidebar">
+            <div data-header-block="true" className="mb-6">
+              <h1 className="text-xl font-bold tracking-tight text-white leading-tight">
+                {personal.fullName || 'Full Name'}
+              </h1>
+              <p className="text-xs text-sky-400 mt-1 font-medium no-justify">
+                {personal.professionalTitle || 'Software Engineer'}
+              </p>
+            </div>
+            <div className="space-y-4 text-xs text-slate-300">
             <div className="no-justify">
               <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 border-b border-slate-800 pb-1">
                 Contact
@@ -51,7 +53,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
               </div>
             </div>
             {skills.length > 0 && (
-              <div className="no-justify">
+              <div className="no-justify avoid-break">
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 border-b border-slate-800 pb-1">
                   Skills
                 </h2>
@@ -82,12 +84,15 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 </div>
               </div>
             )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Right Main Column (65%) */}
-      <div className="w-[65%] p-7 space-y-5">
+      <div data-column="main" className="w-[65%] p-7">
+        <div data-page-viewport="true" data-col-viewport="main">
+          <div data-page-flow="true" data-col-flow="main" className="space-y-5">
         {summary && (
           <div className="avoid-break">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
@@ -190,6 +195,8 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
             )}
           </div>
         ))}
+          </div>
+        </div>
       </div>
     </div>
   );

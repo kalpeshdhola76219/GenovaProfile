@@ -1,8 +1,22 @@
 import assert from 'assert';
+import fs from 'fs';
+import path from 'path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TEMPLATE_REGISTRY } from '../src/templates/registry';
-import { calculateDocumentPagination, A4_DIMENSIONS } from '../src/services/paginationEngine';
+import {
+  calculateDocumentPagination,
+  layoutPaginatedDocument,
+  replayPaginationSpacers,
+  EXPORT_A4_WIDTH_PX,
+  EXPORT_A4_HEIGHT_PX,
+  EXPORT_PAGE_TOP_MARGIN_PX,
+  EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  SINGLE_COLUMN_AUTO_FIT_TEMPLATES,
+  SIDEBAR_COLUMN_TEMPLATES,
+  deduplicateSkillsForSingleColumn,
+  deduplicateSkillsForSidebar,
+} from '../src/services/paginationEngine';
 import { DocumentData } from '../src/types/document';
 
 console.log('================================================================');
@@ -143,87 +157,78 @@ console.log('Test 1: Mathematical Non-Overlap Verification');
   console.log('✓ Passed: Strictly zero overlap between all consecutive page boundaries.\n');
 }
 
-// 2. Test Simulated Bullet-Level Boundary with TARGET_BULLET
+// 2. Test Simulated Bullet-Level Boundary with TARGET_BULLET (using shared 794x1123, 36/40 export pagination)
 console.log(`Test 2: Verifying Target Bullet "${TARGET_BULLET}"`);
 {
-  // Simulate DOM elements where TARGET_BULLET is positioned around 1040-1070px (near standard 1087px boundary)
-  const headerTop = 200;
   const exp1HeaderTop = 500;
   const exp1HeaderBottom = 540;
 
   const b1Top = 550, b1Bottom = 590;
   const b2Top = 600, b2Bottom = 640;
-  // TARGET_BULLET: ends right before boundary
+  // TARGET_BULLET: ends at 1070 <= pageEnd (1123 - 40 = 1083), fits on Page 1
   const bTargetTop = 1030, bTargetBottom = 1070;
+  // Next bullet: crosses pageEnd=1083 -> pushed via spacer to Page 2 (1123 + 36 = 1159)
   const bNextTop = 1085, bNextBottom = 1125;
   const b5Top = 1140, b5Bottom = 1180;
+
+  const mkBullet = (top: number, bottom: number, text: string) => ({
+    tagName: 'DIV',
+    className: 'flex items-start gap-1.5 leading-relaxed',
+    textContent: text,
+    style: {} as Record<string, string>,
+    children: [],
+    hasAttribute: (a: string) => a === 'data-bullet',
+    setAttribute: () => {},
+    getBoundingClientRect: () => ({ top, bottom, left: 0, right: 794, width: 794, height: bottom - top }),
+  });
 
   const mockHeadingEl = {
     tagName: 'H2',
     textContent: 'Professional Experience',
-    getBoundingClientRect: () => ({ top: 460, bottom: 490, left: 0, right: 800, width: 800, height: 30 }),
+    style: {} as Record<string, string>,
+    children: [],
+    hasAttribute: () => false,
+    setAttribute: () => {},
+    getBoundingClientRect: () => ({ top: 460, bottom: 490, left: 0, right: 794, width: 794, height: 30 }),
   };
 
-  const mockTargetBulletEl = {
-    tagName: 'DIV',
-    className: 'flex items-start gap-1.5 leading-relaxed',
-    textContent: TARGET_BULLET,
-    getBoundingClientRect: () => ({ top: bTargetTop, bottom: bTargetBottom, left: 0, right: 800, width: 800, height: 40 }),
-  };
-
-  const mockNextBulletEl = {
-    tagName: 'DIV',
-    className: 'flex items-start gap-1.5 leading-relaxed',
-    textContent: 'Automated monthly dashboard consolidation...',
-    getBoundingClientRect: () => ({ top: bNextTop, bottom: bNextBottom, left: 0, right: 800, width: 800, height: 40 }),
-  };
+  const mockB1 = mkBullet(b1Top, b1Bottom, 'Bullet 1');
+  const mockB2 = mkBullet(b2Top, b2Bottom, 'Bullet 2');
+  const mockTargetBulletEl = mkBullet(bTargetTop, bTargetBottom, TARGET_BULLET);
+  const mockNextBulletEl = mkBullet(bNextTop, bNextBottom, 'Automated monthly dashboard consolidation...');
+  const mockB5 = mkBullet(b5Top, b5Bottom, 'Bullet 5');
+  const bulletList = [mockB1, mockB2, mockTargetBulletEl, mockNextBulletEl, mockB5];
 
   const mockEntryEl = {
     tagName: 'DIV',
     className: 'space-y-3',
+    style: {} as Record<string, string>,
+    children: bulletList,
+    hasAttribute: (a: string) => a === 'data-entry',
+    setAttribute: () => {},
+    contains: (c: any) => bulletList.includes(c),
     firstElementChild: {
-      getBoundingClientRect: () => ({ top: exp1HeaderTop, bottom: exp1HeaderBottom, left: 0, right: 800, width: 800, height: 40 }),
+      getBoundingClientRect: () => ({ top: exp1HeaderTop, bottom: exp1HeaderBottom, left: 0, right: 794, width: 794, height: 40 }),
     },
-    querySelector: (sel: string) => {
-      if (sel === '.flex.justify-between') {
-        return {
-          getBoundingClientRect: () => ({ top: exp1HeaderTop, bottom: exp1HeaderBottom, left: 0, right: 800, width: 800, height: 40 }),
-        };
-      }
-      return null;
-    },
+    querySelector: () => null,
     querySelectorAll: (sel: string) => {
-      if (sel.includes('flex.items-start') || sel.includes('data-bullet') || sel.includes('li')) {
-        return [
-          {
-            getBoundingClientRect: () => ({ top: b1Top, bottom: b1Bottom, left: 0, right: 800, width: 800, height: 40 }),
-          },
-          {
-            getBoundingClientRect: () => ({ top: b2Top, bottom: b2Bottom, left: 0, right: 800, width: 800, height: 40 }),
-          },
-          mockTargetBulletEl,
-          mockNextBulletEl,
-          {
-            getBoundingClientRect: () => ({ top: b5Top, bottom: b5Bottom, left: 0, right: 800, width: 800, height: 40 }),
-          },
-        ];
-      }
+      if (sel.includes('data-bullet') || sel.includes('li')) return bulletList;
       return [];
     },
-    getBoundingClientRect: () => ({ top: exp1HeaderTop, bottom: 1300, left: 0, right: 800, width: 800, height: 800 }),
+    getBoundingClientRect: () => ({ top: exp1HeaderTop, bottom: 1300, left: 0, right: 794, width: 794, height: 800 }),
   };
 
+  const allNodes = [mockHeadingEl, mockEntryEl, ...bulletList];
   const mockContainer = {
     scrollHeight: 1900,
     offsetHeight: 1900,
-    getBoundingClientRect: () => ({ top: 0, bottom: 1900, left: 0, right: 800, width: 800, height: 1900 }),
+    getBoundingClientRect: () => ({ top: 0, bottom: 1900, left: 0, right: 794, width: 794, height: 1900 }),
     querySelectorAll: (selector: string) => {
-      if (selector.includes('h1, h2, h3')) {
-        return [mockHeadingEl];
-      }
-      if (selector.includes('space-y-3') || selector.includes('space-y-4')) {
-        return [mockEntryEl];
-      }
+      if (selector === '*') return allNodes;
+      if (selector.includes('[data-entry]') && !selector.includes('h1')) return [mockEntryEl];
+      if (selector.includes('h1, h2, h3') && selector.includes('[data-entry]')) return [mockHeadingEl, mockEntryEl];
+      if (selector.includes('h1, h2, h3')) return [mockHeadingEl, ...bulletList];
+      if (selector.includes('data-bullet') || selector.includes('li')) return bulletList;
       return [];
     },
   } as unknown as HTMLElement;
@@ -233,30 +238,21 @@ console.log(`Test 2: Verifying Target Bullet "${TARGET_BULLET}"`);
   const page1 = result.pageBreaks[0];
   const page2 = result.pageBreaks[1];
 
-  console.log(`  Page 1 range: [${page1.startY}, ${page1.endY}]`);
-  console.log(`  Page 2 range: [${page2.startY}, ${page2.endY}]`);
-  console.log(`  Target bullet range: [${bTargetTop}, ${bTargetBottom}]`);
-  console.log(`  Next bullet range: [${bNextTop}, ${bNextBottom}]`);
-
-  // Target bullet must be fully included in Page 1
+  assert.ok(result.pageCount >= 2, 'Expected >= 2 pages');
+  // Target bullet stays untouched on Page 1 (no marginTop spacer)
+  assert.strictEqual(mockTargetBulletEl.style.marginTop || '', '', 'Target bullet must remain on Page 1 without spacer');
   assert.ok(
-    bTargetBottom <= page1.endY,
-    `Target bullet bottom (${bTargetBottom}) should be <= Page 1 endY (${page1.endY})`
+    bTargetBottom <= EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX && bTargetBottom <= page1.endY,
+    `Target bullet bottom (${bTargetBottom}) must fit cleanly within Page 1 [0, ${page1.endY}]`
+  );
+  // Next bullet gets pushed by spacer to Page 2 top (1123 + 36 = 1159)
+  const nextMargin = parseFloat(mockNextBulletEl.style.marginTop || '0');
+  assert.ok(
+    nextMargin > 0 && bNextTop + nextMargin >= page2.startY + EXPORT_PAGE_TOP_MARGIN_PX,
+    `Next bullet must be pushed to Page 2 top margin (got marginTop=${nextMargin}, shiftedTop=${bNextTop + nextMargin})`
   );
 
-  // Target bullet must NOT be included in Page 2
-  assert.ok(
-    bTargetBottom <= page2.startY,
-    `Target bullet bottom (${bTargetBottom}) should be <= Page 2 startY (${page2.startY}) to prevent Page 2 duplication`
-  );
-
-  // Next bullet must start at or after Page 2 startY
-  assert.ok(
-    bNextTop >= page2.startY - 10,
-    `Next bullet top (${bNextTop}) should begin on Page 2`
-  );
-
-  console.log('✓ Passed: Target bullet appears exclusively on Page 1 and is never duplicated on Page 2.\n');
+  console.log('✓ Passed: Target bullet appears exclusively on Page 1 and next bullet shifts cleanly to Page 2.\n');
 }
 
 // 3. Test Across All 22 Resume Templates
@@ -307,6 +303,8 @@ console.log('\nTest 4: Atomic Entry (break-inside: avoid) & Right-Column flex-sh
   const mockAtomicEntry = {
     tagName: 'DIV',
     style: entryStyle,
+    hasAttribute: (a: string) => a === 'data-entry',
+    setAttribute: () => {},
     getBoundingClientRect: () => ({ top: 960, bottom: 1200, left: 0, right: 794, width: 794, height: 240 }),
     querySelector: () => null,
     querySelectorAll: (selector: string) => (selector.includes('data-right-col') ? [mockRightCol] : []),
@@ -316,6 +314,7 @@ console.log('\nTest 4: Atomic Entry (break-inside: avoid) & Right-Column flex-sh
     offsetHeight: 1600,
     getBoundingClientRect: () => ({ top: 0, bottom: 1600, left: 0, right: 794, width: 794, height: 1600 }),
     querySelectorAll: (selector: string) => {
+      if (selector === '*') return [mockAtomicEntry];
       if (selector.includes('data-entry')) return [mockAtomicEntry];
       return [];
     },
@@ -325,9 +324,11 @@ console.log('\nTest 4: Atomic Entry (break-inside: avoid) & Right-Column flex-sh
   assert.strictEqual(entryStyle.breakInside, 'avoid', 'Atomic entry must have breakInside = avoid');
   assert.strictEqual(rightColStyle.flexShrink, '0', 'Right date/link column must enforce flexShrink = 0');
   assert.ok(result.pageCount >= 2, 'Expected 2 pages for 1600px container');
-  assert.ok(
-    result.pageBreaks[0].endY <= 960,
-    `Atomic entry (top=960) crossing page boundary must move wholly to Page 2 (got page1.endY=${result.pageBreaks[0].endY})`
+  const pushedMt = parseFloat(entryStyle.marginTop || '0');
+  assert.strictEqual(
+    960 + pushedMt,
+    EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+    `Atomic entry (top=960) crossing page boundary must be spaced to Page 2 top (${EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX})`
   );
   assert.ok(
     result.pageBreaks[1].startY >= result.pageBreaks[0].endY,
@@ -398,8 +399,8 @@ resumeTemplates.forEach((t) => {
 });
 console.log('✓ Passed: Zero stray separators or phantom Present strings across all 22 templates.');
 
-// 6. Test 4+ Bullet Splitting (<580px), 3-Bullet Atomicity, Orphan/Widow & Lone Heading Control
-console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan/Widow Control');
+// 6. Test Unified Export Pagination Break Rules (Large >580px Bullet Split, Compact <=580px Atomicity, Orphan Heading Guard, 3-Page Flow)
+console.log('\nTest 6: Unified Export Pagination Rules (>580px Bullet Split, Compact Atomicity & Orphan Guard)');
 {
   const makeEntry = (opts: {
     top: number;
@@ -407,38 +408,47 @@ console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan
     bulletTops: Array<[number, number]>;
     bottom?: number;
   }) => {
-    const bulletEls = opts.bulletTops.map(([t, b]) => ({
+    const bulletEls = opts.bulletTops.map(([t, b], idx) => ({
       tagName: 'DIV',
-      getBoundingClientRect: () => ({ top: t, bottom: b, left: 0, right: 800, width: 800, height: b - t }),
+      textContent: `Bullet ${idx + 1}`,
+      style: {} as Record<string, string>,
+      children: [],
+      hasAttribute: (attr: string) => attr === 'data-bullet',
+      setAttribute: () => {},
+      getBoundingClientRect: () => ({ top: t, bottom: b, left: 0, right: 794, width: 794, height: b - t }),
     }));
     const entryBottom = opts.bottom ?? opts.bulletTops[opts.bulletTops.length - 1][1];
     return {
       tagName: 'DIV',
-      style: {},
+      style: {} as Record<string, string>,
+      children: bulletEls,
       hasAttribute: (attr: string) => attr === 'data-entry',
+      setAttribute: () => {},
+      contains: (c: any) => bulletEls.includes(c),
       firstElementChild: {
         getBoundingClientRect: () => ({
           top: opts.top,
           bottom: opts.headerBottom,
           left: 0,
-          right: 800,
-          width: 800,
+          right: 794,
+          width: 794,
           height: opts.headerBottom - opts.top,
         }),
       },
-      querySelector: () => null,
+      querySelector: (sel: string) => (sel.includes('data-bullet') || sel.includes('li') ? bulletEls[0] || null : null),
       querySelectorAll: (sel: string) => {
-        if (sel.includes('data-bullet')) return bulletEls;
+        if (sel.includes('data-bullet') || sel.includes('li')) return bulletEls;
         return [];
       },
       getBoundingClientRect: () => ({
         top: opts.top,
         bottom: entryBottom,
         left: 0,
-        right: 800,
-        width: 800,
+        right: 794,
+        width: 794,
         height: entryBottom - opts.top,
       }),
+      _bullets: bulletEls,
     };
   };
 
@@ -446,60 +456,66 @@ console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan
     totalHeight: number,
     entries: any[],
     headings: Array<{ top: number; bottom: number; text: string }> = []
-  ) =>
-    ({
+  ) => {
+    const headingEls = headings.map((h) => ({
+      tagName: 'H2',
+      textContent: h.text,
+      style: {} as Record<string, string>,
+      children: [],
+      hasAttribute: () => false,
+      setAttribute: () => {},
+      contains: () => false,
+      getBoundingClientRect: () => ({
+        top: h.top,
+        bottom: h.bottom,
+        left: 0,
+        right: 794,
+        width: 794,
+        height: h.bottom - h.top,
+      }),
+    }));
+    const allBullets = entries.flatMap((e) => e._bullets || []);
+    const allNodes = [...headingEls, ...entries, ...allBullets];
+    return {
       scrollHeight: totalHeight,
       offsetHeight: totalHeight,
       getBoundingClientRect: () => ({
         top: 0,
         bottom: totalHeight,
         left: 0,
-        right: 800,
-        width: 800,
+        right: 794,
+        width: 794,
         height: totalHeight,
       }),
       querySelectorAll: (sel: string) => {
-        if (sel.includes('h1, h2, h3')) {
-          return headings.map((h) => ({
-            tagName: 'H2',
-            textContent: h.text,
-            getBoundingClientRect: () => ({
-              top: h.top,
-              bottom: h.bottom,
-              left: 0,
-              right: 800,
-              width: 800,
-              height: h.bottom - h.top,
-            }),
-          }));
-        }
+        if (sel === '*') return allNodes;
+        if (sel.includes('[data-entry]') && sel.includes('h1, h2, h3')) return [...headingEls, ...entries];
         if (sel.includes('[data-entry]')) return entries;
+        if (sel.includes('h1, h2, h3')) return [...headingEls, ...allBullets];
+        if (sel.includes('[data-bullet]')) return allBullets;
         return [];
       },
-    }) as unknown as HTMLElement;
+      _headings: headingEls,
+    } as unknown as HTMLElement & { _headings: any[] };
+  };
 
-  // 6a: Job 2 with 12 bullets (~330px tall, < 580px) starting at y=830 -> must split between bullets on Page 1
-  const job2Bullets: Array<[number, number]> = Array.from({ length: 12 }, (_, i) => {
-    const t = 860 + i * 25;
-    return [t, t + 20] as [number, number];
-  }); // 860..1155, height = 325px (< 580px)
-  const job2 = makeEntry({ top: 830, headerBottom: 854, bulletTops: job2Bullets });
-  const res6a = calculateDocumentPagination(makeContainer(1600, [job2]));
+  // 6a: Large entry (> 580px tall, >= 2 bullets) starting at y=550 -> splits cleanly between bullets near 1083
+  const largeBullets: Array<[number, number]> = Array.from({ length: 18 }, (_, i) => {
+    const t = 580 + i * 35;
+    return [t, t + 28] as [number, number];
+  }); // 580..1203, height = 653px (> 580px)
+  const largeJob = makeEntry({ top: 550, headerBottom: 574, bulletTops: largeBullets });
+  const res6a = calculateDocumentPagination(makeContainer(1600, [largeJob]));
+  const pushedLargeBulletIdx = largeJob._bullets.findIndex((b) => parseFloat(b.style.marginTop || '0') > 0);
   assert.ok(
-    res6a.pageBreaks[0].endY >= 1030 && res6a.pageBreaks[0].endY <= 1087,
-    `6a: Expected Job 2 (~325px, 12 bullets) to split near bottom of Page 1 (got endY=${res6a.pageBreaks[0].endY})`
+    pushedLargeBulletIdx > 0 && largeBullets[pushedLargeBulletIdx - 1][1] <= 1083,
+    `6a: Expected large (>580px) entry to split between bullets near Page 1 bottom 1083 (pushedIdx=${pushedLargeBulletIdx})`
   );
-  assert.ok(
-    1087 - res6a.pageBreaks[0].endY <= 60,
-    `6a: Expected <= 60px blank at bottom of Page 1 (got ${1087 - res6a.pageBreaks[0].endY}px)`
-  );
-  assert.ok(
-    res6a.pageBreaks[1].startY >= res6a.pageBreaks[0].endY,
-    '6a: Page 2 startY must be >= Page 1 endY'
-  );
+  assert.strictEqual(largeJob.style.marginTop || '', '', '6a: Entry header + early bullets must stay on Page 1');
+  assert.ok(res6a.pageBreaks[1].startY >= res6a.pageBreaks[0].endY, '6a: Page 2 startY must be >= Page 1 endY');
 
-  // 6b: Entry with 3 bullets crossing targetEndY=1087 stays atomic
-  const threeBulletJob = makeEntry({
+  // 6b: Compact entry (<= 580px tall) crossing pageEnd=1083 stays atomic and moves wholly to Page 2 (1159)
+  const compactJob = makeEntry({
     top: 980,
     headerBottom: 1004,
     bulletTops: [
@@ -508,50 +524,49 @@ console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan
       [1070, 1100],
     ],
   });
-  const res6b = calculateDocumentPagination(makeContainer(1600, [threeBulletJob]));
-  assert.ok(
-    res6b.pageBreaks[0].endY <= 980 && res6b.pageBreaks[1].startY === 980,
-    `6b: 3-bullet entry must stay atomic and move wholly to Page 2 (got endY=${res6b.pageBreaks[0].endY}, startY=${res6b.pageBreaks[1].startY})`
+  const res6b = calculateDocumentPagination(makeContainer(1600, [compactJob]));
+  const compactMt = parseFloat(compactJob.style.marginTop || '0');
+  assert.strictEqual(
+    980 + compactMt,
+    EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+    `6b: Compact entry (<=580px) must stay atomic and shift wholly to Page 2 top (${EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX})`
   );
+  assert.ok(res6b.pageCount >= 2, '6b: Expected >= 2 pages');
 
-  // 6c: Head orphan guard — header + 2 bullets don't fit -> whole entry + preceding heading (< 50px) move to Page 2
+  // 6c: Lone heading + compact entry guard — heading (< 50px above) + entry crossing 1083 move together
   const orphanHeading = { top: 1015, bottom: 1035, text: 'Additional Experience' };
   const orphanJob = makeEntry({
     top: 1045,
     headerBottom: 1070,
     bulletTops: [
-      [1074, 1086], // 1st bullet fits
-      [1090, 1110], // 2nd bullet overflows 1087!
-      [1114, 1134],
-      [1138, 1158],
+      [1074, 1086],
+      [1090, 1110],
     ],
   });
-  const res6c = calculateDocumentPagination(makeContainer(1600, [orphanJob], [orphanHeading]));
+  const c6c = makeContainer(1600, [orphanJob], [orphanHeading]);
+  calculateDocumentPagination(c6c);
+  const headingMt = parseFloat(c6c._headings[0].style.marginTop || '0');
   assert.strictEqual(
-    res6c.pageBreaks[1].startY,
-    1015,
-    `6c: Head orphan guard must move heading + entry together to Page 2 (got startY=${res6c.pageBreaks[1].startY})`
+    1015 + headingMt,
+    EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+    `6c: Lone heading + entry must move together to Page 2 top (got ${1015 + headingMt})`
   );
 
-  // 6d: Tail widow guard — only 1 bullet would remain on Page 2 -> move 1 more bullet down so 2 remain
-  const widowJob = makeEntry({
-    top: 950,
-    headerBottom: 974,
-    bulletTops: [
-      [980, 1005],
-      [1010, 1035],
-      [1040, 1065],
-      [1070, 1085], // fits <= 1087, leaving ONLY bullet 5 -> must pull bullet 4 to Page 2!
-      [1090, 1115],
-    ],
+  // 6d: Large (>580px) entry whose very first bullet already overflows pageEnd=1083 -> whole entry moves to Page 2
+  const headOrphanJob = makeEntry({
+    top: 1045,
+    headerBottom: 1070,
+    bulletTops: Array.from({ length: 20 }, (_, i) => [1075 + i * 32, 1100 + i * 32] as [number, number]),
   });
-  const res6d = calculateDocumentPagination(makeContainer(1600, [widowJob]));
-  assert.ok(
-    res6d.pageBreaks[0].endY <= 1070 && res6d.pageBreaks[1].startY === 1070,
-    `6d: Tail widow guard must move bullet 4 to Page 2 so 2 bullets land on Page 2 (got endY=${res6d.pageBreaks[0].endY}, startY=${res6d.pageBreaks[1].startY})`
+  calculateDocumentPagination(makeContainer(2200, [headOrphanJob]));
+  const headOrphanMt = parseFloat(headOrphanJob.style.marginTop || '0');
+  assert.strictEqual(
+    1045 + headOrphanMt,
+    EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+    `6d: Whole entry must move to Page 2 when first bullet does not fit (got ${1045 + headOrphanMt})`
   );
 
-  // 6e: 3-page continuation — long job starting on Page 1 continues across Page 2 onto Page 3 without repeating header
+  // 6e: 3-page continuation — long job (> 580px) continues across Page 1, Page 2, and Page 3 without repeating header
   const megaBullets: Array<[number, number]> = Array.from({ length: 45 }, (_, i) => {
     const t = 850 + i * 35;
     return [t, t + 28] as [number, number];
@@ -559,10 +574,250 @@ console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan
   const megaJob = makeEntry({ top: 820, headerBottom: 844, bulletTops: megaBullets });
   const res6e = calculateDocumentPagination(makeContainer(2600, [megaJob]));
   assert.ok(res6e.pageCount >= 3, `6e: Expected >= 3 pages (got ${res6e.pageCount})`);
-  assert.ok(res6e.pageBreaks[1].startY > 844, '6e: Continuation page 2 must start at bullets, not repeat header');
-  assert.ok(res6e.pageBreaks[2].startY > res6e.pageBreaks[1].endY - 1, '6e: Page 3 must not overlap Page 2');
+  assert.ok((res6e.spacers?.length || 0) >= 2, '6e: Expected spacers at both Page 1->2 and Page 2->3 boundaries');
+  assert.ok(res6e.pageBreaks[2].startY >= res6e.pageBreaks[1].endY, '6e: Page 3 must not overlap Page 2');
 
-  console.log('✓ Passed: All 4+ bullet splitting, 3-bullet atomicity, orphan/widow, and 3-page continuation checks.\n');
+  console.log('✓ Passed: Unified export pagination rules (>580px bullet split, compact atomicity, orphan guard, 3-page flow).\n');
+}
+
+// 7. Test Single-Column Auto-Fit Scope, Skills Deduplication, Compact Skills Atomic Protection & 5+ Page Hint
+console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block Protection');
+{
+  const expected17 = [
+    'resume-ats-professional',
+    'resume-ats-basic',
+    'resume-ats',
+    'resume-minimal',
+    'resume-professional',
+    'resume-executive',
+    'resume-modern-corporate',
+    'resume-clean',
+    'resume-finance',
+    'resume-fresh-graduate',
+    'resume-it',
+    'resume-modern-minimal',
+    'resume-classic',
+    'resume-prem-minimal-executive',
+    'resume-prem-tech-lead',
+    'resume-prem-consultant',
+    'resume-executive-premium',
+  ];
+  const sidebar5 = [
+    'resume-two-column',
+    'resume-monaco-sovereign',
+    'resume-prem-creative-lead',
+    'resume-prem-international',
+    'resume-creative',
+  ];
+
+  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 17, 'Auto-fit scope must contain exactly 17 single-column templates');
+  for (const id of expected17) {
+    assert.ok(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Expected ${id} in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
+  }
+  for (const id of sidebar5) {
+    assert.ok(!SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Sidebar template ${id} must NOT be in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
+  }
+
+  // Case-insensitive skill deduplication on single-column templates only
+  const docWithDupes = createMockResumeWithTargetBullet('resume-prem-minimal-executive');
+  docWithDupes.skills = [
+    { id: '1', name: 'TypeScript', category: 'technical' },
+    { id: '2', name: 'typescript ', category: 'technical' },
+    { id: '3', name: 'REACT', category: 'technical' },
+    { id: '4', name: 'react', category: 'technical' },
+    { id: '5', name: 'Docker', category: 'technical' },
+  ];
+  const dedupedSingle = deduplicateSkillsForSingleColumn(docWithDupes);
+  assert.deepStrictEqual(
+    dedupedSingle.skills.map((s) => s.name),
+    ['TypeScript', 'REACT', 'Docker'],
+    'Must remove duplicate skills case-insensitively while preserving first occurrence'
+  );
+
+  const sidebarDocWithDupes = { ...docWithDupes, templateId: 'resume-two-column' };
+  const untouchedSidebar = deduplicateSkillsForSingleColumn(sidebarDocWithDupes);
+  assert.strictEqual(untouchedSidebar.skills.length, 5, 'Sidebar templates must remain untouched by single-column dedup');
+
+  // Compact .avoid-break Skills block (<= 320px) containing an H2 must stay atomic and shift to Page 2
+  const mockSkillsHeading = {
+    tagName: 'H2',
+    textContent: 'Core Skills',
+    style: {} as Record<string, string>,
+    children: [],
+    hasAttribute: () => false,
+    setAttribute: () => {},
+    contains: () => false,
+    getBoundingClientRect: () => ({ top: 1020, bottom: 1040, left: 0, right: 794, width: 794, height: 20 }),
+  };
+  const mockSkillsParagraph = {
+    tagName: 'P',
+    textContent: 'TypeScript • React • Node.js • PostgreSQL • Kubernetes • Terraform',
+    style: {} as Record<string, string>,
+    children: [],
+    hasAttribute: () => false,
+    setAttribute: () => {},
+    closest: () => null,
+    getBoundingClientRect: () => ({ top: 1046, bottom: 1110, left: 0, right: 794, width: 794, height: 64 }),
+  };
+  const mockSkillsSection = {
+    tagName: 'DIV',
+    className: 'mb-4 avoid-break no-justify',
+    style: {} as Record<string, string>,
+    children: [mockSkillsHeading, mockSkillsParagraph],
+    hasAttribute: () => false,
+    setAttribute: () => {},
+    contains: (c: any) => c === mockSkillsHeading || c === mockSkillsParagraph,
+    querySelector: () => null,
+    getBoundingClientRect: () => ({ top: 1020, bottom: 1110, left: 0, right: 794, width: 794, height: 90 }),
+  };
+  const allSkillNodes = [mockSkillsSection, mockSkillsHeading, mockSkillsParagraph];
+  const mockSkillsContainer = {
+    scrollHeight: 1350,
+    offsetHeight: 1350,
+    getBoundingClientRect: () => ({ top: 0, bottom: 1350, left: 0, right: 794, width: 794, height: 1350 }),
+    querySelectorAll: (sel: string) => {
+      if (sel === '*') return allSkillNodes;
+      if (sel.includes('h1, h2, h3') && sel.includes('.avoid-break')) return [mockSkillsHeading, mockSkillsSection];
+      if (sel.includes('h1, h2, h3')) return [mockSkillsHeading, mockSkillsParagraph];
+      if (sel.includes('.avoid-break')) return [mockSkillsSection];
+      if (sel === 'p') return [mockSkillsParagraph];
+      return [];
+    },
+  } as unknown as HTMLElement;
+
+  calculateDocumentPagination(mockSkillsContainer);
+  const skillsHeadingMt = parseFloat(mockSkillsHeading.style.marginTop || '0');
+  const skillsSecMt = parseFloat(mockSkillsSection.style.marginTop || '0');
+  assert.ok(
+    1020 + Math.max(skillsHeadingMt, skillsSecMt) >= EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+    `Compact Skills block crossing boundary must move whole to Page 2 top (headingMt=${skillsHeadingMt}, secMt=${skillsSecMt})`
+  );
+
+  // Verify PaginatedDocumentPreview & ResumeForm wiring invariants
+  const previewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/preview/PaginatedDocumentPreview.tsx'), 'utf8');
+  const formSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/forms/ResumeForm.tsx'), 'utf8');
+  const builderSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/builder/DocumentBuilder.tsx'), 'utf8');
+
+  assert.ok(previewSrc.includes('overflow-wrap: anywhere'), 'Preview must wrap long skill/bullet tokens cleanly');
+  assert.ok(!previewSrc.includes('Math.min(1065'), 'Preview must not clip continuation viewport at 1065px');
+  assert.ok(previewSrc.includes('font-size: 10px !important'), 'Minimum compacted body font must not go below 10px');
+  assert.ok(
+    formSrc.includes('Your resume is very long - 1 to 2 pages is best for ATS'),
+    'ResumeForm must include soft 5+ page ATS length hint'
+  );
+  assert.ok(
+    builderSrc.includes('pageCount={pageCount}'),
+    'DocumentBuilder must pass pageCount to ResumeForm'
+  );
+
+  console.log('✓ Passed: Single-column scope, case-insensitive skills dedup, compact Skills protection, and 5+ page hint.\n');
+}
+
+// 8. Test Sidebar/Column Templates, Shared Preview/PDF Engine Wiring, and Spacer Replay Parity
+console.log('Test 8: Unified Preview/PDF Pagination Parity & Spacer Replay Verification');
+{
+  const sidebar5 = [
+    'resume-two-column',
+    'resume-monaco-sovereign',
+    'resume-prem-creative-lead',
+    'resume-prem-international',
+    'resume-creative',
+  ];
+  assert.strictEqual(SIDEBAR_COLUMN_TEMPLATES.size, 5, 'Sidebar auto-fit scope must contain exactly 5 templates');
+  for (const id of sidebar5) {
+    assert.ok(SIDEBAR_COLUMN_TEMPLATES.has(id), `Expected ${id} in SIDEBAR_COLUMN_TEMPLATES`);
+    assert.ok(!SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `${id} must not overlap SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
+  }
+
+  // Case-insensitive skill deduplication on sidebar templates
+  const sidebarDocWithDupes = createMockResumeWithTargetBullet('resume-monaco-sovereign');
+  sidebarDocWithDupes.skills = [
+    { id: '1', name: 'M&A Strategy', category: 'technical' },
+    { id: '2', name: 'm&a strategy ', category: 'technical' },
+    { id: '3', name: 'Financial Modeling', category: 'technical' },
+  ];
+  const dedupedSidebar = deduplicateSkillsForSidebar(sidebarDocWithDupes);
+  assert.deepStrictEqual(
+    dedupedSidebar.skills.map((s) => s.name),
+    ['M&A Strategy', 'Financial Modeling'],
+    'Sidebar skill deduplication must remove duplicate skills case-insensitively'
+  );
+
+  // Verify markup contracts across all 5 sidebar templates
+  const fourSplitCol = [
+    'resume-two-column',
+    'resume-monaco-sovereign',
+    'resume-prem-creative-lead',
+    'resume-prem-international',
+  ];
+  for (const id of sidebar5) {
+    const reg = TEMPLATE_REGISTRY.find((t) => t.id === id);
+    assert.ok(reg, `Template ${id} must exist in registry`);
+    const html = renderToStaticMarkup(React.createElement(reg.component, { data: createMockResumeWithTargetBullet(id) }));
+    assert.ok(html.includes('data-header-block="true"'), `${id} must mark its header block`);
+    if (fourSplitCol.includes(id)) {
+      assert.ok(html.includes('data-column="main"'), `${id} must mark data-column="main"`);
+      assert.ok(html.includes('data-column="sidebar"'), `${id} must mark data-column="sidebar"`);
+      assert.ok(html.includes('data-col-viewport="main"'), `${id} must render [data-col-viewport="main"]`);
+      assert.ok(html.includes('data-col-viewport="sidebar"'), `${id} must render [data-col-viewport="sidebar"]`);
+      assert.ok(html.includes('data-col-flow="main"'), `${id} must render [data-col-flow="main"]`);
+      assert.ok(html.includes('data-col-flow="sidebar"'), `${id} must render [data-col-flow="sidebar"]`);
+    }
+  }
+
+  // Verify layoutPaginatedDocument + replayPaginationSpacers produce identical spacer margins across Preview and Export
+  const mkNode = (top: number, bottom: number, entry = false) => ({
+    tagName: 'DIV',
+    style: {} as Record<string, string>,
+    children: [],
+    hasAttribute: (a: string) => (entry ? a === 'data-entry' : false),
+    setAttribute: () => {},
+    removeAttribute: () => {},
+    getAttribute: () => '',
+    getBoundingClientRect: () => ({ top, bottom, left: 0, right: 794, width: 794, height: bottom - top }),
+    querySelectorAll: () => [],
+  });
+  const e1 = mkNode(300, 500, true);
+  const e2 = mkNode(1000, 1180, true); // crosses 1083 -> pushed to 1159
+  const c1 = mkNode(300, 500, true);
+  const c2 = mkNode(1000, 1180, true);
+  const mkFlowMock = (nodes: any[]) =>
+    ({
+      scrollHeight: 1500,
+      offsetHeight: 1500,
+      getBoundingClientRect: () => ({ top: 0, bottom: 1500, left: 0, right: 794, width: 794, height: 1500 }),
+      querySelectorAll: (sel: string) => {
+        if (sel === '*') return nodes;
+        if (sel.includes('data-entry')) return nodes;
+        return [];
+      },
+    }) as unknown as HTMLElement;
+
+  const measureResult = layoutPaginatedDocument(mkFlowMock([e1, e2]));
+  assert.strictEqual(measureResult.pageCount, 2, 'Expected 2 pages');
+  assert.strictEqual(measureResult.spacers?.length, 1, 'Expected 1 spacer for crossing entry');
+  const previewClone = mkFlowMock([c1, c2]);
+  replayPaginationSpacers(previewClone, measureResult.spacers);
+  assert.strictEqual(
+    c2.style.marginTop,
+    e2.style.marginTop,
+    'Replayed preview spacer marginTop must match export/measure spacer marginTop identically'
+  );
+
+  // Verify BOTH exportService.ts and PaginatedDocumentPreview.tsx call shared layoutPaginatedDocument with 794x1123 and 36/40 margins
+  const previewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/preview/PaginatedDocumentPreview.tsx'), 'utf8');
+  const exportSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/exportService.ts'), 'utf8');
+
+  assert.ok(!previewSrc.includes('data-html2canvas-ignore'), 'Preview-only data-html2canvas-ignore backdrops must be removed');
+  assert.ok(!previewSrc.includes("marginTop: idx > 0 ? '32px'"), 'Preview-only 32px Page 2+ marginTop must be removed');
+  assert.ok(previewSrc.includes('layoutPaginatedDocument'), 'Preview must call shared layoutPaginatedDocument');
+  assert.ok(previewSrc.includes('replayPaginationSpacers'), 'Preview must replay exact spacers on visible sheets');
+  assert.ok(previewSrc.includes('EXPORT_A4_WIDTH_PX'), 'Preview must use EXPORT_A4_WIDTH_PX (794px)');
+  assert.ok(previewSrc.includes('EXPORT_A4_HEIGHT_PX'), 'Preview must use EXPORT_A4_HEIGHT_PX (1123px)');
+  assert.ok(exportSrc.includes('layoutPaginatedDocument'), 'exportService.ts must call shared layoutPaginatedDocument');
+  assert.ok(previewSrc.includes('SIDEBAR_AUTOFIT_CSS'), 'Sidebar auto-fit CSS must be wired');
+
+  console.log('✓ Passed: Unified Preview == PDF parity, spacer replay, and 794x1123 shared geometry verified.\n');
 }
 
 console.log('\n================================================================');
