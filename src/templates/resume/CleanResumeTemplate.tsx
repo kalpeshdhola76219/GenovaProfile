@@ -1,5 +1,5 @@
 import React from 'react';
-import { DocumentData } from '../../types/document';
+import { DocumentData, SkillItem } from '../../types/document';
 import { FONT_FAMILY_CSS_MAP } from '../../utils/fontClassMap';
 import {
   BULLET_LIST_STYLE,
@@ -13,55 +13,201 @@ import {
   ResumeHeaderTable,
   ResumeSplitRow,
   sanitizeDocumentTextFields,
+  sanitizeText,
 } from './resumeTemplateUtils';
 
+const formatDisplayPhone = (phone?: string): string => {
+  if (!phone || typeof phone !== 'string') return '';
+  const trimmed = sanitizeText(phone).trim();
+  if (!trimmed) return '';
+  const indianMatch = trimmed.match(/^\+91(\d{5})(\d{5})$/);
+  return indianMatch ? `+91 ${indianMatch[1]} ${indianMatch[2]}` : trimmed;
+};
+
+const formatDisplayUrl = (url?: string): string => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = sanitizeText(url).trim();
+  if (!trimmed) return '';
+  return trimmed
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '');
+};
+
+const SKILL_CATEGORY_LABELS: Record<string, string> = {
+  technical: 'Technical',
+  tool: 'Tools',
+  soft: 'Soft Skills',
+  language: 'Languages',
+};
+
+const formatCategoryLabel = (raw: string): string => {
+  const key = raw.trim().toLowerCase();
+  if (SKILL_CATEGORY_LABELS[key]) return SKILL_CATEGORY_LABELS[key];
+  return raw.trim().charAt(0).toUpperCase() + raw.trim().slice(1);
+};
+
+interface NormalizedSkillGroup {
+  category: string;
+  items: string[];
+}
+
+const getDeduplicatedSkills = (
+  skills: SkillItem[]
+): { flat: string[]; grouped: NormalizedSkillGroup[] | null } => {
+  const seen = new Set<string>();
+  const unique: Array<{ name: string; rawCategory: string }> = [];
+
+  for (const skill of skills || []) {
+    if (!skill || typeof skill.name !== 'string') continue;
+    const cleanName = sanitizeText(skill.name).trim();
+    if (!cleanName) continue;
+    const lower = cleanName.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+
+    const rawCategory =
+      typeof (skill as SkillItem & { group?: string }).group === 'string' &&
+      (skill as SkillItem & { group?: string }).group!.trim()
+        ? sanitizeText((skill as SkillItem & { group?: string }).group!).trim()
+        : typeof skill.category === 'string'
+          ? sanitizeText(skill.category).trim()
+          : '';
+
+    unique.push({ name: cleanName, rawCategory });
+  }
+
+  const flat = unique.map((s) => s.name);
+  if (unique.length === 0) return { flat, grouped: null };
+
+  const distinctNonEmpty = new Set(
+    unique.map((s) => s.rawCategory.toLowerCase()).filter(Boolean)
+  );
+  // ResumeForm assigns category='technical' by default to all added skills.
+  // Only render grouped "Category: a, b, c" lines when multiple groups exist
+  // or a non-default explicit category is present.
+  const hasExplicitGrouping =
+    distinctNonEmpty.size > 1 ||
+    (distinctNonEmpty.size === 1 && !distinctNonEmpty.has('technical'));
+
+  if (!hasExplicitGrouping) {
+    return { flat, grouped: null };
+  }
+
+  const groupMap = new Map<string, string[]>();
+  for (const item of unique) {
+    const label = item.rawCategory ? formatCategoryLabel(item.rawCategory) : 'Other';
+    const existing = groupMap.get(label);
+    if (existing) {
+      existing.push(item.name);
+    } else {
+      groupMap.set(label, [item.name]);
+    }
+  }
+
+  const grouped: NormalizedSkillGroup[] = Array.from(groupMap.entries()).map(
+    ([category, items]) => ({ category, items })
+  );
+
+  return { flat, grouped };
+};
+
 export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
-  const { personal, contact, summary, experience, education, skills, projects, certifications, customSections, customization } = sanitizeDocumentTextFields(data);
+  const safeData = sanitizeDocumentTextFields(data);
+  const {
+    personal = {} as DocumentData['personal'],
+    contact = {} as DocumentData['contact'],
+    summary = '',
+    experience = [],
+    education = [],
+    skills = [],
+    projects = [],
+    certifications = [],
+    customSections = [],
+    customization = {} as DocumentData['customization'],
+  } = safeData || {};
+
+  const primary = customization?.primaryColor?.trim() || '#1e3a8a';
+  const displayPhone = formatDisplayPhone(contact.phone);
   const displayLocation = formatResumeLocation(contact);
+  const displayLinkedin = formatDisplayUrl(contact.linkedin);
+  const displayPortfolio = formatDisplayUrl(contact.portfolio || contact.website);
+
+  const contactLineA = joinNonEmpty([contact.email, displayPhone], ' • ');
+  const contactLineB = displayLocation;
+  const contactLineC = joinNonEmpty([displayLinkedin, displayPortfolio], ' • ');
+
   const validCertifications = getValidCertifications(certifications);
-  const primaryContactLine = [contact.email, contact.phone].filter(Boolean).join(' • ');
-  const secondaryContactLine = [displayLocation, contact.linkedin, contact.portfolio || contact.website].filter(Boolean).join(' • ');
+  const { flat: dedupedSkillNames, grouped: groupedSkills } = getDeduplicatedSkills(skills);
+
+  const headingStyle: React.CSSProperties = {
+    color: primary,
+    borderColor: primary,
+  };
 
   return (
     <div
       className="document-page-sheet p-8 font-jakarta text-slate-800 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
+        fontSize:
+          customization?.fontSize === 'sm'
+            ? '12px'
+            : customization?.fontSize === 'lg'
+              ? '15px'
+              : '13px',
       }}
     >
       <ResumeHeaderTable
-        className="border-b pb-4 mb-5 border-slate-200"
-        nowrapRight={false}
-        rightWidth="48%"
+        className="border-b pb-4 mb-3 border-slate-200"
+        nowrapRight
         left={
           <>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-[28px] font-bold tracking-tight text-slate-900 leading-tight">
               {personal.fullName || 'Full Name'}
             </h1>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5 no-justify">
+            <div className="w-10 h-[2px] mt-1.5 mb-1" style={{ backgroundColor: primary }} />
+            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider no-justify">
               {personal.professionalTitle || 'Software Engineer'}
             </p>
           </>
         }
-        rightClassName="text-right text-xs text-slate-500 no-justify"
+        rightClassName="text-right text-xs text-slate-600 space-y-0.5 no-justify"
         right={
-          <>
-            {primaryContactLine && <div>{primaryContactLine}</div>}
-            {secondaryContactLine && <div>{secondaryContactLine}</div>}
-          </>
+          (contactLineA || contactLineB || contactLineC) ? (
+            <>
+              {contactLineA && (
+                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                  {contactLineA}
+                </div>
+              )}
+              {contactLineB && (
+                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                  {contactLineB}
+                </div>
+              )}
+              {contactLineC && (
+                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                  {contactLineC}
+                </div>
+              )}
+            </>
+          ) : undefined
         }
       />
 
       {summary && (
-        <div className="mb-4 avoid-break">
-          <p className="text-xs text-slate-700 leading-relaxed">{summary}</p>
+        <div className="mt-3 mb-5 avoid-break">
+          <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
         </div>
       )}
 
       {experience.length > 0 && (
         <div className="mb-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-2.5">
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-2.5"
+            style={headingStyle}
+          >
             Experience
           </h2>
           <div className="space-y-3">
@@ -70,19 +216,21 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
                 <ResumeSplitRow
                   className="text-xs"
                   leftClassName="font-bold text-slate-900"
-                  left={joinNonEmpty([exp.jobTitle, exp.company], ', ')}
-                  rightClassName="text-slate-500 text-[11px]"
+                  left={joinNonEmpty([exp.jobTitle, exp.company, exp.location], ', ')}
+                  rightClassName="text-slate-600 text-[11.5px]"
                   right={formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' - ')}
                 />
                 <ResumeDescriptionBlock
                   text={exp.description}
                   wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  markerClassName="text-slate-400"
                   paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-600"
-                  paragraphClassName="text-xs text-slate-600 mt-0.5 whitespace-pre-line"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  markerClassName="text-slate-400"
+                  paragraphClassName="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed"
                 />
               </div>
             ))}
@@ -90,55 +238,95 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
         </div>
       )}
 
-      {(education.length > 0 || skills.length > 0) && (
-        <div className="grid grid-cols-2 gap-6 mb-4 no-justify">
-          {education.length > 0 && (
-            <div className="avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-2">
-                Education
-              </h2>
-              <div className="space-y-1.5 text-xs">
-                {education.map((e) => {
-                  const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
-                  return (
-                    <div key={e.id} data-entry="true">
-                      <div className="font-bold">{e.degree}</div>
-                      {subline && <div className="text-slate-500">{subline}</div>}
-                    </div>
-                  );
-                })}
-              </div>
+      {education.length > 0 && (
+        <div className="mb-4 avoid-break">
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-2"
+            style={headingStyle}
+          >
+            Education
+          </h2>
+          <div className="space-y-1.5 text-xs text-slate-700">
+            {education.map((e) => {
+              const degree = e.degree ? sanitizeText(e.degree).trim() : '';
+              const institute = e.institute ? sanitizeText(e.institute).trim() : '';
+              const yearText =
+                e.startYear && e.endYear
+                  ? `${sanitizeText(e.startYear).trim()} – ${sanitizeText(e.endYear).trim()}`
+                  : sanitizeText(e.endYear || e.startYear || '').trim();
+              const scoreText = formatEducationScore(e.score);
+
+              if (!degree && !institute && !yearText && !scoreText) return null;
+
+              const hasLeftContext = Boolean(degree || institute || yearText);
+
+              return (
+                <div key={e.id} data-entry="true" className="leading-relaxed no-justify">
+                  {degree && <span className="font-bold text-slate-900">{degree}</span>}
+                  {institute && (
+                    <span>
+                      {degree ? ' — ' : ''}
+                      {institute}
+                    </span>
+                  )}
+                  {yearText && <span>{degree || institute ? ` (${yearText})` : `(${yearText})`}</span>}
+                  {scoreText && (
+                    <span>
+                      {hasLeftContext ? ' · ' : ''}
+                      {scoreText}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {dedupedSkillNames.length > 0 && (
+        <div className="mb-4 avoid-break no-justify">
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-2"
+            style={headingStyle}
+          >
+            Skills
+          </h2>
+          {groupedSkills ? (
+            <div className="space-y-1 text-xs text-slate-700 leading-relaxed no-justify">
+              {groupedSkills.map((group) => (
+                <div key={group.category} className="no-justify">
+                  <span className="font-semibold text-slate-900">{group.category}:</span>{' '}
+                  {group.items.join(', ')}
+                </div>
+              ))}
             </div>
-          )}
-          {skills.length > 0 && (
-            <div className="avoid-break no-justify">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-2">
-                Skills
-              </h2>
-              <p className="text-xs text-slate-700 leading-relaxed no-justify">
-                {joinNonEmpty(skills.map((s) => s.name), ' • ')}
-              </p>
-            </div>
+          ) : (
+            <p className="text-xs text-slate-700 leading-relaxed no-justify">
+              {dedupedSkillNames.join(' • ')}
+            </p>
           )}
         </div>
       )}
 
       {projects.length > 0 && (
         <div className="mb-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-2">
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-2"
+            style={headingStyle}
+          >
             Projects
           </h2>
           <div className="space-y-1.5 text-xs">
             {projects.map((p) => (
               <div key={p.id} data-entry="true" className="avoid-break">
                 <ResumeSplitRow
-                  className="font-bold"
+                  className="font-bold text-slate-900"
                   wrapRight
                   left={p.name}
-                  rightClassName="font-normal text-slate-500"
+                  rightClassName="font-normal text-slate-600"
                   right={p.link}
                 />
-                <p className="text-slate-600">{p.description}</p>
+                {p.description && <p className="text-slate-700">{p.description}</p>}
               </div>
             ))}
           </div>
@@ -147,13 +335,19 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
 
       {validCertifications.length > 0 && (
         <div className="mb-3 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-1">
-            Certifications & Honors
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5"
+            style={headingStyle}
+          >
+            Certifications
           </h2>
           <div className="text-xs text-slate-700 space-y-0.5" style={BULLET_LIST_STYLE}>
             {validCertifications.map((c) => (
-              <ResumeBulletItem key={c.id}>
-                {joinNonEmpty([c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate], ' • ')}
+              <ResumeBulletItem key={c.id} markerClassName="text-slate-400">
+                {joinNonEmpty(
+                  [c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate],
+                  ' • '
+                )}
               </ResumeBulletItem>
             ))}
           </div>
@@ -162,11 +356,18 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
 
       {customSections.map((sec) => (
         <div key={sec.id} className="mb-2 avoid-break">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-0.5 mb-1">{sec.title}</h2>
+          <h2
+            className="text-xs font-bold uppercase tracking-wider border-b pb-0.5 mb-1"
+            style={headingStyle}
+          >
+            {sec.title}
+          </h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="space-y-1 text-xs text-slate-700">
               {sec.items.map((it) => (
-                <div key={it.id}><span className="font-bold">{it.key}:</span> {it.value}</div>
+                <div key={it.id}>
+                  <span className="font-bold text-slate-900">{it.key}:</span> {it.value}
+                </div>
               ))}
             </div>
           ) : (
