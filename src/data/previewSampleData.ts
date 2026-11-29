@@ -144,7 +144,7 @@ export const previewResumeSampleData: DocumentData = {
       location: 'Roorkee, India',
       startYear: '2013',
       endYear: '2017',
-      score: '9.3 / 10 CGPA',
+      score: '9.3/10 CGPA',
       description: 'Department Merit Scholar. Co-authored IEEE publication on distributed stream processing.',
     },
   ],
@@ -193,13 +193,13 @@ export const previewResumeSampleData: DocumentData = {
   certifications: [
     {
       id: 'c1',
-      name: 'AWS Certified Solutions Architect – Professional',
+      name: 'AWS Solutions Architect – Pro',
       issuer: 'Amazon Web Services',
       issueDate: '2023',
     },
     {
       id: 'c2',
-      name: 'Certified Kubernetes Administrator (CKA)',
+      name: 'Kubernetes Administrator (CKA)',
       issuer: 'Linux Foundation / CNCF',
       issueDate: '2022',
     },

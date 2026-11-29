@@ -17,11 +17,66 @@ import {
   CheckCircle2,
   Sparkles,
   RotateCcw,
-  BarChart3,
   Sliders,
   Eye,
   EyeOff,
 } from 'lucide-react';
+import {
+  RESUME_LIMITS,
+  ResumeLimitKey,
+  countResumeChars,
+  sliceResumeField,
+} from '../../templates/resume/resumeLimits';
+
+function enforceLimitOnChange(
+  rawValue: string,
+  currentValue: string,
+  limitKey: ResumeLimitKey
+): string {
+  const limit = RESUME_LIMITS[limitKey];
+  const prevLen = countResumeChars(currentValue);
+  const nextLen = countResumeChars(rawValue);
+
+  if (prevLen > limit) {
+    if (nextLen <= prevLen) return rawValue;
+    return currentValue;
+  }
+
+  if (nextLen <= limit) return rawValue;
+  return sliceResumeField(rawValue, limitKey);
+}
+
+const ResumeFieldCounter: React.FC<{
+  value?: string | null;
+  limitKey: ResumeLimitKey;
+}> = ({ value, limitKey }) => {
+  const limit = RESUME_LIMITS[limitKey];
+  const count = countResumeChars(value);
+  const isOverLimit = count > limit;
+  const isAtLimit = count >= limit;
+  const isNearLimit = !isAtLimit && count >= limit * 0.9;
+
+  const colorClass = isAtLimit
+    ? 'text-rose-600 font-semibold'
+    : isNearLimit
+      ? 'text-amber-600 font-medium'
+      : 'text-slate-400';
+
+  return (
+    <div className={`mt-1 flex items-center justify-between gap-2 text-[10px] ${colorClass}`}>
+      <span className="truncate">{isOverLimit ? 'Too long — shorten it' : ''}</span>
+      <span className="shrink-0 tabular-nums">
+        {count}/{limit}
+      </span>
+    </div>
+  );
+};
+
+function getResumeInputBorderClass(value: string | undefined | null, limitKey: ResumeLimitKey): string {
+  return countResumeChars(value) > RESUME_LIMITS[limitKey]
+    ? 'border-rose-400 focus:ring-rose-500'
+    : 'border-slate-300';
+}
 
 interface ResumeFormProps {
   data: DocumentData;
@@ -137,7 +192,11 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
   };
 
   const addSkill = (name: string, category: 'technical' | 'soft' | 'language' | 'tool' = skillCategory) => {
-    const trimmed = name.trim();
+    if (data.skills.length >= RESUME_LIMITS.skillsMax) {
+      showNotification(`Maximum ${RESUME_LIMITS.skillsMax} skills`);
+      return;
+    }
+    const trimmed = sliceResumeField(name.trim(), 'skill');
     if (!trimmed) return;
     if (data.skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) return;
     const newItem: SkillItem = {
@@ -483,97 +542,134 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
               <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
               <input
                 type="text"
+                maxLength={RESUME_LIMITS.fullName}
                 value={data.personal.fullName}
-                onChange={(e) => updatePersonal('fullName', e.target.value)}
+                onChange={(e) =>
+                  updatePersonal('fullName', enforceLimitOnChange(e.target.value, data.personal.fullName || '', 'fullName'))
+                }
                 placeholder="e.g. Priya Patel"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.personal.fullName, 'fullName')}`}
               />
+              <ResumeFieldCounter value={data.personal.fullName} limitKey="fullName" />
             </div>
             <div className="sm:col-span-2">
               <label className="block font-semibold text-slate-700 mb-1">Target Professional Title *</label>
               <input
                 type="text"
+                maxLength={RESUME_LIMITS.professionalTitle}
                 value={data.personal.professionalTitle || ''}
-                onChange={(e) => updatePersonal('professionalTitle', e.target.value)}
+                onChange={(e) =>
+                  updatePersonal(
+                    'professionalTitle',
+                    enforceLimitOnChange(e.target.value, data.personal.professionalTitle || '', 'professionalTitle')
+                  )
+                }
                 placeholder="e.g. Staff Full Stack Engineer / Product Leader"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.personal.professionalTitle, 'professionalTitle')}`}
               />
+              <ResumeFieldCounter value={data.personal.professionalTitle} limitKey="professionalTitle" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Email Address *</label>
               <input
                 type="email"
+                maxLength={RESUME_LIMITS.email}
                 value={data.contact.email}
-                onChange={(e) => updateContact('email', e.target.value)}
+                onChange={(e) =>
+                  updateContact('email', enforceLimitOnChange(e.target.value, data.contact.email || '', 'email'))
+                }
                 placeholder="e.g. priya.patel@example.com"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.email, 'email')}`}
               />
+              <ResumeFieldCounter value={data.contact.email} limitKey="email" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Phone Number *</label>
               <input
                 type="text"
+                maxLength={RESUME_LIMITS.phone}
                 value={data.contact.phone}
-                onChange={(e) => updateContact('phone', e.target.value)}
+                onChange={(e) =>
+                  updateContact('phone', enforceLimitOnChange(e.target.value, data.contact.phone || '', 'phone'))
+                }
                 placeholder="e.g. +1 (415) 555-0192"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.phone, 'phone')}`}
               />
+              <ResumeFieldCounter value={data.contact.phone} limitKey="phone" />
             </div>
             <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">City</label>
                 <input
                   type="text"
+                  maxLength={RESUME_LIMITS.city}
                   name="resume-contact-city"
                   autoComplete="off"
                   value={data.contact.city ?? ''}
-                  onChange={(e) => updateContact('city', e.target.value)}
+                  onChange={(e) =>
+                    updateContact('city', enforceLimitOnChange(e.target.value, data.contact.city ?? '', 'city'))
+                  }
                   placeholder="e.g. Mumbai or London"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                  className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.city, 'city')}`}
                 />
+                <ResumeFieldCounter value={data.contact.city} limitKey="city" />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">State / Province</label>
                 <input
                   type="text"
+                  maxLength={RESUME_LIMITS.state}
                   name="resume-contact-state"
                   autoComplete="off"
                   value={data.contact.state ?? ''}
-                  onChange={(e) => updateContact('state', e.target.value)}
+                  onChange={(e) =>
+                    updateContact('state', enforceLimitOnChange(e.target.value, data.contact.state ?? '', 'state'))
+                  }
                   placeholder="Optional (e.g. Gujarat)"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                  className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.state, 'state')}`}
                 />
+                <ResumeFieldCounter value={data.contact.state} limitKey="state" />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Country</label>
                 <input
                   type="text"
+                  maxLength={RESUME_LIMITS.country}
                   name="resume-contact-country"
                   autoComplete="off"
                   value={data.contact.country ?? ''}
-                  onChange={(e) => updateContact('country', e.target.value)}
+                  onChange={(e) =>
+                    updateContact('country', enforceLimitOnChange(e.target.value, data.contact.country ?? '', 'country'))
+                  }
                   placeholder="e.g. India or United Kingdom"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                  className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.country, 'country')}`}
                 />
+                <ResumeFieldCounter value={data.contact.country} limitKey="country" />
               </div>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">LinkedIn Profile</label>
               <input
                 type="text"
+                maxLength={RESUME_LIMITS.linkedin}
                 value={data.contact.linkedin || ''}
-                onChange={(e) => updateContact('linkedin', e.target.value)}
+                onChange={(e) =>
+                  updateContact('linkedin', enforceLimitOnChange(e.target.value, data.contact.linkedin || '', 'linkedin'))
+                }
                 placeholder="linkedin.com/in/username"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.linkedin, 'linkedin')}`}
               />
+              <ResumeFieldCounter value={data.contact.linkedin} limitKey="linkedin" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Portfolio / GitHub / Website</label>
               <input
                 type="text"
+                maxLength={RESUME_LIMITS.portfolio}
                 value={data.contact.website || data.contact.portfolio || ''}
                 onChange={(e) => {
-                  const val = e.target.value;
+                  const currentPortfolio = data.contact.website || data.contact.portfolio || '';
+                  const val = enforceLimitOnChange(e.target.value, currentPortfolio, 'portfolio');
                   onChange({
                     ...data,
                     contact: {
@@ -584,8 +680,9 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                   });
                 }}
                 placeholder="github.com/username or yoursite.dev"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                className={`w-full px-3 py-2 rounded-lg border bg-white ${getResumeInputBorderClass(data.contact.website || data.contact.portfolio, 'portfolio')}`}
               />
+              <ResumeFieldCounter value={data.contact.website || data.contact.portfolio} limitKey="portfolio" />
             </div>
           </div>
         </div>
@@ -776,11 +873,19 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                     </label>
                     <input
                       type="text"
+                      maxLength={RESUME_LIMITS.metricValue}
                       value={metric.value}
-                      onChange={(e) => updateExecutiveMetric(metric.id, 'value', e.target.value)}
+                      onChange={(e) =>
+                        updateExecutiveMetric(
+                          metric.id,
+                          'value',
+                          enforceLimitOnChange(e.target.value, metric.value || '', 'metricValue')
+                        )
+                      }
                       placeholder="e.g. 12+, $180M+, 18, 99.99%"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50/50 font-bold text-slate-900 text-sm focus:bg-white focus:border-amber-500 transition-colors"
+                      className={`w-full px-3 py-1.5 rounded-lg border bg-slate-50/50 font-bold text-slate-900 text-sm focus:bg-white focus:border-amber-500 transition-colors ${getResumeInputBorderClass(metric.value, 'metricValue')}`}
                     />
+                    <ResumeFieldCounter value={metric.value} limitKey="metricValue" />
                   </div>
 
                   <div>
@@ -789,11 +894,19 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                     </label>
                     <input
                       type="text"
+                      maxLength={RESUME_LIMITS.metricLabel}
                       value={metric.label}
-                      onChange={(e) => updateExecutiveMetric(metric.id, 'label', e.target.value)}
+                      onChange={(e) =>
+                        updateExecutiveMetric(
+                          metric.id,
+                          'label',
+                          enforceLimitOnChange(e.target.value, metric.label || '', 'metricLabel')
+                        )
+                      }
                       placeholder="e.g. Years Experience, Portfolio Managed"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50/50 font-medium text-slate-800 text-xs focus:bg-white focus:border-amber-500 transition-colors"
+                      className={`w-full px-3 py-1.5 rounded-lg border bg-slate-50/50 font-medium text-slate-800 text-xs focus:bg-white focus:border-amber-500 transition-colors ${getResumeInputBorderClass(metric.label, 'metricLabel')}`}
                     />
+                    <ResumeFieldCounter value={metric.label} limitKey="metricLabel" />
                   </div>
                 </div>
               ))}
@@ -898,32 +1011,56 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                       <label className="block font-semibold text-slate-700 mb-0.5">Job Title *</label>
                       <input
                         type="text"
+                        maxLength={RESUME_LIMITS.jobTitle}
                         value={exp.jobTitle}
-                        onChange={(e) => updateExperience(exp.id, 'jobTitle', e.target.value)}
+                        onChange={(e) =>
+                          updateExperience(
+                            exp.id,
+                            'jobTitle',
+                            enforceLimitOnChange(e.target.value, exp.jobTitle || '', 'jobTitle')
+                          )
+                        }
                         placeholder="e.g. Senior Software Engineer"
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(exp.jobTitle, 'jobTitle')}`}
                       />
+                      <ResumeFieldCounter value={exp.jobTitle} limitKey="jobTitle" />
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 mb-0.5">Company Name *</label>
                       <input
                         type="text"
+                        maxLength={RESUME_LIMITS.company}
                         value={exp.company}
-                        onChange={(e) => updateExperience(exp.id, 'company', e.target.value)}
+                        onChange={(e) =>
+                          updateExperience(
+                            exp.id,
+                            'company',
+                            enforceLimitOnChange(e.target.value, exp.company || '', 'company')
+                          )
+                        }
                         placeholder="e.g. Stripe, Inc."
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(exp.company, 'company')}`}
                       />
+                      <ResumeFieldCounter value={exp.company} limitKey="company" />
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 mb-0.5">Location</label>
                       <input
                         type="text"
+                        maxLength={RESUME_LIMITS.jobLocation}
                         autoComplete="off"
                         value={exp.location ?? ''}
-                        onChange={(e) => updateExperience(exp.id, 'location', e.target.value)}
+                        onChange={(e) =>
+                          updateExperience(
+                            exp.id,
+                            'location',
+                            enforceLimitOnChange(e.target.value, exp.location ?? '', 'jobLocation')
+                          )
+                        }
                         placeholder="e.g. Mumbai / Remote"
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(exp.location, 'jobLocation')}`}
                       />
+                      <ResumeFieldCounter value={exp.location} limitKey="jobLocation" />
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 mb-0.5">Dates (Start - End)</label>
@@ -1025,39 +1162,67 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                   <label className="block font-semibold text-slate-700 mb-0.5">Degree & Major</label>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.degree}
                     value={edu.degree}
-                    onChange={(e) => updateEducation(edu.id, 'degree', e.target.value)}
+                    onChange={(e) =>
+                      updateEducation(edu.id, 'degree', enforceLimitOnChange(e.target.value, edu.degree || '', 'degree'))
+                    }
                     placeholder="e.g. Master of Science in Computer Science"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(edu.degree, 'degree')}`}
                   />
+                  <ResumeFieldCounter value={edu.degree} limitKey="degree" />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-0.5">Institute / University</label>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.institute}
                     value={edu.institute}
-                    onChange={(e) => updateEducation(edu.id, 'institute', e.target.value)}
+                    onChange={(e) =>
+                      updateEducation(
+                        edu.id,
+                        'institute',
+                        enforceLimitOnChange(e.target.value, edu.institute || '', 'institute')
+                      )
+                    }
                     placeholder="e.g. Stanford University"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(edu.institute, 'institute')}`}
                   />
+                  <ResumeFieldCounter value={edu.institute} limitKey="institute" />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-0.5">Graduation Year & GPA</label>
                   <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={edu.endYear || ''}
-                      onChange={(e) => updateEducation(edu.id, 'endYear', e.target.value)}
-                      placeholder="2017"
-                      className="w-1/2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-                    />
-                    <input
-                      type="text"
-                      value={edu.score || ''}
-                      onChange={(e) => updateEducation(edu.id, 'score', e.target.value)}
-                      placeholder="3.95 GPA"
-                      className="w-1/2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-                    />
+                    <div className="w-1/2">
+                      <input
+                        type="text"
+                        maxLength={RESUME_LIMITS.gpa}
+                        value={edu.endYear || ''}
+                        onChange={(e) =>
+                          updateEducation(
+                            edu.id,
+                            'endYear',
+                            enforceLimitOnChange(e.target.value, edu.endYear || '', 'gpa')
+                          )
+                        }
+                        placeholder="2017"
+                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(edu.endYear, 'gpa')}`}
+                      />
+                      <ResumeFieldCounter value={edu.endYear} limitKey="gpa" />
+                    </div>
+                    <div className="w-1/2">
+                      <input
+                        type="text"
+                        maxLength={RESUME_LIMITS.gpa}
+                        value={edu.score || ''}
+                        onChange={(e) =>
+                          updateEducation(edu.id, 'score', enforceLimitOnChange(e.target.value, edu.score || '', 'gpa'))
+                        }
+                        placeholder="3.95 GPA"
+                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(edu.score, 'gpa')}`}
+                      />
+                      <ResumeFieldCounter value={edu.score} limitKey="gpa" />
+                    </div>
                   </div>
                 </div>
                 <div className="col-span-2">
@@ -1077,79 +1242,139 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
         </div>
       )}
 
-      {activeTab === 'skills' && (
-        <div className="space-y-4 text-xs">
-          <div className="flex justify-between items-center">
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">Skills & Competencies</h3>
-              <p className="text-slate-500 text-[11px]">Add both technical skills and domain strengths.</p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={skillInput}
-              onChange={(e) => setSkillInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addSkill(skillInput);
-                }
-              }}
-              placeholder="Type a skill and press Enter (e.g. TypeScript, AWS, Kubernetes)..."
-              className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white"
-            />
-            <button
-              type="button"
-              onClick={() => addSkill(skillInput)}
-              className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 font-semibold cursor-pointer"
-            >
-              Add
-            </button>
-          </div>
+      {activeTab === 'skills' && (() => {
+        const skillsCount = data.skills.length;
+        const skillsMax = RESUME_LIMITS.skillsMax;
+        const isSkillsAtMax = skillsCount >= skillsMax;
+        const isSkillsOverMax = skillsCount > skillsMax;
+        const isSkillsNearMax = !isSkillsAtMax && skillsCount >= skillsMax * 0.9;
+        const skillsCountColor = isSkillsAtMax
+          ? 'text-rose-600 font-semibold'
+          : isSkillsNearMax
+            ? 'text-amber-600 font-medium'
+            : 'text-slate-400';
+        const skillCharCount = countResumeChars(skillInput);
+        const skillCharColor =
+          skillCharCount >= RESUME_LIMITS.skill
+            ? 'text-rose-600 font-semibold'
+            : skillCharCount >= RESUME_LIMITS.skill * 0.9
+              ? 'text-amber-600 font-medium'
+              : 'text-slate-400';
 
-          {suggestedSkills.length > 0 && (
-            <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100">
-              <span className="text-[11px] font-semibold text-indigo-900 block mb-1.5">
-                Click any suggestion to add:
+        return (
+          <div className="space-y-4 text-xs">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Skills & Competencies</h3>
+                <p className="text-slate-500 text-[11px]">Add both technical skills and domain strengths.</p>
+              </div>
+            </div>
+            <div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  maxLength={RESUME_LIMITS.skill}
+                  value={skillInput}
+                  onChange={(e) => setSkillInput(sliceResumeField(e.target.value, 'skill'))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addSkill(skillInput);
+                    }
+                  }}
+                  placeholder={
+                    isSkillsAtMax
+                      ? `Maximum ${skillsMax} skills`
+                      : 'Type a skill and press Enter (e.g. TypeScript, AWS, Kubernetes)...'
+                  }
+                  className={`flex-1 px-3 py-2 rounded-lg border bg-white ${
+                    isSkillsOverMax ? 'border-rose-400 focus:ring-rose-500' : 'border-slate-300'
+                  }`}
+                />
+                <button
+                  type="button"
+                  disabled={isSkillsAtMax}
+                  onClick={() => addSkill(skillInput)}
+                  className={`px-4 py-2 rounded-lg font-semibold ${
+                    isSkillsAtMax
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer'
+                  }`}
+                >
+                  Add
+                </button>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                <span>
+                  {isSkillsAtMax ? (
+                    <span className="text-rose-600 font-semibold">Maximum {skillsMax} skills</span>
+                  ) : skillsCount < 5 ? (
+                    <span className="text-amber-600 font-medium">
+                      Add at least 5 skills for a better ATS match
+                    </span>
+                  ) : null}
+                </span>
+                <div className="flex items-center gap-3 ml-auto tabular-nums">
+                  <span className={skillCharColor}>
+                    {skillCharCount}/{RESUME_LIMITS.skill}
+                  </span>
+                  <span className={skillsCountColor}>
+                    {skillsCount}/{skillsMax} skills
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {suggestedSkills.length > 0 && (
+              <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100">
+                <span className="text-[11px] font-semibold text-indigo-900 block mb-1.5">
+                  Click any suggestion to add:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {suggestedSkills.map((s, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={isSkillsAtMax}
+                      onClick={() => addSkill(s)}
+                      className={`px-2 py-0.5 rounded-md border text-[11px] transition-colors ${
+                        isSkillsAtMax
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                          : 'bg-white border-indigo-200 text-indigo-800 hover:bg-indigo-100 cursor-pointer'
+                      }`}
+                    >
+                      + {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <span className="font-semibold text-slate-700 block mb-2">
+                Active Resume Skills ({skillsCount}):
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {suggestedSkills.map((s, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => addSkill(s)}
-                    className="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-800 text-[11px] hover:bg-indigo-100 transition-colors cursor-pointer"
+              <div className="flex flex-wrap gap-2">
+                {data.skills.map((skill) => (
+                  <span
+                    key={skill.id}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1.5 font-medium"
                   >
-                    + {s}
-                  </button>
+                    {skill.name}
+                    <button
+                      type="button"
+                      onClick={() => removeSkill(skill.id)}
+                      className="text-slate-400 hover:text-rose-600 font-bold cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
                 ))}
               </div>
             </div>
-          )}
-
-          <div>
-            <span className="font-semibold text-slate-700 block mb-2">Active Resume Skills ({data.skills.length}):</span>
-            <div className="flex flex-wrap gap-2">
-              {data.skills.map((skill) => (
-                <span
-                  key={skill.id}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1.5 font-medium"
-                >
-                  {skill.name}
-                  <button
-                    type="button"
-                    onClick={() => removeSkill(skill.id)}
-                    className="text-slate-400 hover:text-rose-600 font-bold cursor-pointer"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {activeTab === 'projects' && (
         <div className="space-y-4 text-xs">
@@ -1177,31 +1402,47 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
                   <label className="block font-semibold text-slate-700 mb-0.5">Project Name</label>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.projectName}
                     value={p.name}
-                    onChange={(e) => updateProject(p.id, 'name', e.target.value)}
+                    onChange={(e) =>
+                      updateProject(p.id, 'name', enforceLimitOnChange(e.target.value, p.name || '', 'projectName'))
+                    }
                     placeholder="e.g. Distributed Event Gateway"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(p.name, 'projectName')}`}
                   />
+                  <ResumeFieldCounter value={p.name} limitKey="projectName" />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-0.5">Link / Repository</label>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.projectLink}
                     value={p.link || ''}
-                    onChange={(e) => updateProject(p.id, 'link', e.target.value)}
+                    onChange={(e) =>
+                      updateProject(p.id, 'link', enforceLimitOnChange(e.target.value, p.link || '', 'projectLink'))
+                    }
                     placeholder="github.com/org/repo"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(p.link, 'projectLink')}`}
                   />
+                  <ResumeFieldCounter value={p.link} limitKey="projectLink" />
                 </div>
                 <div className="col-span-2">
                   <label className="block font-semibold text-slate-700 mb-0.5">Technologies Used</label>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.technologies}
                     value={p.technologies || ''}
-                    onChange={(e) => updateProject(p.id, 'technologies', e.target.value)}
+                    onChange={(e) =>
+                      updateProject(
+                        p.id,
+                        'technologies',
+                        enforceLimitOnChange(e.target.value, p.technologies || '', 'technologies')
+                      )
+                    }
                     placeholder="Go, Redis, Kubernetes, eBPF"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(p.technologies, 'technologies')}`}
                   />
+                  <ResumeFieldCounter value={p.technologies} limitKey="technologies" />
                 </div>
                 <div className="col-span-2">
                   <label className="block font-semibold text-slate-700 mb-0.5">Project Description & Impact</label>
@@ -1237,40 +1478,64 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange }) => {
             </div>
           )}
           {certificationsList.map((c) => (
-            <div key={c.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 relative flex gap-2 items-center">
+            <div key={c.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 relative flex gap-2 items-start">
               <div className="grid grid-cols-3 gap-2 flex-1">
                 <div>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.certificationName}
                     value={c.name}
-                    onChange={(e) => updateCertification(c.id, 'name', e.target.value)}
+                    onChange={(e) =>
+                      updateCertification(
+                        c.id,
+                        'name',
+                        enforceLimitOnChange(e.target.value, c.name || '', 'certificationName')
+                      )
+                    }
                     placeholder="Certification Name"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(c.name, 'certificationName')}`}
                   />
+                  <ResumeFieldCounter value={c.name} limitKey="certificationName" />
                 </div>
                 <div>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.issuer}
                     value={c.issuer}
-                    onChange={(e) => updateCertification(c.id, 'issuer', e.target.value)}
+                    onChange={(e) =>
+                      updateCertification(
+                        c.id,
+                        'issuer',
+                        enforceLimitOnChange(e.target.value, c.issuer || '', 'issuer')
+                      )
+                    }
                     placeholder="Issuing Organization (e.g. AWS)"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(c.issuer, 'issuer')}`}
                   />
+                  <ResumeFieldCounter value={c.issuer} limitKey="issuer" />
                 </div>
                 <div>
                   <input
                     type="text"
+                    maxLength={RESUME_LIMITS.certificationYear}
                     value={c.issueDate || ''}
-                    onChange={(e) => updateCertification(c.id, 'issueDate', e.target.value)}
+                    onChange={(e) =>
+                      updateCertification(
+                        c.id,
+                        'issueDate',
+                        enforceLimitOnChange(e.target.value, c.issueDate || '', 'certificationYear')
+                      )
+                    }
                     placeholder="Year (e.g. 2023)"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(c.issueDate, 'certificationYear')}`}
                   />
+                  <ResumeFieldCounter value={c.issueDate} limitKey="certificationYear" />
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeCertification(c.id)}
-                className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                className="text-rose-500 hover:text-rose-700 p-1 mt-1 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

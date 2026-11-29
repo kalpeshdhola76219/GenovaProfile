@@ -310,7 +310,7 @@ export const sampleResumeDocument: DocumentData = {
       location: 'Mumbai, India',
       startYear: '2011',
       endYear: '2015',
-      score: '9.4 / 10 CGPA',
+      score: '9.4/10 CGPA',
       description: 'Graduated Institute Honor, National Olympiad Finalist.',
     },
   ],
@@ -345,7 +345,7 @@ export const sampleResumeDocument: DocumentData = {
   certifications: [
     {
       id: 'cert_1',
-      name: 'AWS Certified Solutions Architect – Professional',
+      name: 'AWS Solutions Architect – Pro',
       issuer: 'Amazon Web Services',
       issueDate: '2023-08',
       credentialId: 'AWS-PSA-8829103',
@@ -353,7 +353,7 @@ export const sampleResumeDocument: DocumentData = {
     },
     {
       id: 'cert_2',
-      name: 'Certified Kubernetes Administrator (CKA)',
+      name: 'Kubernetes Administrator (CKA)',
       issuer: 'Linux Foundation / CNCF',
       issueDate: '2022-11',
       credentialId: 'CKA-99210-LF',
@@ -488,13 +488,13 @@ export const sampleInternationalResumeDocument: DocumentData = {
   certifications: [
     {
       id: 'int_cert_1',
-      name: 'AWS Certified Solutions Architect – Professional',
+      name: 'AWS Solutions Architect – Pro',
       issuer: 'Amazon Web Services',
       issueDate: '2023',
     },
     {
       id: 'int_cert_2',
-      name: 'Certified Kubernetes Administrator (CKA)',
+      name: 'Kubernetes Administrator (CKA)',
       issuer: 'CNCF / Linux Foundation',
       issueDate: '2022',
     },
@@ -608,13 +608,13 @@ export const sampleModernCorporateResumeDocument: DocumentData = {
   certifications: [
     {
       id: 'corp_cert_1',
-      name: 'TOGAF 9 Certified Enterprise Architect',
+      name: 'TOGAF 9 Enterprise Architect',
       issuer: 'The Open Group',
       issueDate: '2022',
     },
     {
       id: 'corp_cert_2',
-      name: 'AWS Certified Solutions Architect – Professional',
+      name: 'AWS Solutions Architect – Pro',
       issuer: 'Amazon Web Services',
       issueDate: '2021',
     },
@@ -819,7 +819,7 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
   projects: [
     {
       id: 'm_proj_1',
-      name: 'Pan-European Sovereign Wealth Modernization Program',
+      name: 'European Sovereign Wealth Modernization Program',
       role: 'Principal Executive Advisor',
       technologies: 'Sovereign Fund Governance • Digital Asset Custody • Basel IV',
       link: 'sterling-advisory.ch/case-studies/sovereign',
@@ -843,7 +843,7 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
       institute: 'INSEAD',
       location: 'Fontainebleau & Singapore',
       endYear: '2012',
-      score: "Dean's Honor List",
+      score: "Dean's List",
     },
     {
       id: 'm_edu_2',
@@ -851,7 +851,7 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
       institute: 'London School of Economics (LSE)',
       location: 'London, UK',
       endYear: '2010',
-      score: 'First Class Distinction',
+      score: 'First Class',
     },
   ],
   skills: [
@@ -867,13 +867,13 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
   certifications: [
     {
       id: 'm_cert_1',
-      name: 'Chartered Financial Analyst (CFA)',
+      name: 'Chartered Financial Analyst',
       issuer: 'CFA Institute',
-      issueDate: 'Charterholder',
+      issueDate: '2018',
     },
     {
       id: 'm_cert_2',
-      name: 'Certified International Director (IDP-C)',
+      name: 'INSEAD Director (IDP-C)',
       issuer: 'INSEAD Corporate Governance Centre',
       issueDate: 'Active',
     },
