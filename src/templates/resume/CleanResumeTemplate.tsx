@@ -3,7 +3,6 @@ import { DocumentData, SkillItem } from '../../types/document';
 import { FONT_FAMILY_CSS_MAP } from '../../utils/fontClassMap';
 import {
   BULLET_LIST_STYLE,
-  formatDateRange,
   formatEducationScore,
   formatResumeLocation,
   getValidCertifications,
@@ -20,8 +19,104 @@ const formatDisplayPhone = (phone?: string): string => {
   if (!phone || typeof phone !== 'string') return '';
   const trimmed = sanitizeText(phone).trim();
   if (!trimmed) return '';
-  const indianMatch = trimmed.match(/^\+91(\d{5})(\d{5})$/);
-  return indianMatch ? `+91 ${indianMatch[1]} ${indianMatch[2]}` : trimmed;
+  if (trimmed.startsWith('+91')) {
+    const rest = trimmed.slice(3);
+    if (/^[\d\s-]+$/.test(rest)) {
+      const digits = rest.replace(/[\s-]+/g, '');
+      if (digits.length === 10) {
+        return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+      }
+    }
+  }
+  return trimmed;
+};
+
+const MONTH_ABBR_BY_NUM = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+const MONTH_ABBR_BY_NAME: Record<string, string> = {
+  jan: 'Jan',
+  january: 'Jan',
+  feb: 'Feb',
+  february: 'Feb',
+  mar: 'Mar',
+  march: 'Mar',
+  apr: 'Apr',
+  april: 'Apr',
+  may: 'May',
+  jun: 'Jun',
+  june: 'Jun',
+  jul: 'Jul',
+  july: 'Jul',
+  aug: 'Aug',
+  august: 'Aug',
+  sep: 'Sep',
+  sept: 'Sep',
+  september: 'Sep',
+  oct: 'Oct',
+  october: 'Oct',
+  nov: 'Nov',
+  november: 'Nov',
+  dec: 'Dec',
+  december: 'Dec',
+};
+
+const normalizeDisplayDate = (value?: string): string => {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = sanitizeText(value).trim();
+  if (!trimmed) return '';
+
+  // Matches "Feb-2021", "Feb 2021", "February 2021", "Feb. 2021", "Feb, 2021"
+  const namedMatch = trimmed.match(
+    /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:[\s,-]+)(\d{4})$/i
+  );
+  if (namedMatch) {
+    const abbr = MONTH_ABBR_BY_NAME[namedMatch[1].toLowerCase()];
+    if (abbr) return `${abbr} ${namedMatch[2]}`;
+  }
+
+  // Matches "02/2021", "2/2021", "02-2021"
+  const mmYyyyMatch = trimmed.match(/^(\d{1,2})[/-](\d{4})$/);
+  if (mmYyyyMatch) {
+    const monthNum = parseInt(mmYyyyMatch[1], 10);
+    if (monthNum >= 1 && monthNum <= 12) {
+      return `${MONTH_ABBR_BY_NUM[monthNum - 1]} ${mmYyyyMatch[2]}`;
+    }
+  }
+
+  // Matches "2021-02", "2021/02"
+  const yyyyMmMatch = trimmed.match(/^(\d{4})[/-](\d{1,2})$/);
+  if (yyyyMmMatch) {
+    const monthNum = parseInt(yyyyMmMatch[2], 10);
+    if (monthNum >= 1 && monthNum <= 12) {
+      return `${MONTH_ABBR_BY_NUM[monthNum - 1]} ${yyyyMmMatch[1]}`;
+    }
+  }
+
+  return trimmed;
+};
+
+const formatDisplayDateRange = (
+  startDate?: string,
+  endDate?: string,
+  currentlyWorking?: boolean
+): string => {
+  const start = normalizeDisplayDate(startDate);
+  const end = currentlyWorking ? 'Present' : normalizeDisplayDate(endDate);
+  if (start && end) return `${start} – ${end}`;
+  return start || end || '';
 };
 
 const formatDisplayUrl = (url?: string): string => {
@@ -218,7 +313,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
                   leftClassName="font-bold text-slate-900"
                   left={joinNonEmpty([exp.jobTitle, exp.company, exp.location], ', ')}
                   rightClassName="text-slate-600 text-[11.5px]"
-                  right={formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' - ')}
+                  right={formatDisplayDateRange(exp.startDate, exp.endDate, exp.currentlyWorking)}
                 />
                 <ResumeDescriptionBlock
                   text={exp.description}
@@ -250,10 +345,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
             {education.map((e) => {
               const degree = e.degree ? sanitizeText(e.degree).trim() : '';
               const institute = e.institute ? sanitizeText(e.institute).trim() : '';
-              const yearText =
-                e.startYear && e.endYear
-                  ? `${sanitizeText(e.startYear).trim()} – ${sanitizeText(e.endYear).trim()}`
-                  : sanitizeText(e.endYear || e.startYear || '').trim();
+              const yearText = formatDisplayDateRange(e.startYear, e.endYear);
               const scoreText = formatEducationScore(e.score);
 
               if (!degree && !institute && !yearText && !scoreText) return null;
@@ -345,7 +437,10 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
             {validCertifications.map((c) => (
               <ResumeBulletItem key={c.id} markerClassName="text-slate-400">
                 {joinNonEmpty(
-                  [c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate],
+                  [
+                    c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer,
+                    normalizeDisplayDate(c.issueDate),
+                  ],
                   ' • '
                 )}
               </ResumeBulletItem>

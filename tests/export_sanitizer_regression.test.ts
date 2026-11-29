@@ -61,8 +61,11 @@ for (const tmpl of resumeTemplates) {
   assert.ok(html.includes('<table'), `[${tmpl.id}] Must render experience/education header rows with HTML <table>`);
   assert.ok(html.includes('table-layout:fixed'), `[${tmpl.id}] Split row tables must enforce table-layout:fixed`);
   assert.ok(html.includes('white-space:nowrap'), `[${tmpl.id}] Date cells must enforce white-space:nowrap`);
+  const hasRawDates = html.includes('2019-06') && html.includes('2022-02');
+  const hasNormalizedCleanDates =
+    tmpl.id === 'resume-clean' && html.includes('Jun 2019') && html.includes('Feb 2022');
   assert.ok(
-    html.includes('2019-06') && html.includes('2022-02'),
+    hasRawDates || hasNormalizedCleanDates,
     `[${tmpl.id}] Experience date range 2019-06 - 2022-02 must be rendered`
   );
   // Ensure no date cell uses float or position:absolute
