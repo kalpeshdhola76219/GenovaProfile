@@ -156,6 +156,7 @@ console.log(`Test 2: Verifying Target Bullet "${TARGET_BULLET}"`);
   // TARGET_BULLET: ends right before boundary
   const bTargetTop = 1030, bTargetBottom = 1070;
   const bNextTop = 1085, bNextBottom = 1125;
+  const b5Top = 1140, b5Bottom = 1180;
 
   const mockHeadingEl = {
     tagName: 'H2',
@@ -197,8 +198,14 @@ console.log(`Test 2: Verifying Target Bullet "${TARGET_BULLET}"`);
           {
             getBoundingClientRect: () => ({ top: b1Top, bottom: b1Bottom, left: 0, right: 800, width: 800, height: 40 }),
           },
+          {
+            getBoundingClientRect: () => ({ top: b2Top, bottom: b2Bottom, left: 0, right: 800, width: 800, height: 40 }),
+          },
           mockTargetBulletEl,
           mockNextBulletEl,
+          {
+            getBoundingClientRect: () => ({ top: b5Top, bottom: b5Bottom, left: 0, right: 800, width: 800, height: 40 }),
+          },
         ];
       }
       return [];
@@ -390,6 +397,173 @@ resumeTemplates.forEach((t) => {
   assert.ok(!/\bPresent\b/.test(text), `[${t.id}] Rendered 'Present' even though dates and currentlyWorking were empty`);
 });
 console.log('✓ Passed: Zero stray separators or phantom Present strings across all 22 templates.');
+
+// 6. Test 4+ Bullet Splitting (<580px), 3-Bullet Atomicity, Orphan/Widow & Lone Heading Control
+console.log('\nTest 6: 4+ Bullet Splitting (<580px), 3-Bullet Atomicity & Orphan/Widow Control');
+{
+  const makeEntry = (opts: {
+    top: number;
+    headerBottom: number;
+    bulletTops: Array<[number, number]>;
+    bottom?: number;
+  }) => {
+    const bulletEls = opts.bulletTops.map(([t, b]) => ({
+      tagName: 'DIV',
+      getBoundingClientRect: () => ({ top: t, bottom: b, left: 0, right: 800, width: 800, height: b - t }),
+    }));
+    const entryBottom = opts.bottom ?? opts.bulletTops[opts.bulletTops.length - 1][1];
+    return {
+      tagName: 'DIV',
+      style: {},
+      hasAttribute: (attr: string) => attr === 'data-entry',
+      firstElementChild: {
+        getBoundingClientRect: () => ({
+          top: opts.top,
+          bottom: opts.headerBottom,
+          left: 0,
+          right: 800,
+          width: 800,
+          height: opts.headerBottom - opts.top,
+        }),
+      },
+      querySelector: () => null,
+      querySelectorAll: (sel: string) => {
+        if (sel.includes('data-bullet')) return bulletEls;
+        return [];
+      },
+      getBoundingClientRect: () => ({
+        top: opts.top,
+        bottom: entryBottom,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: entryBottom - opts.top,
+      }),
+    };
+  };
+
+  const makeContainer = (
+    totalHeight: number,
+    entries: any[],
+    headings: Array<{ top: number; bottom: number; text: string }> = []
+  ) =>
+    ({
+      scrollHeight: totalHeight,
+      offsetHeight: totalHeight,
+      getBoundingClientRect: () => ({
+        top: 0,
+        bottom: totalHeight,
+        left: 0,
+        right: 800,
+        width: 800,
+        height: totalHeight,
+      }),
+      querySelectorAll: (sel: string) => {
+        if (sel.includes('h1, h2, h3')) {
+          return headings.map((h) => ({
+            tagName: 'H2',
+            textContent: h.text,
+            getBoundingClientRect: () => ({
+              top: h.top,
+              bottom: h.bottom,
+              left: 0,
+              right: 800,
+              width: 800,
+              height: h.bottom - h.top,
+            }),
+          }));
+        }
+        if (sel.includes('[data-entry]')) return entries;
+        return [];
+      },
+    }) as unknown as HTMLElement;
+
+  // 6a: Job 2 with 12 bullets (~330px tall, < 580px) starting at y=830 -> must split between bullets on Page 1
+  const job2Bullets: Array<[number, number]> = Array.from({ length: 12 }, (_, i) => {
+    const t = 860 + i * 25;
+    return [t, t + 20] as [number, number];
+  }); // 860..1155, height = 325px (< 580px)
+  const job2 = makeEntry({ top: 830, headerBottom: 854, bulletTops: job2Bullets });
+  const res6a = calculateDocumentPagination(makeContainer(1600, [job2]));
+  assert.ok(
+    res6a.pageBreaks[0].endY >= 1030 && res6a.pageBreaks[0].endY <= 1087,
+    `6a: Expected Job 2 (~325px, 12 bullets) to split near bottom of Page 1 (got endY=${res6a.pageBreaks[0].endY})`
+  );
+  assert.ok(
+    1087 - res6a.pageBreaks[0].endY <= 60,
+    `6a: Expected <= 60px blank at bottom of Page 1 (got ${1087 - res6a.pageBreaks[0].endY}px)`
+  );
+  assert.ok(
+    res6a.pageBreaks[1].startY >= res6a.pageBreaks[0].endY,
+    '6a: Page 2 startY must be >= Page 1 endY'
+  );
+
+  // 6b: Entry with 3 bullets crossing targetEndY=1087 stays atomic
+  const threeBulletJob = makeEntry({
+    top: 980,
+    headerBottom: 1004,
+    bulletTops: [
+      [1010, 1035],
+      [1040, 1065],
+      [1070, 1100],
+    ],
+  });
+  const res6b = calculateDocumentPagination(makeContainer(1600, [threeBulletJob]));
+  assert.ok(
+    res6b.pageBreaks[0].endY <= 980 && res6b.pageBreaks[1].startY === 980,
+    `6b: 3-bullet entry must stay atomic and move wholly to Page 2 (got endY=${res6b.pageBreaks[0].endY}, startY=${res6b.pageBreaks[1].startY})`
+  );
+
+  // 6c: Head orphan guard — header + 2 bullets don't fit -> whole entry + preceding heading (< 50px) move to Page 2
+  const orphanHeading = { top: 1015, bottom: 1035, text: 'Additional Experience' };
+  const orphanJob = makeEntry({
+    top: 1045,
+    headerBottom: 1070,
+    bulletTops: [
+      [1074, 1086], // 1st bullet fits
+      [1090, 1110], // 2nd bullet overflows 1087!
+      [1114, 1134],
+      [1138, 1158],
+    ],
+  });
+  const res6c = calculateDocumentPagination(makeContainer(1600, [orphanJob], [orphanHeading]));
+  assert.strictEqual(
+    res6c.pageBreaks[1].startY,
+    1015,
+    `6c: Head orphan guard must move heading + entry together to Page 2 (got startY=${res6c.pageBreaks[1].startY})`
+  );
+
+  // 6d: Tail widow guard — only 1 bullet would remain on Page 2 -> move 1 more bullet down so 2 remain
+  const widowJob = makeEntry({
+    top: 950,
+    headerBottom: 974,
+    bulletTops: [
+      [980, 1005],
+      [1010, 1035],
+      [1040, 1065],
+      [1070, 1085], // fits <= 1087, leaving ONLY bullet 5 -> must pull bullet 4 to Page 2!
+      [1090, 1115],
+    ],
+  });
+  const res6d = calculateDocumentPagination(makeContainer(1600, [widowJob]));
+  assert.ok(
+    res6d.pageBreaks[0].endY <= 1070 && res6d.pageBreaks[1].startY === 1070,
+    `6d: Tail widow guard must move bullet 4 to Page 2 so 2 bullets land on Page 2 (got endY=${res6d.pageBreaks[0].endY}, startY=${res6d.pageBreaks[1].startY})`
+  );
+
+  // 6e: 3-page continuation — long job starting on Page 1 continues across Page 2 onto Page 3 without repeating header
+  const megaBullets: Array<[number, number]> = Array.from({ length: 45 }, (_, i) => {
+    const t = 850 + i * 35;
+    return [t, t + 28] as [number, number];
+  }); // 850..2420
+  const megaJob = makeEntry({ top: 820, headerBottom: 844, bulletTops: megaBullets });
+  const res6e = calculateDocumentPagination(makeContainer(2600, [megaJob]));
+  assert.ok(res6e.pageCount >= 3, `6e: Expected >= 3 pages (got ${res6e.pageCount})`);
+  assert.ok(res6e.pageBreaks[1].startY > 844, '6e: Continuation page 2 must start at bullets, not repeat header');
+  assert.ok(res6e.pageBreaks[2].startY > res6e.pageBreaks[1].endY - 1, '6e: Page 3 must not overlap Page 2');
+
+  console.log('✓ Passed: All 4+ bullet splitting, 3-bullet atomicity, orphan/widow, and 3-page continuation checks.\n');
+}
 
 console.log('\n================================================================');
 console.log('ALL VERIFICATION CHECKS PASSED: ZERO DUPLICATION CONFIRMED');

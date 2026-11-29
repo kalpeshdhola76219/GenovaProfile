@@ -176,9 +176,33 @@ export function calculateDocumentPagination(
 
   for (const el of rawEntryElements) {
     if (seenEntries.has(el)) continue;
-    // Skip if it is a heading or an outer wrapper
+    // Skip if it is a heading
     const tag = el.tagName.toLowerCase();
     if (tag === 'h1' || tag === 'h2' || tag === 'h3') continue;
+
+    const isExplicitEntry =
+      typeof el.hasAttribute === 'function' && el.hasAttribute('data-entry');
+
+    if (!isExplicitEntry) {
+      // Skip individual bullet rows matched via .space-y-1 > div
+      if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-bullet')) {
+        continue;
+      }
+      // Skip child divs nested inside an explicit [data-entry]
+      if (typeof el.closest === 'function') {
+        const parentEntry = el.closest('[data-entry]');
+        if (parentEntry && parentEntry !== el) {
+          continue;
+        }
+      }
+      // Skip outer multi-section / column wrappers matched via .space-y-* > div
+      if (
+        typeof el.querySelector === 'function' &&
+        el.querySelector('h1, h2, h3, [data-heading], [data-section-title], [data-entry]')
+      ) {
+        continue;
+      }
+    }
 
     const r = getRelativeRect(el);
     if (r.height < 15) continue; // Skip zero/tiny elements
@@ -203,7 +227,7 @@ export function calculateDocumentPagination(
       }
     }
 
-    // Find the immediately preceding section heading (if within 80px)
+    // Find the immediately preceding section heading (if within 90px)
     let closestHeading: HeadingNode | null = null;
     for (let hIdx = headings.length - 1; hIdx >= 0; hIdx--) {
       const h = headings[hIdx];
@@ -216,7 +240,7 @@ export function calculateDocumentPagination(
     }
 
     // Find header elements (title, company, dates) vs bullet points
-    // Header is usually the first row (.flex.justify-between or first div)
+    // Header is usually the first row (.flex.justify-between, table, or first div)
     const headerRow = (el.querySelector('.flex.justify-between') || el.firstElementChild) as HTMLElement | null;
     let headerBottom = r.top + 30;
     if (headerRow) {
@@ -240,6 +264,12 @@ export function calculateDocumentPagination(
 
     for (const b of rawBullets) {
       if (seenBullets.has(b)) continue;
+      // Avoid collecting inner elements nested inside an already collected bullet
+      const insideExistingBullet = bullets.some(
+        (existing) =>
+          typeof existing.element.contains === 'function' && existing.element.contains(b)
+      );
+      if (insideExistingBullet) continue;
       seenBullets.add(b);
       const br = getRelativeRect(b);
       if (br.height >= 8 && br.top >= r.top) {
@@ -253,6 +283,14 @@ export function calculateDocumentPagination(
       }
     }
     bullets.sort((a, b) => a.top - b.top);
+    for (let idx = 0; idx < bullets.length; idx++) {
+      bullets[idx].index = idx;
+    }
+
+    // Ensure optional subheader line (e.g. location/company right below title row) stays in headerBottom
+    if (bullets.length > 0 && bullets[0].top > r.top + 10 && bullets[0].top - r.top <= 110) {
+      headerBottom = Math.max(headerBottom, bullets[0].top - 1);
+    }
 
     // If no bullet items found, check if there is a description paragraph
     if (bullets.length === 0) {
@@ -271,9 +309,9 @@ export function calculateDocumentPagination(
       }
     }
 
-    // Treat every individual entry (experience, education, project, certification) as an atomic
-    // break-inside: avoid unit unless a single giant entry exceeds 580px with multiple bullets
-    const hasSplittableBullets = bullets.length >= 2 && r.height > 580;
+    // Entries with 4 or more bullets are splittable between bullets (regardless of height).
+    // Entries with 1-3 bullets (and compact project/education/certification entries) stay atomic.
+    const hasSplittableBullets = bullets.length >= 4;
     const entryBullets = hasSplittableBullets ? bullets : [];
 
     entries.push({
@@ -288,6 +326,16 @@ export function calculateDocumentPagination(
   }
   entries.sort((a, b) => a.top - b.top);
 
+  const isFirstEntryAfterHeading = (entry: EntryNode, heading: HeadingNode): boolean => {
+    for (const other of entries) {
+      if (other === entry) continue;
+      if (other.top >= heading.bottom - 2 && other.bottom <= entry.top + 2) {
+        return false;
+      }
+    }
+    return true;
+  };
+
   // 3. Find atomic blocks that must not be split (e.g. photos, compact cards, single certifications)
   const atomicBlocks: AtomicBlockNode[] = [];
   const rawAtomic = Array.from(
@@ -297,7 +345,10 @@ export function calculateDocumentPagination(
   for (const a of rawAtomic) {
     const r = getRelativeRect(a);
     // Ignore avoid-break if it's a huge container (> 260px) or contains section headings
-    if (r.height > 260 || a.querySelector('h1, h2, h3')) {
+    if (
+      r.height > 260 ||
+      (typeof a.querySelector === 'function' && a.querySelector('h1, h2, h3'))
+    ) {
       continue;
     }
     if (r.height > 0) {
@@ -311,21 +362,51 @@ export function calculateDocumentPagination(
   }
 
   // All individual leaf atomic units for collision prevention (never sliced horizontally)
-  const allLeafUnits: Array<{ top: number; bottom: number }> = [];
-  for (const h of headings) allLeafUnits.push({ top: h.top, bottom: h.bottom });
+  const headingLeafUnits: Array<{ top: number; bottom: number }> = headings.map((h) => ({
+    top: h.top,
+    bottom: h.bottom,
+  }));
+  const contentLeafUnits: Array<{ top: number; bottom: number }> = [];
+
   for (const e of entries) {
     if (e.bullets.length === 0) {
-      allLeafUnits.push({ top: e.top, bottom: e.bottom });
+      contentLeafUnits.push({ top: e.top, bottom: e.bottom });
     } else {
       // Header unit
-      allLeafUnits.push({ top: e.top, bottom: e.headerBottom });
+      contentLeafUnits.push({ top: e.top, bottom: e.headerBottom });
       // Each bullet
       for (const b of e.bullets) {
-        allLeafUnits.push({ top: b.top, bottom: b.bottom });
+        contentLeafUnits.push({ top: b.top, bottom: b.bottom });
+      }
+      // Also protect any trailing paragraph inside the entry (e.g. single-line achievements)
+      if (typeof e.element.querySelectorAll === 'function') {
+        const trailingParagraphs = Array.from(e.element.querySelectorAll('p')) as HTMLElement[];
+        const lastBulletBottom = e.bullets[e.bullets.length - 1].bottom;
+        for (const p of trailingParagraphs) {
+          const pr = getRelativeRect(p);
+          if (pr.height >= 8 && pr.top >= lastBulletBottom - 2) {
+            contentLeafUnits.push({ top: pr.top, bottom: pr.bottom });
+          }
+        }
       }
     }
   }
-  for (const a of atomicBlocks) allLeafUnits.push({ top: a.top, bottom: a.bottom });
+  for (const a of atomicBlocks) {
+    contentLeafUnits.push({ top: a.top, bottom: a.bottom });
+  }
+  const paragraphs = Array.from(container.querySelectorAll('p')) as HTMLElement[];
+  for (const p of paragraphs) {
+    if (typeof p.closest === 'function' && p.closest('[data-entry]')) continue;
+    const pr = getRelativeRect(p);
+    if (pr.height >= 10 && pr.height <= 260) {
+      contentLeafUnits.push({ top: pr.top, bottom: pr.bottom });
+    }
+  }
+
+  const allLeafUnits: Array<{ top: number; bottom: number }> = [
+    ...headingLeafUnits,
+    ...contentLeafUnits,
+  ];
 
   // Pagination loop across pages
   const pageBreaks: PageBreakInfo[] = [];
@@ -366,22 +447,21 @@ export function calculateDocumentPagination(
       const e = intersectingEntry;
       const bullets = e.bullets;
 
-      if (bullets.length > 0) {
-        const firstBullet = bullets[0];
-        // Keep job titles, company names, dates, and their first responsibility together
-        const firstUnitBottom = Math.max(e.headerBottom, firstBullet.bottom);
+      if (bullets.length >= 4) {
+        const startsOnCurrentPage = e.top >= currentStartY - 2;
 
-        // Can the header + first responsibility fit on this page?
-        if (firstUnitBottom > targetEndY || e.top <= currentStartY) {
-          if (firstUnitBottom > targetEndY) {
-            // Even header + first bullet cannot fit on this page!
-            // Move entire entry to next page.
+        if (startsOnCurrentPage) {
+          // Orphan control: keep job header + at least its first 2 bullets together on the starting page
+          const minStartUnitBottom = Math.max(e.headerBottom, bullets[1].bottom);
+
+          if (minStartUnitBottom > targetEndY) {
+            // Header + first 2 bullets cannot fit on this page: move entire entry (and preceding heading if close)
             if (
               e.headingBefore &&
               e.headingBefore.top >= currentStartY + minPageHeight &&
-              e.top - e.headingBefore.bottom < 50
+              e.top - e.headingBefore.bottom < 50 &&
+              isFirstEntryAfterHeading(e, e.headingBefore)
             ) {
-              // Section heading stays together with this entry!
               cutY = e.headingBefore.top - 4;
               nextStartY = e.headingBefore.top;
             } else {
@@ -389,7 +469,7 @@ export function calculateDocumentPagination(
               nextStartY = e.top;
             }
           } else {
-            // Entry started at top of page and has multiple bullets
+            // Header + at least 2 bullets fit: find the last bullet fitting before targetEndY
             let lastFittingIdx = -1;
             for (let b = 0; b < bullets.length; b++) {
               if (bullets[b].bottom <= targetEndY) {
@@ -399,21 +479,61 @@ export function calculateDocumentPagination(
               }
             }
 
-            if (lastFittingIdx >= 0 && lastFittingIdx < bullets.length - 1) {
-              const lastBullet = bullets[lastFittingIdx];
-              const nextBullet = bullets[lastFittingIdx + 1];
-              cutY = Math.round((lastBullet.bottom + nextBullet.top) / 2);
-              nextStartY = nextBullet.top;
-            } else if (lastFittingIdx === bullets.length - 1) {
-              cutY = e.bottom + 2;
-              nextStartY = e.bottom + 4;
+            if (lastFittingIdx === bullets.length - 1) {
+              // All bullets fit, but entry bottom exceeds targetEndY (e.g. trailing achievements paragraph)
+              if (e.bottom > targetEndY && e.bottom - bullets[lastFittingIdx].bottom > 10) {
+                // Pull the last bullet down so it joins the trailing paragraph cleanly on next page
+                lastFittingIdx = bullets.length - 2;
+              } else {
+                cutY = Math.min(targetEndY, bullets[lastFittingIdx].bottom + 2);
+                nextStartY = Math.max(cutY, e.bottom);
+              }
+            }
+
+            if (cutY === null && lastFittingIdx >= 1 && lastFittingIdx < bullets.length - 1) {
+              // Widow control: never leave fewer than 2 bullets on the next page
+              const remainingAfter = bullets.length - 1 - lastFittingIdx;
+              if (remainingAfter < 2) {
+                lastFittingIdx = bullets.length - 3;
+              }
+
+              if (lastFittingIdx < 1) {
+                // Cannot satisfy both >=2 bullets with header and >=2 bullets on next page -> move whole entry
+                if (
+                  e.headingBefore &&
+                  e.headingBefore.top >= currentStartY + minPageHeight &&
+                  e.top - e.headingBefore.bottom < 50 &&
+                  isFirstEntryAfterHeading(e, e.headingBefore)
+                ) {
+                  cutY = e.headingBefore.top - 4;
+                  nextStartY = e.headingBefore.top;
+                } else {
+                  cutY = e.top - 4;
+                  nextStartY = e.top;
+                }
+              } else {
+                const lastBullet = bullets[lastFittingIdx];
+                const nextBullet = bullets[lastFittingIdx + 1];
+                cutY =
+                  lastBullet.bottom < nextBullet.top
+                    ? Math.round((lastBullet.bottom + nextBullet.top) / 2)
+                    : lastBullet.bottom;
+                nextStartY = Math.max(nextBullet.top, cutY);
+              }
             }
           }
         } else {
-          // Entry started on this page and first unit fits!
-          // Find the last bullet that cleanly fits before targetEndY
-          let lastFittingIdx = -1;
+          // Continuation page (entry started on an earlier page): do not repeat header; continue bullets
+          let firstVisibleIdx = 0;
           for (let b = 0; b < bullets.length; b++) {
+            if (bullets[b].top >= currentStartY - 2) {
+              firstVisibleIdx = b;
+              break;
+            }
+          }
+
+          let lastFittingIdx = -1;
+          for (let b = firstVisibleIdx; b < bullets.length; b++) {
             if (bullets[b].bottom <= targetEndY) {
               lastFittingIdx = b;
             } else {
@@ -421,27 +541,41 @@ export function calculateDocumentPagination(
             }
           }
 
-          if (lastFittingIdx >= 0 && lastFittingIdx < bullets.length - 1) {
-            // Clean break between lastFittingBullet and the next bullet!
+          if (lastFittingIdx === bullets.length - 1) {
+            if (
+              e.bottom > targetEndY &&
+              e.bottom - bullets[lastFittingIdx].bottom > 10 &&
+              lastFittingIdx - 1 >= firstVisibleIdx
+            ) {
+              lastFittingIdx = bullets.length - 2;
+            } else {
+              cutY = Math.min(targetEndY, bullets[lastFittingIdx].bottom + 2);
+              nextStartY = Math.max(cutY, e.bottom);
+            }
+          }
+
+          if (cutY === null && lastFittingIdx >= firstVisibleIdx && lastFittingIdx < bullets.length - 1) {
+            // Widow control for continuation page -> next page
+            const remainingAfter = bullets.length - 1 - lastFittingIdx;
+            if (remainingAfter < 2 && lastFittingIdx - 1 >= firstVisibleIdx) {
+              lastFittingIdx = lastFittingIdx - 1;
+            }
             const lastBullet = bullets[lastFittingIdx];
             const nextBullet = bullets[lastFittingIdx + 1];
-            cutY = Math.round((lastBullet.bottom + nextBullet.top) / 2);
-            nextStartY = nextBullet.top;
-          } else if (lastFittingIdx === bullets.length - 1) {
-            cutY = e.bottom + 2;
-            nextStartY = e.bottom + 4;
-          } else {
-            // Fallback: move whole entry
-            cutY = e.top - 4;
-            nextStartY = e.top;
+            cutY =
+              lastBullet.bottom < nextBullet.top
+                ? Math.round((lastBullet.bottom + nextBullet.top) / 2)
+                : lastBullet.bottom;
+            nextStartY = Math.max(nextBullet.top, cutY);
           }
         }
       } else {
-        // Entry is compact/atomic (e.g. Featured Project or Education): move entire entry cleanly
+        // Entry is compact/atomic (1-3 bullets, Featured Project, Education, Certification): move entire entry cleanly
         if (
           e.headingBefore &&
           e.headingBefore.top >= currentStartY + minPageHeight &&
-          e.top - e.headingBefore.bottom < 50
+          e.top - e.headingBefore.bottom < 50 &&
+          isFirstEntryAfterHeading(e, e.headingBefore)
         ) {
           cutY = e.headingBefore.top - 4;
           nextStartY = e.headingBefore.top;
@@ -518,6 +652,21 @@ export function calculateDocumentPagination(
         }
       }
       if (!collided) break;
+    }
+
+    // Orphan Heading Guard: Never leave a section heading alone at the bottom of a page
+    for (let hIdx = headings.length - 1; hIdx >= 0; hIdx--) {
+      const h = headings[hIdx];
+      const resolvedCutY = cutY;
+      if (h.top >= currentStartY + minPageHeight && h.bottom <= resolvedCutY) {
+        const hasContentAfterHeadingOnPage = contentLeafUnits.some(
+          (unit) => unit.top >= h.bottom - 2 && unit.bottom <= resolvedCutY + 2
+        );
+        if (!hasContentAfterHeadingOnPage) {
+          cutY = h.top - 4;
+          nextStartY = h.top;
+        }
+      }
     }
 
     // Enforce bounds and forward progress
