@@ -11,7 +11,18 @@ import {
   ResumeDescriptionBlock,
   ResumeSplitRow,
   sanitizeDocumentTextFields,
+  sanitizeText,
 } from './resumeTemplateUtils';
+
+const formatDisplayUrl = (url?: string): string => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = sanitizeText(url).trim();
+  if (!trimmed) return '';
+  return trimmed
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '');
+};
 
 export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, contact, summary, experience, education, skills, projects, certifications, customSections, customization } = sanitizeDocumentTextFields(data);
@@ -100,13 +111,34 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
             Portfolio & Selected Works
           </h2>
           <div className="grid grid-cols-2 gap-3 text-xs">
-            {projects.map((p) => (
-              <div key={p.id} data-entry="true" className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/40 avoid-break">
-                <div className="font-bold text-slate-900">{p.name}</div>
-                {p.technologies && <div className="text-[11px] text-orange-600">{p.technologies}</div>}
-                <p className="text-slate-600 mt-1">{p.description}</p>
-              </div>
-            ))}
+            {projects.map((p) => {
+              const name = typeof p.name === 'string' ? p.name.trim() : '';
+              const displayLink = formatDisplayUrl(p.link);
+              const technologies = typeof p.technologies === 'string' ? p.technologies.trim() : '';
+              const description = typeof p.description === 'string' ? p.description.trim() : '';
+
+              if (!name && !displayLink && !technologies && !description) return null;
+
+              return (
+                <div key={p.id} data-entry="true" className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/40 avoid-break">
+                  {name && <div className="font-bold text-slate-900">{name}</div>}
+                  {displayLink && (
+                    <div
+                      className="text-[10px] text-slate-500 mt-0.5 no-justify"
+                      style={{ whiteSpace: 'nowrap', overflow: 'visible' }}
+                    >
+                      {displayLink}
+                    </div>
+                  )}
+                  {technologies && (
+                    <div className="text-[11px] text-orange-600 mt-0.5">
+                      <span className="font-semibold">Technologies:</span> {technologies}
+                    </div>
+                  )}
+                  {description && <p className="text-slate-600 mt-1">{description}</p>}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

@@ -11,7 +11,18 @@ import {
   ResumeHeaderTable,
   ResumeSplitRow,
   sanitizeDocumentTextFields,
+  sanitizeText,
 } from './resumeTemplateUtils';
+
+const formatDisplayUrl = (url?: string): string => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = sanitizeText(url).trim();
+  if (!trimmed) return '';
+  return trimmed
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '');
+};
 
 export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) => {
   const { personal, contact, summary, experience = [], education = [], skills = [], projects = [], certifications = [], customSections = [], customization } = sanitizeDocumentTextFields(data);
@@ -194,19 +205,38 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                 Key Initiatives & Projects
               </h2>
               <div className="space-y-2.5 text-xs">
-                {projects.map((p) => (
-                  <div key={p.id} data-entry="true" className="avoid-break">
-                    <ResumeSplitRow
-                      wrapRight
-                      leftClassName="font-bold text-slate-900"
-                      left={p.name}
-                      rightClassName="text-slate-500 text-[11px]"
-                      right={p.role}
-                    />
-                    {p.technologies && <div className="text-[11px] text-slate-500">Tech: {p.technologies}</div>}
-                    {p.description && <p className="text-slate-600 mt-0.5">{p.description}</p>}
-                  </div>
-                ))}
+                {projects.map((p) => {
+                  const name = typeof p.name === 'string' ? p.name.trim() : '';
+                  const displayLink = formatDisplayUrl(p.link);
+                  const technologies = typeof p.technologies === 'string' ? p.technologies.trim() : '';
+                  const description = typeof p.description === 'string' ? p.description.trim() : '';
+
+                  if (!name && !displayLink && !technologies && !description) return null;
+
+                  return (
+                    <div key={p.id} data-entry="true" className="avoid-break">
+                      {(name || displayLink) && (
+                        <ResumeSplitRow
+                          className="text-xs"
+                          style={{ tableLayout: 'auto' }}
+                          wrapRight={false}
+                          rightWidth="1%"
+                          leftClassName="font-bold text-slate-900"
+                          left={name}
+                          rightClassName="font-normal text-slate-500 text-[11px]"
+                          rightStyle={{ whiteSpace: 'nowrap', overflow: 'visible' }}
+                          right={displayLink || undefined}
+                        />
+                      )}
+                      {technologies && (
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          <span className="font-semibold">Technologies:</span> {technologies}
+                        </div>
+                      )}
+                      {description && <p className="text-slate-600 mt-0.5">{description}</p>}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
