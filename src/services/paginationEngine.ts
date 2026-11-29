@@ -181,8 +181,10 @@ export function replayPaginationSpacers(
  *   - Page height: 1123px (A4 @ 96 DPI at 794px width)
  *   - Page 2+ top margin: 36px, page bottom margin: 40px
  *   - Pass 1: Scans headings, [data-entry] items, compact .avoid-break blocks, and compact .space-y-* items.
- *             Splits [data-entry] between bullets when height > 580px && bullets.length >= 2,
- *             keeping header + first bullet together; otherwise pushes whole entry (and lone preceding heading).
+ *             Splits [data-entry] experience entries between bullets when they have 4 or more bullets (any height),
+ *             keeping header + first 2 bullets together on the starting page and preventing single-bullet tail widows
+ *             on the next page; entries with 1-3 bullets as well as education, certification, and project entries
+ *             stay atomic (pushing lone preceding headings together so no heading is orphaned).
  *   - Pass 2: Safety sweep over leaf paragraphs/bullets/tables/grid cells (4 < h <= 220px).
  *   - Computes pageCount, per-page bottom blank space, lastPageLineCount, and exact DOM spacers.
  */
@@ -422,16 +424,29 @@ export function layoutPaginatedDocument(
             }
             const cRect = getRelRect(candidate);
             if (cRect.top >= rect.bottom - 2 && cRect.top - rect.bottom <= 70) {
-              if (cRect.height <= 220 && cRect.bottom > pageEnd) {
-                orphaned = true;
-              } else if (cRect.height > 220) {
-                const firstBullet =
-                  typeof candidate.querySelector === 'function'
-                    ? (candidate.querySelector('[data-bullet], li') as HTMLElement | null)
-                    : null;
-                if (firstBullet && getRelRect(firstBullet).bottom > pageEnd) {
+              const candHasAttr =
+                typeof candidate.hasAttribute === 'function'
+                  ? (a: string) => candidate.hasAttribute(a)
+                  : () => false;
+              const candHasAvoid = Boolean(
+                candidate.classList && typeof candidate.classList.contains === 'function'
+                  ? candidate.classList.contains('avoid-break')
+                  : typeof candidate.className === 'string' &&
+                    candidate.className.split(/\s+/).includes('avoid-break')
+              );
+              const candBullets =
+                typeof candidate.querySelectorAll === 'function'
+                  ? (Array.from(candidate.querySelectorAll('[data-bullet], li')) as HTMLElement[])
+                  : [];
+              const candSplittable =
+                candHasAttr('data-entry') && !candHasAvoid && candBullets.length >= 4;
+
+              if (candSplittable) {
+                if (getRelRect(candBullets[1]).bottom > pageEnd) {
                   orphaned = true;
                 }
+              } else if (cRect.bottom > pageEnd && cRect.height < pageHeight - 120) {
+                orphaned = true;
               }
               break;
             }
@@ -446,27 +461,82 @@ export function layoutPaginatedDocument(
 
       if (rect.bottom <= pageEnd) continue;
 
-      // Element crosses pageEnd
-      // Treat individual entries (experience, education, project, certification) as atomic
-      // break-inside: avoid units unless a single entry exceeds 580px with multiple bullets.
+      // Element crosses pageEnd.
+      // Experience entries with 4+ bullets (any height, without avoid-break) are splittable between bullets;
+      // entries with 1-3 bullets as well as education, certification, and project entries stay atomic.
       const bullets =
         typeof el.querySelectorAll === 'function'
           ? (Array.from(el.querySelectorAll('[data-bullet], li')) as HTMLElement[])
           : [];
-      const isSplittableLargeEntry = hasAttr('data-entry') && rect.height > 580 && bullets.length >= 2;
+      const isSplittableEntry =
+        hasAttr('data-entry') && !hasClass('avoid-break') && bullets.length >= 4;
 
-      if (isSplittableLargeEntry) {
-        // Keep header + first bullet together; if even first bullet doesn't fit, push whole entry
-        const firstBulletRect = getRelRect(bullets[0]);
-        if (firstBulletRect.bottom > pageEnd && rect.top > pageIdx * pageHeight + 120) {
-          pushToNextPage(el, pageIdx);
+      if (isSplittableEntry) {
+        // Keep entry header + at least first 2 bullets together; if they do not fit, push whole entry
+        const secondBulletRect = getRelRect(bullets[1]);
+        if (secondBulletRect.bottom > pageEnd && rect.top > pageIdx * pageHeight + 120) {
+          let precedingHeading: HTMLElement | null = null;
+          for (let k = i - 1; k >= 0; k--) {
+            const prev = blocks[k];
+            const prevHasAttr = typeof prev.hasAttribute === 'function' ? (a: string) => prev.hasAttribute(a) : () => false;
+            if (/^(H2|H3)$/.test(prev.tagName) || prevHasAttr('data-heading') || prevHasAttr('data-section-title')) {
+              const pRect = getRelRect(prev);
+              const hasEntryBetween = blocks
+                .slice(k + 1, i)
+                .some(
+                  (mid) =>
+                    !(typeof prev.contains === 'function' && prev.contains(mid)) &&
+                    typeof mid.hasAttribute === 'function' &&
+                    mid.hasAttribute('data-entry')
+                );
+              if (!hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
+                precedingHeading = prev;
+              }
+              break;
+            }
+          }
+          if (precedingHeading && !pushedElements.has(precedingHeading)) {
+            pushToNextPage(precedingHeading, pageIdx);
+            pushedElements.add(precedingHeading);
+          } else {
+            pushToNextPage(el, pageIdx);
+          }
           pushedElements.add(el);
         } else {
-          for (const b of bullets) {
+          for (let bi = 0; bi < bullets.length; bi++) {
+            const b = bullets[bi];
+            if (pushedElements.has(b)) continue;
             const bRect = getRelRect(b);
             const bPageIdx = Math.floor(Math.max(0, bRect.top) / pageHeight);
             const bPageEnd = (bPageIdx + 1) * pageHeight - bottomMargin;
             if (bRect.bottom > bPageEnd && bRect.height < pageHeight - 120) {
+              // Tail widow guard: never leave a single orphan bullet on the next page
+              const isLastBullet = bi === bullets.length - 1;
+              const prevBullet = bi > 0 ? bullets[bi - 1] : null;
+              const canPullPrev =
+                isLastBullet &&
+                prevBullet !== null &&
+                !pushedElements.has(prevBullet) &&
+                bi - 1 >= 2 &&
+                Math.floor(Math.max(0, getRelRect(prevBullet).top) / pageHeight) === bPageIdx;
+
+              if (canPullPrev && prevBullet) {
+                const prevPrevBullet = bi - 2 >= 0 ? bullets[bi - 2] : null;
+                const prevPageCountAfterPull =
+                  bPageIdx === pageIdx
+                    ? bi - 1
+                    : prevPrevBullet &&
+                        Math.floor(Math.max(0, getRelRect(prevPrevBullet).top) / pageHeight) === bPageIdx
+                      ? 2
+                      : 0;
+                if (prevPageCountAfterPull >= 2 || bPageIdx === pageIdx) {
+                  pushToNextPage(prevBullet, bPageIdx);
+                  pushedElements.add(prevBullet);
+                  pushedElements.add(b);
+                  continue;
+                }
+              }
+
               pushToNextPage(b, bPageIdx);
               pushedElements.add(b);
             }
