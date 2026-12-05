@@ -48,14 +48,14 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
         className="border-b border-slate-200/80 pb-6 mb-6"
         left={
           <>
-            <span className="text-[10px] uppercase tracking-[0.25em] font-extrabold block mb-1" style={{ color: gold }}>
+            <span className="text-[10px] uppercase tracking-[0.06em] font-extrabold block mb-1" style={{ color: gold }}>
               Global Leadership Dossier
             </span>
             <h1 className="text-3xl font-black tracking-tight uppercase font-cinzel" style={{ color: primary, fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
               {personal.fullName || 'ALEXANDER STERLING'}
             </h1>
             {personal.professionalTitle && (
-              <p className="text-xs font-semibold text-slate-600 mt-1 tracking-wide font-playfair italic text-sm no-justify" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
+              <p className="text-xs font-semibold text-slate-600 mt-1 tracking-[0.02em] font-playfair italic text-sm no-justify" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
                 {personal.professionalTitle}
               </p>
             )}

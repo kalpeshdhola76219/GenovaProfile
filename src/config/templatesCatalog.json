@@ -745,16 +745,6 @@
     "isActive": true,
     "supportsPhoto": false
   },
-  "resume-modern-minimal": {
-    "id": "resume-modern-minimal",
-    "name": "Modern Minimal Slate",
-    "documentType": "resume",
-    "category": "Modern",
-    "priceINR": 0,
-    "currency": "INR",
-    "isActive": true,
-    "supportsPhoto": false
-  },
   "resume-classic": {
     "id": "resume-classic",
     "name": "Classic Serif",

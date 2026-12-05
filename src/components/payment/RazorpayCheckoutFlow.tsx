@@ -25,7 +25,8 @@ export interface RazorpayCheckoutFlowProps {
   documentType?: string;
   documentData?: any;
   pendingAction?: 'pdf' | 'png' | 'print' | null;
-  onPaymentSuccess: () => void;
+  onDocumentIdSynced?: (newDocumentId: string, clonedDocumentData?: any) => void;
+  onPaymentSuccess: (paidDocumentId?: string) => void;
   onExecuteDownload?: () => Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
   documentType = 'Biodata',
   documentData,
   pendingAction,
+  onDocumentIdSynced,
   onPaymentSuccess,
 }) => {
   const [step, setStep] = useState<FlowStep>('checkout_form');
@@ -147,7 +149,8 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
     async (
       orderId: string,
       maxAttempts: number,
-      closedWithoutPaymentDetails: boolean
+      closedWithoutPaymentDetails: boolean,
+      expectedDocumentId?: string
     ): Promise<void> => {
       clearVerificationTimers();
       const runId = verifyRunIdRef.current;
@@ -175,14 +178,14 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
             setIsVerifying(false);
             setIsLoading(false);
 
-            const docToUnlock = res.documentId || documentId;
+            const docToUnlock = res.documentId || expectedDocumentId || documentId;
             const tplToUnlock = res.templateId || templateId || '';
             if (docToUnlock && tplToUnlock) {
               sessionService.markDocumentPaidLocally(docToUnlock, tplToUnlock);
             }
             pendingOrderService.clearPendingOrder();
             onClose();
-            onPaymentSuccess();
+            onPaymentSuccess(docToUnlock);
             return;
           }
 
@@ -297,7 +300,7 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
     // Free templates bypass payment completely
     if (resolvedPriceINR === 0) {
       sessionService.markDocumentPaidLocally(documentId, templateId || '');
-      onPaymentSuccess();
+      onPaymentSuccess(documentId);
       onClose();
       return;
     }
@@ -320,28 +323,6 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
         sessionService.initBackendSession(cleanMobile),
       ]);
 
-      setLoadingText('Preparing secure payment...');
-      const orderRes = await razorpayService.createOrder({
-        documentId,
-        mobile: cleanMobile,
-        email: email.trim() || undefined,
-        templateId,
-        documentTitle,
-        documentData,
-        consent: {
-          accepted: true,
-          at: new Date().toISOString(),
-          policyVersion: '2026-10',
-        },
-      });
-
-      const resolvedOrderId = orderRes.orderId || orderRes.order_id || '';
-      const razorpayOrderId = String(orderRes.razorpayOrderId || '').trim();
-      const razorpayKeyId = String(orderRes.keyId || '').trim();
-      if (!resolvedOrderId || !razorpayOrderId || !razorpayKeyId) {
-        throw new Error('Razorpay order details were not received. Please try again.');
-      }
-
       const normalizedSyncType = (() => {
         const raw = String(documentType || '').toLowerCase().trim();
         if (raw.includes('invit')) return 'invitation';
@@ -350,17 +331,61 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
         return 'biodata';
       })();
 
-      await razorpayService.syncDocument({
-        id: documentId,
+      let activeDocumentId = documentId;
+      let activeDocumentData = documentData;
+
+      setLoadingText('Preparing secure payment...');
+      const syncResult = await razorpayService.syncDocument({
+        id: activeDocumentId,
         templateId: templateId || '',
         type: normalizedSyncType,
         title: documentTitle,
-        documentData,
+        documentData: activeDocumentData,
       });
+
+      if (syncResult.documentId && syncResult.documentId !== activeDocumentId) {
+        activeDocumentId = syncResult.documentId;
+        activeDocumentData =
+          syncResult.clonedDocument ||
+          (activeDocumentData && typeof activeDocumentData === 'object'
+            ? { ...activeDocumentData, id: activeDocumentId }
+            : activeDocumentData);
+        onDocumentIdSynced?.(activeDocumentId, activeDocumentData);
+      }
+
+      const orderRes = await razorpayService.createOrder({
+        documentId: activeDocumentId,
+        mobile: cleanMobile,
+        email: email.trim() || undefined,
+        templateId,
+        documentTitle,
+        documentData: activeDocumentData,
+        consent: {
+          accepted: true,
+          at: new Date().toISOString(),
+          policyVersion: '2026-10',
+        },
+      });
+
+      if (orderRes.documentId && orderRes.documentId !== activeDocumentId) {
+        activeDocumentId = orderRes.documentId;
+        activeDocumentData =
+          activeDocumentData && typeof activeDocumentData === 'object'
+            ? { ...activeDocumentData, id: activeDocumentId }
+            : activeDocumentData;
+        onDocumentIdSynced?.(activeDocumentId, activeDocumentData);
+      }
+
+      const resolvedOrderId = orderRes.orderId || orderRes.order_id || '';
+      const razorpayOrderId = String(orderRes.razorpayOrderId || '').trim();
+      const razorpayKeyId = String(orderRes.keyId || '').trim();
+      if (!resolvedOrderId || !razorpayOrderId || !razorpayKeyId) {
+        throw new Error('Razorpay order details were not received. Please try again.');
+      }
 
       pendingOrderService.savePendingOrder({
         orderId: resolvedOrderId,
-        documentId,
+        documentId: activeDocumentId,
         templateId: templateId || '',
         documentTitle,
         amount: orderRes.amount,
@@ -417,13 +442,13 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
           }
         }
         // Step 2: confirm final order status (also covers slow UPI settlement)
-        await verifyOrderWithFiniteRetries(resolvedOrderId, MAX_VERIFY_RETRIES, false);
+        await verifyOrderWithFiniteRetries(resolvedOrderId, MAX_VERIFY_RETRIES, false, activeDocumentId);
         return;
       }
 
       // Popup closed without paying -> run one instant verification check
       // (in case UPI settled just as it closed), otherwise stop and allow retry
-      await verifyOrderWithFiniteRetries(resolvedOrderId, 1, true);
+      await verifyOrderWithFiniteRetries(resolvedOrderId, 1, true, activeDocumentId);
     } catch (err: any) {
       if (!isMountedRef.current) return;
       inProgressRef.current = false;

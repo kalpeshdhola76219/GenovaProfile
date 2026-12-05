@@ -43,7 +43,7 @@ export const ExecutivePremiumResumeTemplate: React.FC<{ data: DocumentData }> = 
         className="border-b-2 border-stone-800 pb-4 mb-5"
         left={
           <>
-            <h1 className="text-3xl font-extrabold uppercase tracking-widest text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
+            <h1 className="text-3xl font-extrabold uppercase tracking-[0.04em] text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
               {personal.fullName || 'FULL NAME'}
             </h1>
             <p className="text-sm font-semibold text-stone-600 mt-1 font-sans no-justify">

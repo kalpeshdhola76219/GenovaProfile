@@ -10,11 +10,22 @@ import {
   EXPORT_PAGE_BOTTOM_MARGIN_PX,
   layoutPaginatedDocument,
 } from './paginationEngine';
+import { sessionService } from './sessionService';
 
 export interface ExportResult {
   success: boolean;
   message?: string;
   error?: string;
+  paymentRequired?: boolean;
+  reason?: string;
+}
+
+export interface ServerPdfExportOptions {
+  documentId?: string;
+  templateId?: string;
+  doc?: unknown;
+  sessionToken?: string;
+  onPaymentRequired?: () => void;
 }
 
 export interface PendingExportRequest {
@@ -1341,9 +1352,69 @@ export const exportService = {
   generatePngBlob,
   saveBlob,
 
+  fetchServerPdfBlob: async (
+    options?: ServerPdfExportOptions
+  ): Promise<{ blob?: Blob; paymentRequired?: boolean; reason?: string; fallback?: boolean }> => {
+    if (!options?.documentId || !options?.templateId || !options?.doc) {
+      return { fallback: true };
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+    try {
+      const token = options.sessionToken || sessionService.getSessionToken();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['x-session-token'] = token;
+      }
+
+      const response = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          documentId: options.documentId,
+          templateId: options.templateId,
+          doc: options.doc,
+        }),
+        signal: controller.signal,
+      });
+
+      if (response.status === 402) {
+        let reason: string | undefined;
+        try {
+          const data = await response.json();
+          if (typeof data?.reason === 'string' && data.reason.trim()) {
+            reason = data.reason.trim();
+          }
+        } catch {
+          // Ignore invalid JSON body on 402
+        }
+        return { paymentRequired: true, reason };
+      }
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      if (response.ok && contentType.includes('application/pdf')) {
+        const blob = await response.blob();
+        if (blob && blob.size > 0) {
+          return { blob };
+        }
+      }
+
+      return { fallback: true };
+    } catch {
+      return { fallback: true };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  },
+
   downloadPDF: async (
     elementId: string = 'document-preview-root',
-    filename: string = 'document.pdf'
+    filename: string = 'document.pdf',
+    serverOptions?: ServerPdfExportOptions
   ): Promise<ExportResult> => {
     if (isExportInProgress) {
       return { success: false, error: 'A document export is already in progress. Please wait a moment.' };
@@ -1351,8 +1422,45 @@ export const exportService = {
     isExportInProgress = true;
 
     try {
-      const blob = await generatePdfBlob(elementId);
       const cleanFilename = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
+
+      // Primary engine: server-side headless Chromium vector PDF
+      let serverResult = await exportService.fetchServerPdfBlob(serverOptions);
+      if (serverResult.paymentRequired && serverOptions?.documentId && serverOptions?.templateId) {
+        const allowed = await sessionService.checkEntitlement(
+          serverOptions.documentId,
+          serverOptions.templateId
+        );
+        if (allowed) {
+          serverResult = await exportService.fetchServerPdfBlob(serverOptions);
+          if (serverResult.paymentRequired) {
+            console.warn(
+              '[ExportService] Server PDF export returned 402 despite confirmed entitlement; falling back to client PDF:',
+              serverResult.reason || 'unknown'
+            );
+            serverResult = { fallback: true };
+          }
+        }
+      }
+      if (serverResult.paymentRequired) {
+        serverOptions?.onPaymentRequired?.();
+        return {
+          success: false,
+          paymentRequired: true,
+          reason: serverResult.reason,
+          error: 'Payment is required to download this template.',
+        };
+      }
+      if (serverResult.blob) {
+        saveBlob(serverResult.blob, cleanFilename);
+        return {
+          success: true,
+          message: 'PDF downloaded successfully (HD).',
+        };
+      }
+
+      // Automatic fallback: unchanged html2canvas client-side PDF generator
+      const blob = await generatePdfBlob(elementId);
       saveBlob(blob, cleanFilename);
       return {
         success: true,

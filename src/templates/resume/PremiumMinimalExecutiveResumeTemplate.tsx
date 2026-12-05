@@ -43,11 +43,11 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
         <ResumeHeaderTable
           left={
             <>
-              <h1 className={`text-3xl font-extrabold uppercase tracking-wider text-slate-950 ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
+              <h1 className={`text-3xl font-extrabold uppercase tracking-[0.03em] text-slate-950 ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
                 {displayFullName || 'FULL NAME'}
               </h1>
               {displayTitle && (
-                <p className="text-sm font-semibold tracking-wide text-slate-600 mt-0.5 font-sans no-justify">
+                <p className="text-sm font-semibold tracking-[0.02em] text-slate-600 mt-0.5 font-sans no-justify">
                   {displayTitle}
                 </p>
               )}

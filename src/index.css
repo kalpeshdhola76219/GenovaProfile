@@ -12,6 +12,9 @@
   --color-matrimonial-gold: #C9A227;
   --color-cover-letter: #0D9488;
 
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif;
+  --font-serif: 'Playfair Display', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif;
+  --font-mono: 'JetBrains Mono', 'Noto Sans Gujarati', 'Noto Sans Devanagari', monospace;
   --font-site-heading: 'Manrope', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   --font-site-body: 'Inter', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
 }
@@ -155,58 +158,62 @@ html, body {
   padding: 0;
   background-color: #f8fafc;
   color: #0f172a;
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Typography Font Families */
 .font-matrimonial-heading {
-  font-family: 'Playfair Display', 'Rozha One', 'Cinzel', 'Noto Sans Gujarati', Georgia, serif;
+  font-family: 'Playfair Display', 'Rozha One', 'Cinzel', 'Noto Sans Gujarati', 'Noto Sans Devanagari', Georgia, serif;
 }
 
 .font-matrimonial-body {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
 }
 
 .font-cinzel {
-  font-family: 'Cinzel', 'Noto Sans Gujarati', serif;
+  font-family: 'Cinzel', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif;
 }
 
 .font-cormorant {
-  font-family: 'Cormorant Garamond', 'Noto Sans Gujarati', serif;
+  font-family: 'Cormorant Garamond', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif;
 }
 
 .font-playfair {
-  font-family: 'Playfair Display', 'Noto Sans Gujarati', serif;
+  font-family: 'Playfair Display', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif;
 }
 
 .font-jakarta {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif;
 }
 
 .font-poppins {
-  font-family: 'Poppins', 'Noto Sans Gujarati', sans-serif;
+  font-family: 'Poppins', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif;
 }
 
 .font-inter {
-  font-family: 'Inter', 'Noto Sans Gujarati', sans-serif;
+  font-family: 'Inter', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif;
 }
 
 .font-rozha {
-  font-family: 'Rozha One', 'Noto Sans Gujarati', serif;
+  font-family: 'Rozha One', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif;
 }
 
 .font-yatra {
-  font-family: 'Yatra One', 'Noto Sans Gujarati', cursive;
+  font-family: 'Yatra One', 'Noto Sans Gujarati', 'Noto Sans Devanagari', cursive;
 }
 
 .font-jetbrains {
-  font-family: 'JetBrains Mono', 'Noto Sans Gujarati', monospace;
+  font-family: 'JetBrains Mono', 'Noto Sans Gujarati', 'Noto Sans Devanagari', monospace;
 }
 
 .font-gujarati {
-  font-family: 'Noto Sans Gujarati', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-manrope {
+  font-family: 'Manrope', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif;
 }
 
 /* Standard A4 Document Sheet Dimensions (210mm x 297mm @ 96/300 DPI) */
@@ -276,7 +283,11 @@ html, body {
     break-after: auto !important;
   }
 
-  header, footer, nav, .no-print, button:not(.print-include) {
+  header:not(.document-page-sheet *):not(.print-export-root *),
+  footer:not(.document-page-sheet *):not(.print-export-root *),
+  nav:not(.document-page-sheet *):not(.print-export-root *),
+  .no-print,
+  button:not(.print-include):not(.document-page-sheet *):not(.print-export-root *) {
     display: none !important;
   }
 

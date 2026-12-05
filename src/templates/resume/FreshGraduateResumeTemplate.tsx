@@ -33,7 +33,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           {personal.fullName || 'FULL NAME'}
         </h1>
-        <p className="text-xs font-semibold text-blue-700 uppercase tracking-widest mt-0.5">
+        <p className="text-xs font-semibold text-blue-700 uppercase tracking-[0.04em] mt-0.5">
           {personal.professionalTitle || 'Graduate Candidate'}
         </p>
         {contactItems.length > 0 && (

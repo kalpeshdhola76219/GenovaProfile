@@ -27,6 +27,7 @@ import { RefundPolicyPage } from './components/pages/RefundPolicyPage';
 import { ShippingPolicyPage } from './components/pages/ShippingPolicyPage';
 import { PaymentResultPage } from './components/pages/PaymentResultPage';
 import { PurchaseRecoveryPage } from './components/pages/PurchaseRecoveryPage';
+import { PrintExportPage } from './components/pages/PrintExportPage';
 import { RestorePurchaseModal } from './components/payment/RestorePurchaseModal';
 import { getTemplateById } from './templates/registry';
 import { AlertCircle, CheckCircle, Printer, X } from 'lucide-react';
@@ -190,6 +191,10 @@ export default function App() {
     setActiveDocument(demoDoc);
     navigateTo('builder');
   };
+
+  if (currentPage === 'print-export') {
+    return <PrintExportPage />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">

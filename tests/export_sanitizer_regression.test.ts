@@ -44,9 +44,9 @@ assert.ok(
 );
 console.log('✓ Test 1: Sanitizer & localStorage self-healing verified.');
 
-// 2. Verify all 22 Resume templates render Priya Patel dates in explicit <table> rows with nowrap and zero literal \$
+// 2. Verify all 21 Resume templates render Priya Patel dates in explicit <table> rows with nowrap and zero literal \$
 const resumeTemplates = TEMPLATE_REGISTRY.filter((t) => t.type === 'resume');
-assert.ok(resumeTemplates.length >= 22, `Expected at least 22 resume templates, found ${resumeTemplates.length}`);
+assert.ok(resumeTemplates.length >= 21, `Expected at least 21 resume templates, found ${resumeTemplates.length}`);
 
 for (const tmpl of resumeTemplates) {
   const dirtyInput = sanitizeDocumentTextFields({
@@ -113,6 +113,7 @@ const findCacheControl = (source: string) => {
 assert.strictEqual(findCacheControl('/'), 'no-cache, no-store, must-revalidate', 'Root / must send no-cache, no-store, must-revalidate');
 assert.strictEqual(findCacheControl('/index.html'), 'no-cache, no-store, must-revalidate', '/index.html must send no-cache, no-store, must-revalidate');
 assert.strictEqual(findCacheControl('/assets/(.*)'), 'public, max-age=31536000, immutable', '/assets/(.*) must send immutable 1-year cache');
+assert.strictEqual(findCacheControl('/fonts/(.*)'), 'public, max-age=31536000, immutable', '/fonts/(.*) must send immutable 1-year cache');
 
 const guardrailsPath = path.join(process.cwd(), 'PROJECT_GUARDRAILS.md');
 const readmePath = path.join(process.cwd(), 'README.md');

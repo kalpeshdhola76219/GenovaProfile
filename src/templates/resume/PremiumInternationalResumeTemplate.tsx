@@ -54,11 +54,11 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
           verticalAlign="middle"
           left={
             <>
-              <h1 className={`text-2xl font-extrabold uppercase tracking-wide text-white ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
+              <h1 className={`text-2xl font-extrabold uppercase tracking-[0.025em] text-white ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
                 {displayFullName || 'FULL NAME'}
               </h1>
               {displayTitle && (
-                <p className="text-xs font-semibold text-blue-100 uppercase tracking-widest mt-0.5 no-justify">
+                <p className="text-xs font-semibold text-blue-100 uppercase tracking-[0.04em] mt-0.5 no-justify">
                   {displayTitle}
                 </p>
               )}

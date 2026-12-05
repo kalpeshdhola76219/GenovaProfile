@@ -34,7 +34,7 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
         <ResumeHeaderTable
           left={
             <>
-              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-orange-700 block mb-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-orange-700 block mb-1">
                 Creative Portfolio & Resume
               </span>
               <h1 className={`text-4xl font-black tracking-tight text-stone-900 ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>

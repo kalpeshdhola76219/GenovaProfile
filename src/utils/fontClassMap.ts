@@ -20,19 +20,19 @@ export const STATIC_FONT_CLASS_MAP = {
 } as const;
 
 export const FONT_FAMILY_CSS_MAP = {
-  jakarta: "'Plus Jakarta Sans', 'Noto Sans Gujarati', sans-serif",
-  inter: "'Inter', 'Noto Sans Gujarati', sans-serif",
-  poppins: "'Poppins', 'Noto Sans Gujarati', sans-serif",
-  playfair: "'Playfair Display', 'Noto Sans Gujarati', serif",
-  cormorant: "'Cormorant Garamond', 'Noto Sans Gujarati', serif",
-  cinzel: "'Cinzel', 'Noto Sans Gujarati', serif",
-  rozha: "'Rozha One', 'Noto Sans Gujarati', serif",
-  yatra: "'Yatra One', 'Noto Sans Gujarati', cursive",
-  jetbrains: "'JetBrains Mono', 'Noto Sans Gujarati', monospace",
-  gujarati: "'Noto Sans Gujarati', 'Plus Jakarta Sans', sans-serif",
-  sans: "'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif",
-  serif: "'Playfair Display', 'Noto Sans Gujarati', Georgia, serif",
-  mono: "'JetBrains Mono', 'Noto Sans Gujarati', monospace",
+  jakarta: "'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif",
+  inter: "'Inter', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif",
+  poppins: "'Poppins', 'Noto Sans Gujarati', 'Noto Sans Devanagari', sans-serif",
+  playfair: "'Playfair Display', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif",
+  cormorant: "'Cormorant Garamond', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif",
+  cinzel: "'Cinzel', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif",
+  rozha: "'Rozha One', 'Noto Sans Gujarati', 'Noto Sans Devanagari', serif",
+  yatra: "'Yatra One', 'Noto Sans Gujarati', 'Noto Sans Devanagari', cursive",
+  jetbrains: "'JetBrains Mono', 'Noto Sans Gujarati', 'Noto Sans Devanagari', monospace",
+  gujarati: "'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif",
+  sans: "'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif",
+  serif: "'Playfair Display', 'Noto Sans Gujarati', 'Noto Sans Devanagari', Georgia, serif",
+  mono: "'JetBrains Mono', 'Noto Sans Gujarati', 'Noto Sans Devanagari', monospace",
 } as const;
 
 export type StaticFontKey = keyof typeof STATIC_FONT_CLASS_MAP;

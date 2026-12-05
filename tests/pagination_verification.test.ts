@@ -8,7 +8,7 @@ import { DocumentData } from '../src/types/document';
 
 console.log('================================================================');
 console.log('UNIVERSAL MULTI-PAGE RESUME PAGINATION TEST SUITE');
-console.log('Testing all 22 Resume Templates against Phases 1-8 criteria');
+console.log('Testing all 21 Resume Templates against Phases 1-8 criteria');
 console.log('================================================================\n');
 
 // Base clean resume mock data
@@ -123,17 +123,17 @@ const createMockDocument = (templateId: string, options?: {
   };
 };
 
-// All 22 Resume Templates from Registry
+// All 21 Resume Templates from Registry
 const resumeTemplates = TEMPLATE_REGISTRY.filter((t) => t.type === 'resume');
 console.log(`Audited ${resumeTemplates.length} Resume Templates in TEMPLATE_REGISTRY:`);
 resumeTemplates.forEach((t, i) => {
   console.log(`  ${i + 1}. [${t.id}] ${t.name} (${t.category})`);
 });
 
-assert.strictEqual(resumeTemplates.length, 22, 'Expected exactly 22 resume templates in registry');
+assert.strictEqual(resumeTemplates.length, 21, 'Expected exactly 21 resume templates in registry');
 
 console.log('\n----------------------------------------------------------------');
-console.log('EXECUTING COMPREHENSIVE VERIFICATION FOR ALL 22 TEMPLATES');
+console.log('EXECUTING COMPREHENSIVE VERIFICATION FOR ALL 21 TEMPLATES');
 console.log('----------------------------------------------------------------\n');
 
 let passCount = 0;
@@ -143,7 +143,7 @@ resumeTemplates.forEach((template, index) => {
   const tplId = template.id;
   const TemplateComp = template.component;
 
-  console.log(`[Template ${tplNum}/22] Testing '${tplId}' (${template.name})...`);
+  console.log(`[Template ${tplNum}/${resumeTemplates.length}] Testing '${tplId}' (${template.name})...`);
 
   // Test A: Single-page resume (Compact content fits cleanly in 1 page)
   const docSingle = createMockDocument(tplId, {

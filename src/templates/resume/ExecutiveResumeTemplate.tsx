@@ -42,10 +42,10 @@ export const ExecutiveResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
     >
       {/* Executive Header */}
       <div className="text-center pb-5 border-b-2 border-stone-800 mb-6">
-        <h1 className="text-3xl font-bold uppercase tracking-widest text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
+        <h1 className="text-3xl font-bold uppercase tracking-[0.04em] text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
           {personal.fullName || 'FULL NAME'}
         </h1>
-        <p className="text-base font-semibold text-stone-700 tracking-wider mt-1 font-playfair italic" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
+        <p className="text-base font-semibold text-stone-700 tracking-[0.03em] mt-1 font-playfair italic" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
           {personal.professionalTitle || 'Executive Leadership & Strategic Direction'}
         </p>
         {contactItems.length > 0 && (

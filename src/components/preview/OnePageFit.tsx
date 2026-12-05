@@ -71,6 +71,7 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
 }) => {
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const measureStageRef = useRef<HTMLDivElement>(null);
+  const isMeasuringRef = useRef<boolean>(false);
 
   const [scale, setScale] = useState<number>(MAX_AUTOFIT_SCALE);
   const [isOverflowing, setIsOverflowing] = useState<boolean>(false);
@@ -80,83 +81,89 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
 
   // Binary search measurement function to find largest s in [0.72, 1.0]
   const measure = () => {
+    if (isMeasuringRef.current) return;
     const stageEl = measureStageRef.current;
     if (!stageEl) return;
     const templateRoot = stageEl.firstElementChild as HTMLElement | null;
     if (!templateRoot) return;
 
-    // 1. Detect background color from the template
-    const detectedBg = detectTemplateBackgroundColor(templateRoot);
-    if (detectedBg) {
-      setPageBgColor((prev) => (prev === detectedBg ? prev : detectedBg));
-    }
+    isMeasuringRef.current = true;
+    try {
+      // 1. Detect background color from the template
+      const detectedBg = detectTemplateBackgroundColor(templateRoot);
+      if (detectedBg) {
+        setPageBgColor((prev) => (prev === detectedBg ? prev : detectedBg));
+      }
 
-    // 2. Helper to test if a candidate scale s fits inside 1131 / s
-    const checkScaleFits = (sCandidate: number): boolean => {
-      const targetW = TARGET_A4_WIDTH / sCandidate;
-      const targetH = TARGET_A4_HEIGHT / sCandidate;
+      // 2. Helper to test if a candidate scale s fits inside 1131 / s
+      const checkScaleFits = (sCandidate: number): boolean => {
+        const targetW = TARGET_A4_WIDTH / sCandidate;
+        const targetH = TARGET_A4_HEIGHT / sCandidate;
 
-      stageEl.style.width = `${targetW}px`;
-      stageEl.style.height = `${targetH}px`;
+        stageEl.style.width = `${targetW}px`;
+        stageEl.style.height = `${targetH}px`;
 
-      const maxAllowedH = Math.ceil(targetH) + 1; // 1px rounding margin
-      const rootScroll = templateRoot.scrollHeight;
+        const maxAllowedH = Math.ceil(targetH) + 1; // 1px rounding margin
+        const rootScroll = templateRoot.scrollHeight;
 
-      let maxChildScroll = rootScroll;
-      const children = Array.from(templateRoot.children) as HTMLElement[];
-      for (const ch of children) {
-        if (ch.scrollHeight > maxChildScroll) {
-          maxChildScroll = ch.scrollHeight;
+        let maxChildScroll = rootScroll;
+        const children = Array.from(templateRoot.children) as HTMLElement[];
+        for (const ch of children) {
+          if (ch.scrollHeight > maxChildScroll) {
+            maxChildScroll = ch.scrollHeight;
+          }
+        }
+
+        return maxChildScroll <= maxAllowedH;
+      };
+
+      let optimalScale = MAX_AUTOFIT_SCALE;
+      let overflowing = false;
+
+      // Quick check: does it fit at maximum scale s = 1.0?
+      if (checkScaleFits(MAX_AUTOFIT_SCALE)) {
+        optimalScale = MAX_AUTOFIT_SCALE;
+        overflowing = false;
+      } else if (!checkScaleFits(MIN_AUTOFIT_SCALE)) {
+        // Even at minimum scale s = 0.72, it does not fit
+        optimalScale = MIN_AUTOFIT_SCALE;
+        overflowing = true;
+      } else {
+        // Binary search largest s between MIN_AUTOFIT_SCALE and MAX_AUTOFIT_SCALE
+        overflowing = false;
+        let low = MIN_AUTOFIT_SCALE;
+        let high = MAX_AUTOFIT_SCALE;
+        optimalScale = MIN_AUTOFIT_SCALE;
+
+        for (let iter = 0; iter < 8; iter++) {
+          const mid = Math.round(((low + high) / 2) * 1000) / 1000;
+          if (checkScaleFits(mid)) {
+            optimalScale = mid;
+            low = mid + 0.005; // Try larger scale
+          } else {
+            high = mid - 0.005; // Scale down
+          }
+        }
+
+        // Safety refinement to strictly guarantee it fits
+        while (optimalScale > MIN_AUTOFIT_SCALE && !checkScaleFits(optimalScale)) {
+          optimalScale = Math.round((optimalScale - 0.005) * 1000) / 1000;
         }
       }
 
-      return maxChildScroll <= maxAllowedH;
-    };
+      optimalScale = Math.max(
+        MIN_AUTOFIT_SCALE,
+        Math.min(MAX_AUTOFIT_SCALE, Math.round(optimalScale * 1000) / 1000)
+      );
 
-    let optimalScale = MAX_AUTOFIT_SCALE;
-    let overflowing = false;
+      setScale((prev) => (prev === optimalScale ? prev : optimalScale));
+      setIsOverflowing((prev) => (prev === overflowing ? prev : overflowing));
 
-    // Quick check: does it fit at maximum scale s = 1.0?
-    if (checkScaleFits(MAX_AUTOFIT_SCALE)) {
-      optimalScale = MAX_AUTOFIT_SCALE;
-      overflowing = false;
-    } else if (!checkScaleFits(MIN_AUTOFIT_SCALE)) {
-      // Even at minimum scale s = 0.72, it does not fit
-      optimalScale = MIN_AUTOFIT_SCALE;
-      overflowing = true;
-    } else {
-      // Binary search largest s between MIN_AUTOFIT_SCALE and MAX_AUTOFIT_SCALE
-      overflowing = false;
-      let low = MIN_AUTOFIT_SCALE;
-      let high = MAX_AUTOFIT_SCALE;
-      optimalScale = MIN_AUTOFIT_SCALE;
-
-      for (let iter = 0; iter < 8; iter++) {
-        const mid = Math.round(((low + high) / 2) * 1000) / 1000;
-        if (checkScaleFits(mid)) {
-          optimalScale = mid;
-          low = mid + 0.005; // Try larger scale
-        } else {
-          high = mid - 0.005; // Scale down
-        }
-      }
-
-      // Safety refinement to strictly guarantee it fits
-      while (optimalScale > MIN_AUTOFIT_SCALE && !checkScaleFits(optimalScale)) {
-        optimalScale = Math.round((optimalScale - 0.005) * 1000) / 1000;
-      }
+      const fillPct = Math.min(100, Math.round((1 / optimalScale) * 100));
+      setFillPercent((prev) => (prev === fillPct ? prev : fillPct));
+    } finally {
+      isMeasuringRef.current = false;
     }
-
-    optimalScale = Math.max(
-      MIN_AUTOFIT_SCALE,
-      Math.min(MAX_AUTOFIT_SCALE, Math.round(optimalScale * 1000) / 1000)
-    );
-
-    setScale((prev) => (prev === optimalScale ? prev : optimalScale));
-    setIsOverflowing((prev) => (prev === overflowing ? prev : overflowing));
-
-    const fillPct = Math.min(100, Math.round((1 / optimalScale) * 100));
-    setFillPercent((prev) => (prev === fillPct ? prev : fillPct));
   };
 
   // Immediate layout measurement on data changes
@@ -202,7 +209,7 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
     if (typeof ResizeObserver !== 'undefined' && measureContainerRef.current) {
       let roRafId = 0;
       const ro = new ResizeObserver(() => {
-        if (!active) return;
+        if (!active || isMeasuringRef.current) return;
         if (roRafId) cancelAnimationFrame(roRafId);
         roRafId = requestAnimationFrame(() => {
           roRafId = 0;
@@ -218,23 +225,46 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
 
     const el = measureContainerRef.current;
 
-    const onFontLoadingDone = () => {
-      safeMeasure();
+    let fontRafId1 = 0;
+    let fontRafId2 = 0;
+    const onGenovaFontsReady = () => {
+      if (!active || isMeasuringRef.current) return;
+      if (fontRafId1) cancelAnimationFrame(fontRafId1);
+      if (fontRafId2) cancelAnimationFrame(fontRafId2);
+      setIsFitSettled(false);
+      measure();
+      fontRafId1 = requestAnimationFrame(() => {
+        if (!active) return;
+        measure();
+        fontRafId2 = requestAnimationFrame(() => {
+          if (active) setIsFitSettled(true);
+        });
+      });
     };
-    if (typeof document !== 'undefined' && document.fonts) {
-      document.fonts.addEventListener('loadingdone', onFontLoadingDone);
-      cleanups.push(() => document.fonts.removeEventListener('loadingdone', onFontLoadingDone));
+    if (typeof window !== 'undefined') {
+      window.addEventListener('genova:fonts-ready', onGenovaFontsReady);
+      cleanups.push(() => window.removeEventListener('genova:fonts-ready', onGenovaFontsReady));
     }
 
     const waitAndSettle = async () => {
       try {
         if (typeof document !== 'undefined' && document.fonts) {
           const text = el?.textContent || '';
+          const extraLoads: Array<Promise<FontFace[]>> = [];
           if (/[\u0A80-\u0AFF]/.test(text)) {
-            await Promise.allSettled([
+            extraLoads.push(
               document.fonts.load('400 14px "Noto Sans Gujarati"'),
-              document.fonts.load('600 14px "Noto Sans Gujarati"'),
-            ]);
+              document.fonts.load('600 14px "Noto Sans Gujarati"')
+            );
+          }
+          if (/[\u0900-\u097F]/.test(text)) {
+            extraLoads.push(
+              document.fonts.load('400 14px "Noto Sans Devanagari"'),
+              document.fonts.load('600 14px "Noto Sans Devanagari"')
+            );
+          }
+          if (extraLoads.length > 0) {
+            await Promise.allSettled(extraLoads);
           }
           await document.fonts.ready;
         }
@@ -292,6 +322,8 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
       active = false;
       if (rafId1) cancelAnimationFrame(rafId1);
       if (rafId2) cancelAnimationFrame(rafId2);
+      if (fontRafId1) cancelAnimationFrame(fontRafId1);
+      if (fontRafId2) cancelAnimationFrame(fontRafId2);
       cleanups.forEach((fn) => fn());
     };
   }, [data]);
@@ -407,6 +439,7 @@ export const OnePageFit: React.FC<OnePageFitProps> = ({
       {/* Hidden measurement container offscreen */}
       <div
         ref={measureContainerRef}
+        data-measure-container="true"
         aria-hidden="true"
         style={{
           position: 'absolute',

@@ -9,6 +9,7 @@ import {
   verifyRecoveryCode,
   generateReceiptId,
 } from './server/recovery.ts';
+import { handleExportPdfRequest } from './server/pdfExporter.ts';
 
 dotenv.config();
 
@@ -1507,6 +1508,11 @@ app.get('/api/documents/:documentId/download-pdf', async (req, res) => {
       ? 'Free template authorized for unrestricted download.'
       : 'Document unlocked and ready for final PDF download.',
   });
+});
+
+// Server-side Headless Chromium PDF Export API
+app.post('/api/export-pdf', (req, res) => {
+  void handleExportPdfRequest(req, res);
 });
 
 // WhatsApp Delivery API

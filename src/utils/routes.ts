@@ -106,6 +106,7 @@ export const PATH_TO_PAGE_MAP: Record<string, string> = {
   '/dashboard': 'dashboard',
   '/builder': 'builder',
   '/payment-result': 'payment-result',
+  '/print-export': 'print-export',
 };
 
 // Page Identifier to Canonical Clean Path
@@ -127,6 +128,7 @@ export const PAGE_TO_PATH_MAP: Record<string, string> = {
   dashboard: '/dashboard',
   builder: '/builder',
   'payment-result': '/payment-result',
+  'print-export': '/print-export',
 };
 
 /**

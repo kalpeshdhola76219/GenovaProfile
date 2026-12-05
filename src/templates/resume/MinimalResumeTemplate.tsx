@@ -35,7 +35,7 @@ export const MinimalResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
               {personal.fullName || 'Full Name'}
             </h1>
-            <p className="text-xs font-medium text-slate-500 mt-1 uppercase tracking-widest no-justify">
+            <p className="text-xs font-medium text-slate-500 mt-1 uppercase tracking-[0.04em] no-justify">
               {personal.professionalTitle || 'Software Engineer'}
             </p>
           </>

@@ -42,6 +42,7 @@ export const CoverLetterOnePagePreview: React.FC<CoverLetterOnePagePreviewProps>
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastImmediateKeyRef = useRef<string>('');
+  const isMeasuringRef = useRef<boolean>(false);
 
   const [fitLevel, setFitLevel] = useState<number>(0);
   const [isHeightOverflowing, setIsHeightOverflowing] = useState<boolean>(false);
@@ -75,52 +76,58 @@ export const CoverLetterOnePagePreview: React.FC<CoverLetterOnePagePreviewProps>
   }, []);
 
   const measureFit = useCallback(() => {
+    if (isMeasuringRef.current) return;
     const stageEl = stageRef.current;
     if (!stageEl) return;
     const templateRoot = stageEl.firstElementChild as HTMLElement | null;
     if (!templateRoot) return;
 
-    const detectedBg = detectTemplateBackgroundColor(templateRoot);
-    if (detectedBg) {
-      setPageBgColor((prev) => (prev === detectedBg ? prev : detectedBg));
-    }
-
-    stageEl.classList.add('cl-measure-stage');
-    stageEl.removeAttribute('data-cl-balance');
-    let chosenLevel = 0;
-    let overflowsAtMinFont = false;
-    let shouldBalance = false;
-
+    isMeasuringRef.current = true;
     try {
-      for (let lvl = 0; lvl <= MAX_FIT_LEVEL; lvl++) {
-        stageEl.setAttribute('data-cl-fit-level', String(lvl));
-        const rootScroll = templateRoot.scrollHeight;
-        if (lvl === 0 && rootScroll < TARGET_A4_HEIGHT * 0.7) {
-          shouldBalance = true;
-        }
-        if (rootScroll <= TARGET_A4_HEIGHT + 2) {
-          chosenLevel = lvl;
-          overflowsAtMinFont = false;
-          break;
-        }
-        if (lvl === MAX_FIT_LEVEL) {
-          chosenLevel = MAX_FIT_LEVEL;
-          overflowsAtMinFont = rootScroll > TARGET_A4_HEIGHT + 2;
-        }
+      const detectedBg = detectTemplateBackgroundColor(templateRoot);
+      if (detectedBg) {
+        setPageBgColor((prev) => (prev === detectedBg ? prev : detectedBg));
       }
-    } finally {
-      stageEl.classList.remove('cl-measure-stage');
-      stageEl.setAttribute('data-cl-fit-level', String(chosenLevel));
-      if (chosenLevel === 0 && shouldBalance) {
-        stageEl.setAttribute('data-cl-balance', 'true');
-      } else {
-        stageEl.removeAttribute('data-cl-balance');
-      }
-    }
 
-    setFitLevel((prev) => (prev === chosenLevel ? prev : chosenLevel));
-    setIsVerticallyBalanced((prev) => (prev === (chosenLevel === 0 && shouldBalance) ? prev : (chosenLevel === 0 && shouldBalance)));
-    setIsHeightOverflowing((prev) => (prev === overflowsAtMinFont ? prev : overflowsAtMinFont));
+      stageEl.classList.add('cl-measure-stage');
+      stageEl.removeAttribute('data-cl-balance');
+      let chosenLevel = 0;
+      let overflowsAtMinFont = false;
+      let shouldBalance = false;
+
+      try {
+        for (let lvl = 0; lvl <= MAX_FIT_LEVEL; lvl++) {
+          stageEl.setAttribute('data-cl-fit-level', String(lvl));
+          const rootScroll = templateRoot.scrollHeight;
+          if (lvl === 0 && rootScroll < TARGET_A4_HEIGHT * 0.7) {
+            shouldBalance = true;
+          }
+          if (rootScroll <= TARGET_A4_HEIGHT + 2) {
+            chosenLevel = lvl;
+            overflowsAtMinFont = false;
+            break;
+          }
+          if (lvl === MAX_FIT_LEVEL) {
+            chosenLevel = MAX_FIT_LEVEL;
+            overflowsAtMinFont = rootScroll > TARGET_A4_HEIGHT + 2;
+          }
+        }
+      } finally {
+        stageEl.classList.remove('cl-measure-stage');
+        stageEl.setAttribute('data-cl-fit-level', String(chosenLevel));
+        if (chosenLevel === 0 && shouldBalance) {
+          stageEl.setAttribute('data-cl-balance', 'true');
+        } else {
+          stageEl.removeAttribute('data-cl-balance');
+        }
+      }
+
+      setFitLevel((prev) => (prev === chosenLevel ? prev : chosenLevel));
+      setIsVerticallyBalanced((prev) => (prev === (chosenLevel === 0 && shouldBalance) ? prev : (chosenLevel === 0 && shouldBalance)));
+      setIsHeightOverflowing((prev) => (prev === overflowsAtMinFont ? prev : overflowsAtMinFont));
+    } finally {
+      isMeasuringRef.current = false;
+    }
   }, []);
 
   // Measure immediately on initial mount or template/export/customization switches; debounce typing by ~120ms
@@ -154,23 +161,46 @@ export const CoverLetterOnePagePreview: React.FC<CoverLetterOnePagePreviewProps>
     let rafId2 = 0;
     const stageEl = stageRef.current;
 
-    const onFontLoadingDone = () => {
-      if (active) measureFit();
+    let fontRafId1 = 0;
+    let fontRafId2 = 0;
+    const onGenovaFontsReady = () => {
+      if (!active || isMeasuringRef.current) return;
+      if (fontRafId1) cancelAnimationFrame(fontRafId1);
+      if (fontRafId2) cancelAnimationFrame(fontRafId2);
+      setIsFitSettled(false);
+      measureFit();
+      fontRafId1 = requestAnimationFrame(() => {
+        if (!active) return;
+        measureFit();
+        fontRafId2 = requestAnimationFrame(() => {
+          if (active) setIsFitSettled(true);
+        });
+      });
     };
-    if (typeof document !== 'undefined' && document.fonts) {
-      document.fonts.addEventListener('loadingdone', onFontLoadingDone);
-      cleanups.push(() => document.fonts.removeEventListener('loadingdone', onFontLoadingDone));
+    if (typeof window !== 'undefined') {
+      window.addEventListener('genova:fonts-ready', onGenovaFontsReady);
+      cleanups.push(() => window.removeEventListener('genova:fonts-ready', onGenovaFontsReady));
     }
 
     const settleMeasurement = async () => {
       try {
         if (typeof document !== 'undefined' && document.fonts) {
           const text = stageEl?.textContent || '';
+          const extraLoads: Array<Promise<FontFace[]>> = [];
           if (/[\u0A80-\u0AFF]/.test(text)) {
-            await Promise.allSettled([
+            extraLoads.push(
               document.fonts.load('400 14px "Noto Sans Gujarati"'),
-              document.fonts.load('600 14px "Noto Sans Gujarati"'),
-            ]);
+              document.fonts.load('600 14px "Noto Sans Gujarati"')
+            );
+          }
+          if (/[\u0900-\u097F]/.test(text)) {
+            extraLoads.push(
+              document.fonts.load('400 14px "Noto Sans Devanagari"'),
+              document.fonts.load('600 14px "Noto Sans Devanagari"')
+            );
+          }
+          if (extraLoads.length > 0) {
+            await Promise.allSettled(extraLoads);
           }
           await document.fonts.ready;
         }
@@ -226,11 +256,12 @@ export const CoverLetterOnePagePreview: React.FC<CoverLetterOnePagePreviewProps>
 
     if (stageEl && typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(() => {
+        if (!active || isMeasuringRef.current) return;
         if (resizeTimerRef.current) {
           clearTimeout(resizeTimerRef.current);
         }
         resizeTimerRef.current = setTimeout(() => {
-          if (active) measureFit();
+          if (active && !isMeasuringRef.current) measureFit();
         }, 120);
       });
 
@@ -246,6 +277,8 @@ export const CoverLetterOnePagePreview: React.FC<CoverLetterOnePagePreviewProps>
       active = false;
       if (rafId1) cancelAnimationFrame(rafId1);
       if (rafId2) cancelAnimationFrame(rafId2);
+      if (fontRafId1) cancelAnimationFrame(fontRafId1);
+      if (fontRafId2) cancelAnimationFrame(fontRafId2);
       if (resizeTimerRef.current) {
         clearTimeout(resizeTimerRef.current);
       }

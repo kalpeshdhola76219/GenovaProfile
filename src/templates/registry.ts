@@ -59,7 +59,6 @@ import { FreshGraduateResumeTemplate } from './resume/FreshGraduateResumeTemplat
 import { ITProfessionalResumeTemplate } from './resume/ITProfessionalResumeTemplate';
 import { MinimalResumeTemplate } from './resume/MinimalResumeTemplate';
 import { ModernCorporateResumeTemplate } from './resume/ModernCorporateResumeTemplate';
-import { ModernMinimalResumeTemplate } from './resume/ModernMinimalResumeTemplate';
 import { MonacoSovereignTemplate } from './resume/MonacoSovereignTemplate';
 import { PremiumConsultantResumeTemplate } from './resume/PremiumConsultantResumeTemplate';
 import { PremiumCreativeLeadResumeTemplate } from './resume/PremiumCreativeLeadResumeTemplate';
@@ -117,8 +116,6 @@ function resolveComponent(id: string, type: DocumentType): React.ComponentType<{
         return ExecutivePremiumResumeTemplate;
       case 'resume-executive':
         return ExecutiveResumeTemplate;
-      case 'resume-modern-minimal':
-        return ModernMinimalResumeTemplate;
       case 'resume-minimal':
         return MinimalResumeTemplate;
       case 'resume-two-column':

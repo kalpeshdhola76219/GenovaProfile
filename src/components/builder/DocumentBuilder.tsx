@@ -11,6 +11,8 @@ import { PreviewToolbar } from '../preview/PreviewToolbar';
 import { DocumentCustomizer } from '../preview/DocumentCustomizer';
 import { getTemplateById } from '../../templates/registry';
 import { RazorpayCheckoutFlow } from '../payment/RazorpayCheckoutFlow';
+import { isSampleDocumentId, generateUniqueDocumentId } from '../../utils/documentId';
+import { loadFontsForPreviewAndNotify } from '../../utils/fontsReadySignal';
 import {
   ArrowLeft,
   Edit3,
@@ -117,10 +119,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [isPreparingBlob, setIsPreparingBlob] = useState<boolean>(false);
   const [hasDownloaded, setHasDownloaded] = useState<boolean>(false);
   const [isDocumentEditedSinceBuild, setIsDocumentEditedSinceBuild] = useState<boolean>(false);
+  const [hasBackgroundBuildFailed, setHasBackgroundBuildFailed] = useState<boolean>(false);
 
   // Guard against React double-running with useRef
   const hasAutoBuiltRef = useRef<boolean>(false);
   const docVersionRef = useRef<number>(0);
+  const docRef = useRef<DocumentData>(doc);
+  docRef.current = doc;
 
   // Responsive Fit to Screen handler
   const handleFitToScreen = () => {
@@ -145,6 +150,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   const invalidatePreparedBlob = (markEdited = true) => {
     docVersionRef.current += 1;
+    setHasBackgroundBuildFailed(false);
     if (preparedBlob || isPreparingBlob) {
       setPreparedBlob(null);
       if (markEdited) {
@@ -156,6 +162,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   // Sync state if initialDocument id or templateId changes
   useEffect(() => {
     const sanitized = normalizeResumeState(initialDocument);
+    docRef.current = sanitized;
     setDoc(sanitized);
     setTempTitle(sanitized.title);
     invalidatePreparedBlob(false);
@@ -172,18 +179,62 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     return () => clearTimeout(timer);
   }, [doc]);
 
+  // Explicitly load active template/font weights after DOM update when template, fontFamily, or fontSize changes
+  useEffect(() => {
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const previewRoot = document.getElementById('document-preview-root');
+      void loadFontsForPreviewAndNotify(previewRoot);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [doc.templateId, doc.customization?.fontFamily, doc.customization?.fontSize]);
+
+  const handleDocumentIdSynced = (newDocumentId: string, clonedDocumentData?: any) => {
+    const prev = docRef.current;
+    const next = normalizeResumeState(
+      clonedDocumentData && typeof clonedDocumentData === 'object'
+        ? { ...prev, ...clonedDocumentData, id: newDocumentId }
+        : { ...prev, id: newDocumentId }
+    );
+    docRef.current = next;
+    setDoc(next);
+    storageService.saveDocument(next);
+    onDocumentChange?.(next);
+  };
+
   // Requirement 4: The rule that edited documents rebuild the file
   const handleDocumentChange = (updated: DocumentData) => {
     const cleanText = sanitizeDocumentTextFields(updated);
+    const nowMs = Date.now();
+    const withUniqueId = isSampleDocumentId(cleanText.id)
+      ? {
+          ...cleanText,
+          id: generateUniqueDocumentId(),
+          createdAt:
+            cleanText.createdAt && cleanText.createdAt !== new Date(nowMs).toISOString()
+              ? cleanText.createdAt
+              : new Date(nowMs - 1000).toISOString(),
+          updatedAt: new Date(nowMs).toISOString(),
+          status: 'draft' as const,
+        }
+      : cleanText;
     const clean =
-      cleanText.type === 'resume'
+      withUniqueId.type === 'resume'
         ? {
-            ...cleanText,
-            certifications: Array.isArray(cleanText.certifications) ? cleanText.certifications : [],
+            ...withUniqueId,
+            certifications: Array.isArray(withUniqueId.certifications) ? withUniqueId.certifications : [],
             achievements: [],
           }
-        : cleanText;
+        : withUniqueId;
+    if (clean.id !== docRef.current.id) {
+      storageService.saveDocument(clean);
+    }
     invalidatePreparedBlob(true);
+    docRef.current = clean;
     setDoc(clean);
     onDocumentChange?.(clean);
   };
@@ -212,10 +263,22 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     setIsExportingPDF(true);
     setExportError(null);
     setExportSuccess(null);
-    const filename = generateExportFilename(doc.personal?.fullName, doc.title, doc.type, 'pdf');
+    const activeDoc = docRef.current;
+    const filename = generateExportFilename(activeDoc.personal?.fullName, activeDoc.title, activeDoc.type, 'pdf');
 
     try {
-      const result = await exportService.downloadPDF('document-preview-root', filename);
+      const result = await exportService.downloadPDF('document-preview-root', filename, {
+        documentId: activeDoc.id,
+        templateId: activeDoc.templateId,
+        doc: activeDoc,
+        onPaymentRequired: () => {
+          setPendingAction('pdf');
+          setIsCheckoutOpen(true);
+        },
+      });
+      if (result.paymentRequired) {
+        return;
+      }
       if (!result.success) {
         setExportError({
           message: result.error || 'PDF could not be generated. Please try again.',
@@ -335,7 +398,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   }, [autoOpenCheckout]);
 
   // Background build triggered once when paid=true, using the exact same readiness pipeline as manual download
-  const runBackgroundBuild = async (type: 'pdf' | 'png') => {
+  const runBackgroundBuild = async (type: 'pdf' | 'png', docOverride?: DocumentData) => {
     if (isPreparingBlob || isExportingPDF || isExportingPNG || exportService.isBusy()) return;
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && mobileView !== 'preview') {
       handleSwitchToPreview();
@@ -343,23 +406,89 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
     setIsPreparingBlob(true);
     setIsDocumentEditedSinceBuild(false);
+    setHasBackgroundBuildFailed(false);
+    setExportError(null);
 
+    const activeDoc = docOverride || docRef.current;
     const captureVersion = docVersionRef.current;
-    const filename = generateExportFilename(doc.personal?.fullName, doc.title, doc.type, type);
+    const filename = generateExportFilename(activeDoc.personal?.fullName, activeDoc.title, activeDoc.type, type);
 
     try {
-      let blob: Blob;
+      let blob: Blob | undefined;
       if (type === 'png') {
         blob = await exportService.generatePngBlob('document-preview-root');
       } else {
-        blob = await exportService.generatePdfBlob('document-preview-root');
+        let serverResult = await exportService.fetchServerPdfBlob({
+          documentId: activeDoc.id,
+          templateId: activeDoc.templateId,
+          doc: activeDoc,
+        });
+
+        for (let attempt = 1; attempt <= 4 && serverResult.paymentRequired; attempt++) {
+          if (docVersionRef.current !== captureVersion) {
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          if (docVersionRef.current !== captureVersion) {
+            return;
+          }
+          await sessionService.checkEntitlement(activeDoc.id, activeDoc.templateId);
+          serverResult = await exportService.fetchServerPdfBlob({
+            documentId: activeDoc.id,
+            templateId: activeDoc.templateId,
+            doc: activeDoc,
+          });
+        }
+
+        if (docVersionRef.current !== captureVersion) {
+          return;
+        }
+
+        if (serverResult.paymentRequired) {
+          const entitlementAllowed = await sessionService.checkEntitlement(
+            activeDoc.id,
+            activeDoc.templateId
+          );
+          if (entitlementAllowed) {
+            console.warn(
+              '[DocumentBuilder] Server PDF export returned 402 after retries despite confirmed entitlement; falling back to client PDF:',
+              serverResult.reason || 'unknown'
+            );
+            blob = await exportService.generatePdfBlob('document-preview-root');
+          } else {
+            setHasBackgroundBuildFailed(true);
+            setExportError({
+              message:
+                'We could not confirm your payment yet. Please wait a few seconds and tap Download again. If money was deducted, use Restore Purchase.',
+              action: 'pdf',
+            });
+            return;
+          }
+        } else {
+          blob = serverResult.blob || (await exportService.generatePdfBlob('document-preview-root'));
+        }
       }
 
       if (docVersionRef.current === captureVersion) {
-        setPreparedBlob({ blob, filename, type });
+        if (blob) {
+          setPreparedBlob({ blob, filename, type });
+        } else {
+          setHasBackgroundBuildFailed(true);
+          setExportError({
+            message: 'Could not prepare your file. Please tap Download to try again.',
+            action: type,
+          });
+        }
       }
     } catch (err: any) {
       console.warn('[DocumentBuilder] Background blob build error:', err);
+      if (docVersionRef.current === captureVersion) {
+        setHasBackgroundBuildFailed(true);
+        setExportError({
+          message: err?.message || 'Could not prepare your file. Please tap Download to try again.',
+          action: type,
+        });
+      }
     } finally {
       setIsPreparingBlob(false);
     }
@@ -628,9 +757,15 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         </div>
       </header>
 
-      {/* Top Banner when editor opens with paid=true or while preparing/ready */}
-      {(paid || isPreparingBlob || preparedBlob || isDocumentEditedSinceBuild) && (
-        <div className="bg-emerald-600 text-white px-4 py-2.5 sm:px-6 shadow-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 no-print">
+      {/* Top Banner when editor opens with paid=true or while preparing/ready/error */}
+      {(paid || isPreparingBlob || preparedBlob || isDocumentEditedSinceBuild || (hasBackgroundBuildFailed && exportError)) && (
+        <div
+          className={`${
+            !isPreparingBlob && !preparedBlob && !isDocumentEditedSinceBuild && hasBackgroundBuildFailed && exportError
+              ? 'bg-rose-700'
+              : 'bg-emerald-600'
+          } text-white px-4 py-2.5 sm:px-6 shadow-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 no-print`}
+        >
           {isPreparingBlob ? (
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
               <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
@@ -669,6 +804,28 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Rebuild file</span>
+                </button>
+              </div>
+            </>
+          ) : hasBackgroundBuildFailed && exportError ? (
+            <>
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <AlertCircle className="w-4 h-4 text-rose-200 shrink-0" />
+                <span>{exportError.message}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/restore"
+                  className="bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl font-bold text-xs transition-colors"
+                >
+                  Restore Purchase
+                </a>
+                <button
+                  type="button"
+                  onClick={() => runBackgroundBuild(targetType)}
+                  className="bg-white text-rose-800 hover:bg-rose-50 px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer transition-all"
+                >
+                  Try Again
                 </button>
               </div>
             </>
@@ -838,7 +995,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             </div>
             <div className="space-y-1.5">
               <h3 className="text-base font-bold text-slate-900">
-                Generating PDF... Please wait a moment.
+                Preparing high-quality PDF…
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Preparing your high-resolution document.
@@ -873,11 +1030,22 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         }
         documentData={doc}
         pendingAction={pendingAction}
-        onPaymentSuccess={() => {
+        onDocumentIdSynced={handleDocumentIdSynced}
+        onPaymentSuccess={(paidDocId) => {
+          const baseDoc = docRef.current;
+          const resolvedId = paidDocId || baseDoc.id;
+          const syncedDoc =
+            baseDoc.id === resolvedId ? baseDoc : { ...baseDoc, id: resolvedId };
+          if (syncedDoc !== baseDoc) {
+            docRef.current = syncedDoc;
+            setDoc(syncedDoc);
+            storageService.saveDocument(syncedDoc);
+            onDocumentChange?.(syncedDoc);
+          }
           setIsPaidServerConfirmed(true);
-          sessionService.markDocumentPaidLocally(doc.id, doc.templateId);
+          sessionService.markDocumentPaidLocally(resolvedId, syncedDoc.templateId);
           setIsCheckoutOpen(false);
-          runBackgroundBuild(targetType);
+          runBackgroundBuild(targetType, syncedDoc);
         }}
         onExecuteDownload={async () => {
           setIsCheckoutOpen(false);
@@ -951,7 +1119,9 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               <Loader2 className="w-8 h-8 animate-spin" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold">Preparing your {effectiveIsExportingPNG ? 'HD Image' : 'PDF'}...</h3>
+              <h3 className="text-lg font-bold">
+                {effectiveIsExportingPNG ? 'Preparing your HD Image...' : 'Preparing high-quality PDF…'}
+              </h3>
               <p className="text-xs text-slate-400">Rendering high-definition vector document at 300 DPI</p>
             </div>
           </div>

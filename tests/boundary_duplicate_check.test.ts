@@ -255,8 +255,8 @@ console.log(`Test 2: Verifying Target Bullet "${TARGET_BULLET}"`);
   console.log('✓ Passed: Target bullet appears exclusively on Page 1 and next bullet shifts cleanly to Page 2.\n');
 }
 
-// 3. Test Across All 22 Resume Templates
-console.log('Test 3: Rendering & Content Single-Appearance Audit Across All 22 Templates');
+// 3. Test Across All 21 Resume Templates
+console.log('Test 3: Rendering & Content Single-Appearance Audit Across All 21 Templates');
 const resumeTemplates = TEMPLATE_REGISTRY.filter((t) => t.type === 'resume');
 
 resumeTemplates.forEach((t, index) => {
@@ -287,7 +287,7 @@ resumeTemplates.forEach((t, index) => {
   assert.ok(html.includes('Tata Consultancy Services'), `Template ${t.id} missing experience 2`);
   assert.ok(html.includes('Jamnalal Bajaj Institute'), `Template ${t.id} missing education`);
 
-  console.log(`  [${index + 1}/22] Template '${t.id}' passed single-occurrence content & Present audit.`);
+  console.log(`  [${index + 1}/${resumeTemplates.length}] Template '${t.id}' passed single-occurrence content & Present audit.`);
 });
 
 // 4. Test Atomic Entry Handling & flex-shrink-0 Protection at Page Boundary
@@ -338,7 +338,7 @@ console.log('\nTest 4: Atomic Entry (break-inside: avoid) & Right-Column flex-sh
 }
 
 // 5. Test Zero Stray Separators (' | ', ' • ', ' - Present') When Optional Fields Are Empty
-console.log('\nTest 5: Zero Stray Separators Audit Across All 22 Resume Templates');
+console.log('\nTest 5: Zero Stray Separators Audit Across All 21 Resume Templates');
 resumeTemplates.forEach((t) => {
   const sparseDoc = createMockResumeWithTargetBullet(t.id);
   sparseDoc.personal.professionalTitle = '';
@@ -397,7 +397,7 @@ resumeTemplates.forEach((t) => {
   assert.ok(!/Financial Analyst\s*[,•@|]\s*Prepared/.test(text), `[${t.id}] Found trailing separator after jobTitle when company is empty`);
   assert.ok(!/\bPresent\b/.test(text), `[${t.id}] Rendered 'Present' even though dates and currentlyWorking were empty`);
 });
-console.log('✓ Passed: Zero stray separators or phantom Present strings across all 22 templates.');
+console.log('✓ Passed: Zero stray separators or phantom Present strings across all 21 templates.');
 
 // 6. Test Unified Export Pagination Break Rules (Large >580px Bullet Split, Compact <=580px Atomicity, Orphan Heading Guard, 3-Page Flow)
 console.log('\nTest 6: Unified Export Pagination Rules (>580px Bullet Split, Compact Atomicity & Orphan Guard)');
@@ -595,7 +595,6 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
     'resume-finance',
     'resume-fresh-graduate',
     'resume-it',
-    'resume-modern-minimal',
     'resume-classic',
     'resume-prem-minimal-executive',
     'resume-prem-tech-lead',
@@ -610,7 +609,7 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
     'resume-creative',
   ];
 
-  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 17, 'Auto-fit scope must contain exactly 17 single-column templates');
+  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 16, 'Auto-fit scope must contain exactly 16 single-column templates');
   for (const id of expected17) {
     assert.ok(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Expected ${id} in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
   }

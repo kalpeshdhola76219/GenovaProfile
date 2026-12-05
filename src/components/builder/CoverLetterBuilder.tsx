@@ -12,6 +12,8 @@ import { getTemplateById } from '../../templates/registry';
 import { RazorpayCheckoutFlow } from '../payment/RazorpayCheckoutFlow';
 import { isCoverLetterTemplateATS, validateCoverLetterFields } from '../../utils/mapCoverLetterData';
 import { CoverLetterPreviewProvider } from '../../templates/coverletter/CoverLetterTemplateHelpers';
+import { isSampleDocumentId, generateUniqueDocumentId } from '../../utils/documentId';
+import { loadFontsForPreviewAndNotify } from '../../utils/fontsReadySignal';
 import {
   ArrowLeft,
   Edit3,
@@ -97,9 +99,12 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
   const [isPreparingBlob, setIsPreparingBlob] = useState<boolean>(false);
   const [hasDownloaded, setHasDownloaded] = useState<boolean>(false);
   const [isDocumentEditedSinceBuild, setIsDocumentEditedSinceBuild] = useState<boolean>(false);
+  const [hasBackgroundBuildFailed, setHasBackgroundBuildFailed] = useState<boolean>(false);
 
   const hasAutoBuiltRef = useRef<boolean>(false);
   const docVersionRef = useRef<number>(0);
+  const docRef = useRef<DocumentData>(doc);
+  docRef.current = doc;
 
   const handleFitToScreen = () => {
     setZoom(calculateOptimalZoom());
@@ -122,6 +127,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
 
   const invalidatePreparedBlob = (markEdited = true) => {
     docVersionRef.current += 1;
+    setHasBackgroundBuildFailed(false);
     if (preparedBlob || isPreparingBlob) {
       setPreparedBlob(null);
       if (markEdited) {
@@ -132,6 +138,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
 
   useEffect(() => {
     const sanitized = sanitizeDocument(initialDocument);
+    docRef.current = sanitized;
     setDoc(sanitized);
     setTempTitle(sanitized.title);
     invalidatePreparedBlob(false);
@@ -146,9 +153,53 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
     return () => clearTimeout(timer);
   }, [doc]);
 
+  // Explicitly load active template/font weights after DOM update when template, fontFamily, or fontSize changes
+  useEffect(() => {
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const previewRoot = document.getElementById('document-preview-root');
+      void loadFontsForPreviewAndNotify(previewRoot);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [doc.templateId, doc.customization?.fontFamily, doc.customization?.fontSize]);
+
+  const handleDocumentIdSynced = (newDocumentId: string, clonedDocumentData?: any) => {
+    const prev = docRef.current;
+    const next = sanitizeDocument(
+      clonedDocumentData && typeof clonedDocumentData === 'object'
+        ? { ...prev, ...clonedDocumentData, id: newDocumentId }
+        : { ...prev, id: newDocumentId }
+    );
+    docRef.current = next;
+    setDoc(next);
+    storageService.saveDocument(next);
+    onDocumentChange?.(next);
+  };
+
   const handleDocumentChange = (updated: DocumentData) => {
-    const clean = sanitizeDocumentTextFields(updated);
+    const cleanText = sanitizeDocumentTextFields(updated);
+    const nowMs = Date.now();
+    const clean = isSampleDocumentId(cleanText.id)
+      ? {
+          ...cleanText,
+          id: generateUniqueDocumentId(),
+          createdAt:
+            cleanText.createdAt && cleanText.createdAt !== new Date(nowMs).toISOString()
+              ? cleanText.createdAt
+              : new Date(nowMs - 1000).toISOString(),
+          updatedAt: new Date(nowMs).toISOString(),
+          status: 'draft' as const,
+        }
+      : cleanText;
+    if (clean.id !== docRef.current.id) {
+      storageService.saveDocument(clean);
+    }
     invalidatePreparedBlob(true);
+    docRef.current = clean;
     setDoc(clean);
     onDocumentChange?.(clean);
   };
@@ -216,11 +267,23 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
     setIsCoverLetterExporting(true);
     setExportError(null);
     setExportSuccess(null);
-    const filename = generateExportFilename(doc.personal?.fullName, doc.title, doc.type, 'pdf');
+    const activeDoc = docRef.current;
+    const filename = generateExportFilename(activeDoc.personal?.fullName, activeDoc.title, activeDoc.type, 'pdf');
 
     try {
       await waitForExportModePaint();
-      const result = await exportService.downloadPDF('document-preview-root', filename);
+      const result = await exportService.downloadPDF('document-preview-root', filename, {
+        documentId: activeDoc.id,
+        templateId: activeDoc.templateId,
+        doc: activeDoc,
+        onPaymentRequired: () => {
+          setPendingAction('pdf');
+          setIsCheckoutOpen(true);
+        },
+      });
+      if (result.paymentRequired) {
+        return;
+      }
       if (!result.success) {
         setExportError({
           message: result.error || 'PDF could not be generated. Please try again.',
@@ -297,7 +360,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
     }
   }, [autoOpenCheckout]);
 
-  const runBackgroundBuild = async () => {
+  const runBackgroundBuild = async (docOverride?: DocumentData) => {
     if (isPreparingBlob || isExportingPDF || exportService.isBusy()) return;
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && mobileView !== 'preview') {
       handleSwitchToPreview();
@@ -306,19 +369,86 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
     setIsPreparingBlob(true);
     setIsCoverLetterExporting(true);
     setIsDocumentEditedSinceBuild(false);
+    setHasBackgroundBuildFailed(false);
+    setExportError(null);
 
+    const activeDoc = docOverride || docRef.current;
     const captureVersion = docVersionRef.current;
-    const filename = generateExportFilename(doc.personal?.fullName, doc.title, doc.type, 'pdf');
+    const filename = generateExportFilename(activeDoc.personal?.fullName, activeDoc.title, activeDoc.type, 'pdf');
 
     try {
       await waitForExportModePaint();
-      const blob = await exportService.generatePdfBlob('document-preview-root');
+      let serverResult = await exportService.fetchServerPdfBlob({
+        documentId: activeDoc.id,
+        templateId: activeDoc.templateId,
+        doc: activeDoc,
+      });
+
+      for (let attempt = 1; attempt <= 4 && serverResult.paymentRequired; attempt++) {
+        if (docVersionRef.current !== captureVersion) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (docVersionRef.current !== captureVersion) {
+          return;
+        }
+        await sessionService.checkEntitlement(activeDoc.id, activeDoc.templateId);
+        serverResult = await exportService.fetchServerPdfBlob({
+          documentId: activeDoc.id,
+          templateId: activeDoc.templateId,
+          doc: activeDoc,
+        });
+      }
+
+      if (docVersionRef.current !== captureVersion) {
+        return;
+      }
+
+      let blob: Blob | undefined;
+      if (serverResult.paymentRequired) {
+        const entitlementAllowed = await sessionService.checkEntitlement(
+          activeDoc.id,
+          activeDoc.templateId
+        );
+        if (entitlementAllowed) {
+          console.warn(
+            '[CoverLetterBuilder] Server PDF export returned 402 after retries despite confirmed entitlement; falling back to client PDF:',
+            serverResult.reason || 'unknown'
+          );
+          blob = await exportService.generatePdfBlob('document-preview-root');
+        } else {
+          setHasBackgroundBuildFailed(true);
+          setExportError({
+            message:
+              'We could not confirm your payment yet. Please wait a few seconds and tap Download again. If money was deducted, use Restore Purchase.',
+            action: 'pdf',
+          });
+          return;
+        }
+      } else {
+        blob = serverResult.blob || (await exportService.generatePdfBlob('document-preview-root'));
+      }
 
       if (docVersionRef.current === captureVersion) {
-        setPreparedBlob({ blob, filename, type: 'pdf' });
+        if (blob) {
+          setPreparedBlob({ blob, filename, type: 'pdf' });
+        } else {
+          setHasBackgroundBuildFailed(true);
+          setExportError({
+            message: 'Could not prepare your file. Please tap Download to try again.',
+            action: 'pdf',
+          });
+        }
       }
     } catch (err: any) {
       console.warn('[CoverLetterBuilder] Background blob build error:', err);
+      if (docVersionRef.current === captureVersion) {
+        setHasBackgroundBuildFailed(true);
+        setExportError({
+          message: err?.message || 'Could not prepare your file. Please tap Download to try again.',
+          action: 'pdf',
+        });
+      }
     } finally {
       setIsCoverLetterExporting(false);
       setIsPreparingBlob(false);
@@ -485,8 +615,14 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
         </div>
       </header>
 
-      {(paid || isPreparingBlob || preparedBlob || isDocumentEditedSinceBuild) && (
-        <div className="bg-emerald-600 text-white px-4 py-2.5 sm:px-6 shadow-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 no-print">
+      {(paid || isPreparingBlob || preparedBlob || isDocumentEditedSinceBuild || (hasBackgroundBuildFailed && exportError)) && (
+        <div
+          className={`${
+            !isPreparingBlob && !preparedBlob && !isDocumentEditedSinceBuild && hasBackgroundBuildFailed && exportError
+              ? 'bg-rose-700'
+              : 'bg-emerald-600'
+          } text-white px-4 py-2.5 sm:px-6 shadow-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 no-print`}
+        >
           {isPreparingBlob ? (
             <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
               <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
@@ -525,6 +661,28 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Rebuild file</span>
+                </button>
+              </div>
+            </>
+          ) : hasBackgroundBuildFailed && exportError ? (
+            <>
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <AlertCircle className="w-4 h-4 text-rose-200 shrink-0" />
+                <span>{exportError.message}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/restore"
+                  className="bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl font-bold text-xs transition-colors"
+                >
+                  Restore Purchase
+                </a>
+                <button
+                  type="button"
+                  onClick={() => runBackgroundBuild()}
+                  className="bg-white text-rose-800 hover:bg-rose-50 px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer transition-all"
+                >
+                  Try Again
                 </button>
               </div>
             </>
@@ -672,7 +830,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
             </div>
             <div className="space-y-1.5">
               <h3 className="text-base font-bold text-slate-900">
-                Generating PDF... Please wait a moment.
+                Preparing high-quality PDF…
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Preparing your high-resolution document.
@@ -701,11 +859,22 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
         documentType="Cover Letter"
         documentData={doc}
         pendingAction={pendingAction}
-        onPaymentSuccess={() => {
+        onDocumentIdSynced={handleDocumentIdSynced}
+        onPaymentSuccess={(paidDocId) => {
+          const baseDoc = docRef.current;
+          const resolvedId = paidDocId || baseDoc.id;
+          const syncedDoc =
+            baseDoc.id === resolvedId ? baseDoc : { ...baseDoc, id: resolvedId };
+          if (syncedDoc !== baseDoc) {
+            docRef.current = syncedDoc;
+            setDoc(syncedDoc);
+            storageService.saveDocument(syncedDoc);
+            onDocumentChange?.(syncedDoc);
+          }
           setIsPaidServerConfirmed(true);
-          sessionService.markDocumentPaidLocally(doc.id, doc.templateId);
+          sessionService.markDocumentPaidLocally(resolvedId, syncedDoc.templateId);
           setIsCheckoutOpen(false);
-          runBackgroundBuild();
+          runBackgroundBuild(syncedDoc);
         }}
         onExecuteDownload={async () => {
           setIsCheckoutOpen(false);
@@ -777,7 +946,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
               <Loader2 className="w-8 h-8 animate-spin" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold">Preparing your PDF...</h3>
+              <h3 className="text-lg font-bold">Preparing high-quality PDF…</h3>
               <p className="text-xs text-slate-400">Rendering high-definition vector document at 300 DPI</p>
             </div>
           </div>

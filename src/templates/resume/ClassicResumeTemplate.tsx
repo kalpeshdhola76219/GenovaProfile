@@ -30,11 +30,11 @@ export const ClassicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }
       }}
     >
       <div className="text-center pb-4 border-b border-stone-400 mb-5">
-        <h1 className="text-2xl font-bold uppercase tracking-widest text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
+        <h1 className="text-2xl font-bold uppercase tracking-[0.04em] text-stone-900 font-cinzel" style={{ fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
           {personal.fullName || 'FULL NAME'}
         </h1>
         {personal.professionalTitle && (
-          <p className="text-sm font-semibold tracking-wider text-stone-700 italic mt-0.5">{personal.professionalTitle}</p>
+          <p className="text-sm font-semibold tracking-[0.03em] text-stone-700 italic mt-0.5">{personal.professionalTitle}</p>
         )}
         {contactItems.length > 0 && (
           <div className="text-xs font-sans text-stone-600 mt-1 flex flex-wrap justify-center gap-3 no-justify" style={CONTACT_CENTER_ROW_STYLE}>

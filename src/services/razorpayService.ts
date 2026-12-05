@@ -7,7 +7,9 @@
  * - Server verification via authoritative Razorpay Orders/Payments API and webhook
  */
 import { sessionService } from './sessionService';
+import { storageService } from './storageService';
 import { sanitizeDocumentDataImages } from '../utils/imageCompression';
+import { isSampleDocumentId, generateUniqueDocumentId } from '../utils/documentId';
 
 declare global {
   interface Window {
@@ -239,6 +241,8 @@ export const razorpayService = {
 
   /**
    * Syncs the customer document draft with the server before checkout.
+   * Never sends sample/demo document IDs as-is, and on 403 ownership mismatch
+   * clones under a fresh unique ID, saves locally, and retries sync.
    */
   syncDocument: async (params: {
     id: string;
@@ -246,7 +250,7 @@ export const razorpayService = {
     type?: string;
     title?: string;
     documentData?: any;
-  }): Promise<{ success: boolean; documentId?: string }> => {
+  }): Promise<{ success: boolean; documentId?: string; clonedDocument?: any }> => {
     const session = sessionService.getSession();
     const normalizedType = (() => {
       const raw = String(params.type || '').toLowerCase().trim();
@@ -256,28 +260,106 @@ export const razorpayService = {
       return 'biodata';
     })();
 
-    try {
-      const safeDocumentData = params.documentData
-        ? await sanitizeDocumentDataImages(params.documentData)
-        : params.documentData;
-      const res = await fetch('/api/documents/sync', {
+    const cloneAndSaveLocally = (newId: string, sourceId: string): any => {
+      const storedFallback = storageService.get(sourceId);
+      const baseSource =
+        params.documentData && typeof params.documentData === 'object'
+          ? params.documentData
+          : storedFallback || {};
+      const cloned = JSON.parse(JSON.stringify(baseSource));
+      const nowMs = Date.now();
+      const updatedAt = new Date(nowMs).toISOString();
+      const createdAt =
+        cloned.createdAt && cloned.createdAt !== updatedAt
+          ? cloned.createdAt
+          : new Date(nowMs - 1000).toISOString();
+      const clonedDoc = {
+        ...cloned,
+        id: newId,
+        templateId: params.templateId || cloned.templateId,
+        type: cloned.type || normalizedType,
+        title: params.title || cloned.title || 'My Document',
+        status: 'draft' as const,
+        createdAt,
+        updatedAt,
+      };
+      try {
+        storageService.saveDocument(clonedDoc as any);
+      } catch {
+        // Ignore storage quota errors in headless environments
+      }
+      return clonedDoc;
+    };
+
+    const postSync = async (targetId: string, docData: any) => {
+      const safeDocumentData = docData
+        ? await sanitizeDocumentDataImages(docData)
+        : docData;
+      return fetch('/api/documents/sync', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-session-token': session.sessionToken,
         },
         body: JSON.stringify({
-          ...params,
-          documentData: safeDocumentData,
+          id: targetId,
+          templateId: params.templateId,
           type: normalizedType,
+          title: params.title,
+          documentData: safeDocumentData,
           sessionToken: session.sessionToken,
           guestSessionId: session.id,
         }),
       });
+    };
+
+    try {
+      let targetId = params.id;
+      let targetDocData = params.documentData;
+      let clonedDocument: any = undefined;
+
+      if (isSampleDocumentId(targetId)) {
+        const newId = generateUniqueDocumentId();
+        console.warn(`document id belonged to another session, cloned to ${newId}`);
+        clonedDocument = cloneAndSaveLocally(newId, targetId);
+        targetId = newId;
+        targetDocData = clonedDocument;
+      }
+
+      const res = await postSync(targetId, targetDocData);
+      console.log('[RazorpayService] Document sync response status:', res.status);
+
+      if (res.status === 403) {
+        const newId = generateUniqueDocumentId();
+        console.warn(`document id belonged to another session, cloned to ${newId}`);
+        clonedDocument = cloneAndSaveLocally(newId, targetId);
+        const retryRes = await postSync(newId, clonedDocument);
+        console.log('[RazorpayService] Document sync retry response status:', retryRes.status);
+        const retryData = await retryRes.json().catch(() => ({ success: false }));
+        const syncedId = retryData?.document?.id || newId;
+        return {
+          success: Boolean(retryRes.ok && retryData?.success),
+          documentId: syncedId,
+          clonedDocument: { ...clonedDocument, id: syncedId },
+        };
+      }
+
       if (!res.ok) {
         console.warn('[RazorpayService] Document sync response status:', res.status);
+        return {
+          success: false,
+          documentId: targetId,
+          clonedDocument,
+        };
       }
-      return await res.json().catch(() => ({ success: false }));
+
+      const data = await res.json().catch(() => ({ success: false }));
+      const syncedId = data?.document?.id || targetId;
+      return {
+        success: Boolean(data?.success),
+        documentId: syncedId,
+        clonedDocument: clonedDocument ? { ...clonedDocument, id: syncedId } : undefined,
+      };
     } catch (err) {
       console.warn('[RazorpayService] Document sync error:', err);
       return { success: false };

@@ -37,7 +37,6 @@ export const SINGLE_COLUMN_AUTO_FIT_TEMPLATES = new Set<string>([
   'resume-finance',
   'resume-fresh-graduate',
   'resume-it',
-  'resume-modern-minimal',
   'resume-classic',
   'resume-prem-minimal-executive',
   'resume-prem-tech-lead',

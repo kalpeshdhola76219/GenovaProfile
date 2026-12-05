@@ -40,11 +40,11 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
       style={{ fontFamily: FONT_FAMILY_CSS_MAP.sans }}
     >
       <div className="text-center pb-5 mb-5 border-b-2" style={{ borderColor: navy }}>
-        <h1 className={`text-3xl font-extrabold uppercase tracking-widest text-slate-900 ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
+        <h1 className={`text-3xl font-extrabold uppercase tracking-[0.04em] text-slate-900 ${fontClass}`} style={{ fontFamily: fontFamilyCss }}>
           {personal.fullName || 'STRATEGY CONSULTANT'}
         </h1>
         {personal.professionalTitle && (
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-600 mt-1 font-sans">
+          <p className="text-xs font-semibold uppercase tracking-[0.04em] text-slate-600 mt-1 font-sans">
             {personal.professionalTitle}
           </p>
         )}

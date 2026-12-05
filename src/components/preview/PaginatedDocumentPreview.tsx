@@ -701,16 +701,26 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       });
     }
 
-    // Wait for fonts (plus Noto Sans Gujarati if Gujarati characters are present) and images
+    // Wait for fonts (plus Noto Sans Gujarati / Devanagari if present) and images
     const waitForResourcesAndSettle = async () => {
       try {
         if (typeof document !== 'undefined' && document.fonts) {
           const textContent = measureEl?.textContent || '';
+          const extraLoads: Array<Promise<FontFace[]>> = [];
           if (GUJARATI_CHAR_REGEX.test(textContent)) {
-            await Promise.allSettled([
+            extraLoads.push(
               document.fonts.load('400 14px "Noto Sans Gujarati"'),
-              document.fonts.load('600 14px "Noto Sans Gujarati"'),
-            ]);
+              document.fonts.load('600 14px "Noto Sans Gujarati"')
+            );
+          }
+          if (/[\u0900-\u097F]/.test(textContent)) {
+            extraLoads.push(
+              document.fonts.load('400 14px "Noto Sans Devanagari"'),
+              document.fonts.load('600 14px "Noto Sans Devanagari"')
+            );
+          }
+          if (extraLoads.length > 0) {
+            await Promise.allSettled(extraLoads);
           }
           await document.fonts.ready;
         }
@@ -761,13 +771,27 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       });
     };
 
-    if (typeof document !== 'undefined' && document.fonts) {
-      const onFontLoadingDone = () => {
-        if (active) runPaginationCalculation();
+    let fontRafId1 = 0;
+    let fontRafId2 = 0;
+
+    if (typeof window !== 'undefined') {
+      const onGenovaFontsReady = () => {
+        if (!active || isMeasuringRef.current) return;
+        if (fontRafId1) cancelAnimationFrame(fontRafId1);
+        if (fontRafId2) cancelAnimationFrame(fontRafId2);
+        setIsPaginationSettled(false);
+        runPaginationCalculation();
+        fontRafId1 = requestAnimationFrame(() => {
+          if (!active) return;
+          runPaginationCalculation();
+          fontRafId2 = requestAnimationFrame(() => {
+            if (active) setIsPaginationSettled(true);
+          });
+        });
       };
-      document.fonts.addEventListener('loadingdone', onFontLoadingDone);
+      window.addEventListener('genova:fonts-ready', onGenovaFontsReady);
       cleanups.push(() => {
-        document.fonts.removeEventListener('loadingdone', onFontLoadingDone);
+        window.removeEventListener('genova:fonts-ready', onGenovaFontsReady);
       });
     }
 
@@ -777,6 +801,8 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       active = false;
       if (rafId1) cancelAnimationFrame(rafId1);
       if (rafId2) cancelAnimationFrame(rafId2);
+      if (fontRafId1) cancelAnimationFrame(fontRafId1);
+      if (fontRafId2) cancelAnimationFrame(fontRafId2);
       cleanups.forEach((fn) => fn());
     };
   }, [data, runPaginationCalculation]);
