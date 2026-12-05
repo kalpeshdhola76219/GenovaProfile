@@ -360,35 +360,276 @@ export function layoutPaginatedDocument(
   const totalNaturalHeight = measureContentBottom();
   if (totalNaturalHeight > pageHeight) {
     const pushedElements = new Set<HTMLElement>();
+    const atomicMultiColumnRows = new Set<HTMLElement>();
+    const tallMultiColumnRows = new Set<HTMLElement>();
 
-    // Pass 1: Scan entries, headings, compact avoid-break sections, and compact space-y items in document order
+    const getElClasses = (el: HTMLElement): string[] => {
+      if (el.classList && typeof el.classList[Symbol.iterator] === 'function') {
+        return Array.from(el.classList);
+      }
+      if (typeof el.className === 'string' && el.className.trim()) {
+        return el.className.trim().split(/\s+/);
+      }
+      return [];
+    };
+
+    const hasElClass = (el: HTMLElement, cls: string): boolean => {
+      if (el.classList && typeof el.classList.contains === 'function') {
+        return el.classList.contains(cls);
+      }
+      return typeof el.className === 'string' && el.className.split(/\s+/).includes(cls);
+    };
+
+    const hasElAttr = (el: HTMLElement, attr: string): boolean =>
+      typeof el.hasAttribute === 'function' ? el.hasAttribute(attr) : false;
+
+    const hasStrictAncestor = (node: HTMLElement, ancestorSet: Set<HTMLElement>): boolean => {
+      if (ancestorSet.size === 0) return false;
+      let cur: HTMLElement | null =
+        (node as { parentElement?: HTMLElement | null }).parentElement ?? null;
+      if (cur) {
+        while (cur && cur !== flowRoot) {
+          if (ancestorSet.has(cur)) return true;
+          cur = (cur as { parentElement?: HTMLElement | null }).parentElement ?? null;
+        }
+        return false;
+      }
+      for (const anc of ancestorSet) {
+        if (anc !== node && typeof anc.contains === 'function' && anc.contains(node)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const docObj = (flowRoot as { ownerDocument?: Document }).ownerDocument;
+    const viewWin = docObj?.defaultView || (typeof window !== 'undefined' ? window : null);
+
+    const countCssGridTracks = (templateCols: string): number => {
+      const trimmed = (templateCols || '').trim();
+      if (!trimmed || trimmed === 'none' || trimmed === 'auto') return 0;
+      const normalized = trimmed.replace(/\([^)]*\)/g, 'x');
+      return normalized.split(/\s+/).filter(Boolean).length;
+    };
+
+    const isMultiColumnRow = (el: HTMLElement): boolean => {
+      if (!el || el === flowRoot) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag !== 'DIV' && tag !== 'SECTION' && tag !== 'ARTICLE' && tag !== 'ASIDE') {
+        return false;
+      }
+      if (
+        hasElAttr(el, 'data-bullet') ||
+        hasElAttr(el, 'data-entry') ||
+        hasElAttr(el, 'data-header-block') ||
+        hasElAttr(el, 'data-page-viewport') ||
+        hasElAttr(el, 'data-page-flow') ||
+        hasElAttr(el, 'data-col-viewport') ||
+        hasElAttr(el, 'data-col-flow') ||
+        hasElAttr(el, 'data-column')
+      ) {
+        return false;
+      }
+
+      const children = el.children ? (Array.from(el.children) as HTMLElement[]) : [];
+      if (children.length < 2) return false;
+
+      // Never treat full-page sidebar + main layout containers as a single row
+      if (children.some((c) => hasElAttr(c, 'data-column'))) return false;
+      if (hasElClass(el, 'grid-cols-12') || hasElClass(el, 'grid-cols-1')) return false;
+
+      const classes = getElClasses(el);
+      const hasGridColsClass = classes.some((c) => /^grid-cols-[2-9]$/.test(c));
+      const inlineGridCols = countCssGridTracks(el.style?.gridTemplateColumns || '');
+
+      let computedDisplay = '';
+      let computedGridCols = 0;
+      let computedFlexDir = '';
+      let computedFlexWrap = '';
+      if (viewWin && typeof viewWin.getComputedStyle === 'function') {
+        try {
+          const cs = viewWin.getComputedStyle(el);
+          computedDisplay = cs.display || '';
+          computedGridCols = countCssGridTracks(cs.gridTemplateColumns || '');
+          computedFlexDir = cs.flexDirection || '';
+          computedFlexWrap = cs.flexWrap || '';
+        } catch {
+          // Ignore non-Element mocks
+        }
+      }
+
+      const isGridMultiCol =
+        hasGridColsClass ||
+        inlineGridCols >= 2 ||
+        ((computedDisplay === 'grid' || computedDisplay === 'inline-grid') && computedGridCols >= 2);
+
+      if (isGridMultiCol) {
+        return true;
+      }
+
+      const isFlexRowCandidate =
+        hasElClass(el, 'flex-row') ||
+        ((computedDisplay === 'flex' || computedDisplay === 'inline-flex') &&
+          computedFlexDir === 'row' &&
+          computedFlexWrap !== 'wrap' &&
+          !hasElClass(el, 'flex-wrap'));
+
+      if (isFlexRowCandidate) {
+        const blockChildren = children.filter((c) => {
+          const cTag = (c.tagName || '').toUpperCase();
+          return cTag === 'DIV' || cTag === 'SECTION' || cTag === 'ARTICLE' || cTag === 'ASIDE';
+        });
+        if (blockChildren.length >= 2 && blockChildren.length === children.length) {
+          const leftPositions = new Set<number>();
+          for (const col of blockChildren) {
+            if (typeof col.getBoundingClientRect === 'function') {
+              const cr = col.getBoundingClientRect();
+              if (cr.width > 0) {
+                leftPositions.add(Math.round(cr.left / 10));
+              }
+            }
+          }
+          if (leftPositions.size >= 2 || leftPositions.size === 0) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    };
+
+    const multiColumnRowSet = new Set<HTMLElement>(allDomNodes.filter(isMultiColumnRow));
+
+    const shouldPushTallMultiColumnRow = (
+      row: HTMLElement,
+      rowPageIdx: number,
+      rowPageEnd: number
+    ): boolean => {
+      const rowRect = getRelRect(row);
+      if (rowRect.bottom <= rowPageEnd) return false;
+      if (rowRect.top <= rowPageIdx * pageHeight + 120) return false;
+      if (rowRect.height >= pageHeight - 120) return false;
+
+      const cols = row.children ? (Array.from(row.children) as HTMLElement[]) : [];
+      for (const col of cols) {
+        const colRect = getRelRect(col);
+        if (colRect.height < 6 || colRect.bottom <= rowPageEnd) continue;
+
+        // If a column wrapper itself is <= 320px avoid-break (or a leaf card), pushing it alone would split columns
+        if (colRect.height <= 320 && (hasElClass(col, 'avoid-break') || hasElAttr(col, 'data-entry'))) {
+          return true;
+        }
+
+        // Check whether the column's heading or its immediate first block cannot stay together on this page
+        const colChildren = col.children ? (Array.from(col.children) as HTMLElement[]) : [];
+        const colHeading =
+          colChildren.find(
+            (c) =>
+              /^(H1|H2|H3)$/.test(c.tagName) ||
+              hasElAttr(c, 'data-heading') ||
+              hasElAttr(c, 'data-section-title')
+          ) ||
+          (typeof col.querySelector === 'function'
+            ? (col.querySelector('h1, h2, h3, [data-heading], [data-section-title]') as HTMLElement | null)
+            : null);
+
+        if (colHeading) {
+          const hRect = getRelRect(colHeading);
+          if (hRect.bottom > rowPageEnd) return true;
+
+          // Inspect immediate content right after the column heading
+          const firstEntry =
+            typeof col.querySelector === 'function'
+              ? (col.querySelector('[data-entry]') as HTMLElement | null)
+              : null;
+          const nextSibling = colChildren.find((c) => {
+            if (c === colHeading) return false;
+            const cr = getRelRect(c);
+            return cr.height >= 6 && cr.top >= hRect.bottom - 2;
+          });
+          const firstTarget = firstEntry || nextSibling;
+          if (firstTarget) {
+            const ftRect = getRelRect(firstTarget);
+            // Unwrap wrapper like <div class="space-y-1"> to inspect its very first item if it is tall
+            let checkTarget = firstTarget;
+            if (
+              !hasElAttr(firstTarget, 'data-entry') &&
+              ftRect.bottom > rowPageEnd &&
+              firstTarget.children &&
+              firstTarget.children.length > 1
+            ) {
+              const firstItem = firstTarget.children[0] as HTMLElement;
+              if (firstItem && getRelRect(firstItem).height >= 6) {
+                checkTarget = firstItem;
+              }
+            }
+            const ctRect = getRelRect(checkTarget);
+            const ctBullets =
+              typeof checkTarget.querySelectorAll === 'function'
+                ? (Array.from(checkTarget.querySelectorAll('[data-bullet], li')) as HTMLElement[])
+                : [];
+            const ctSplittable =
+              hasElAttr(checkTarget, 'data-entry') &&
+              !hasElClass(checkTarget, 'avoid-break') &&
+              ctBullets.length >= 4;
+
+            if (ctSplittable) {
+              if (getRelRect(ctBullets[1]).bottom > rowPageEnd) return true;
+            } else if (ctRect.bottom > rowPageEnd) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    };
+
+    // Pass 1: Scan entries, headings, multi-column rows, compact avoid-break sections, and compact space-y items in document order
     const blockSelector =
       'h1, h2, h3, [data-heading], [data-section-title], [data-entry], .avoid-break, [data-atomic], .space-y-1 > div, .space-y-1\\.5 > div, .space-y-2 > div, .space-y-2\\.5 > div, .space-y-3 > div, .space-y-4 > div';
-    const blocks =
+    const rawBlocks =
       typeof flowRoot.querySelectorAll === 'function'
         ? (Array.from(flowRoot.querySelectorAll(blockSelector)) as HTMLElement[])
         : [];
+    const mergedBlockSet = new Set<HTMLElement>(rawBlocks);
+    for (const row of multiColumnRowSet) {
+      mergedBlockSet.add(row);
+    }
+    const blocks = Array.from(mergedBlockSet).sort((a, b) => {
+      const ia = domIndexMap.get(a);
+      const ib = domIndexMap.get(b);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      return 0;
+    });
 
     for (let i = 0; i < blocks.length; i++) {
       const el = blocks[i];
       if (pushedElements.has(el)) continue;
+      if (hasStrictAncestor(el, atomicMultiColumnRows) || hasStrictAncestor(el, pushedElements)) {
+        continue;
+      }
 
       const rect = getRelRect(el);
       if (rect.height < 6) continue;
 
-      const hasAttr = typeof el.hasAttribute === 'function' ? (a: string) => el.hasAttribute(a) : () => false;
-      const hasClass = (c: string) =>
-        Boolean(el.classList && typeof el.classList.contains === 'function'
-          ? el.classList.contains(c)
-          : typeof el.className === 'string' && el.className.split(/\s+/).includes(c));
+      const hasAttr = (a: string) => hasElAttr(el, a);
+      const hasClass = (c: string) => hasElClass(el, c);
+      const isMultiColRow = multiColumnRowSet.has(el);
 
       const isHeading =
         /^(H1|H2|H3)$/.test(el.tagName) || hasAttr('data-heading') || hasAttr('data-section-title');
       const isExplicitBlock =
         isHeading ||
+        isMultiColRow ||
         hasAttr('data-entry') ||
         hasAttr('data-atomic') ||
         hasClass('avoid-break');
+
+      // Skip direct column wrappers inside tall (> 320px) multi-column rows so one column never splits away from its sibling
+      const parentEl = (el as { parentElement?: HTMLElement | null }).parentElement ?? null;
+      if (parentEl && tallMultiColumnRows.has(parentEl) && !hasAttr('data-entry')) {
+        continue;
+      }
 
       // Skip large generic wrappers (e.g. outer section containers) matched via .space-y-* > div
       if (!isExplicitBlock) {
@@ -402,14 +643,73 @@ export function layoutPaginatedDocument(
       }
 
       // Never treat an outer full-width multi-column wrapper (> 320px tall without data-entry) as atomic
-      if (!isHeading && hasClass('avoid-break') && !hasAttr('data-entry')) {
+      if (!isHeading && !isMultiColRow && hasClass('avoid-break') && !hasAttr('data-entry')) {
         if (rect.height > 320) continue;
       }
 
       const pageIdx = Math.floor(Math.max(0, rect.top) / pageHeight);
       const pageEnd = (pageIdx + 1) * pageHeight - bottomMargin;
 
+      if (isMultiColRow) {
+        if (rect.height <= 320) {
+          // Treat multi-column row <= 320px as ONE atomic unit and skip all descendants
+          atomicMultiColumnRows.add(el);
+          if (rect.bottom <= pageEnd) continue;
+        } else {
+          // Multi-column row > 320px: keep sibling columns aligned; decide whole-row break once if column starts cannot fit
+          tallMultiColumnRows.add(el);
+          if (rect.bottom <= pageEnd) continue;
+
+          if (shouldPushTallMultiColumnRow(el, pageIdx, pageEnd)) {
+            let precedingHeading: HTMLElement | null = null;
+            for (let k = i - 1; k >= 0; k--) {
+              const prev = blocks[k];
+              if (hasStrictAncestor(prev, atomicMultiColumnRows) || hasStrictAncestor(prev, tallMultiColumnRows)) {
+                continue;
+              }
+              if (/^(H2|H3)$/.test(prev.tagName) || hasElAttr(prev, 'data-heading') || hasElAttr(prev, 'data-section-title')) {
+                const pRect = getRelRect(prev);
+                const prevParent = (prev as { parentElement?: HTMLElement | null }).parentElement ?? null;
+                const sameParentSection =
+                  !prevParent ||
+                  (typeof prevParent.contains === 'function' && prevParent.contains(el));
+                const hasBlockBetween = blocks
+                  .slice(k + 1, i)
+                  .some(
+                    (mid) =>
+                      !(typeof prev.contains === 'function' && prev.contains(mid)) &&
+                      (hasElAttr(mid, 'data-entry') || multiColumnRowSet.has(mid))
+                  );
+                if (
+                  sameParentSection &&
+                  !hasBlockBetween &&
+                  rect.top - pRect.bottom < 50 &&
+                  pRect.top > pageIdx * pageHeight + 120
+                ) {
+                  precedingHeading = prev;
+                }
+                break;
+              }
+            }
+            if (precedingHeading && !pushedElements.has(precedingHeading)) {
+              pushToNextPage(precedingHeading, pageIdx);
+              pushedElements.add(precedingHeading);
+            } else {
+              pushToNextPage(el, pageIdx);
+            }
+            pushedElements.add(el);
+            atomicMultiColumnRows.add(el);
+          }
+          continue;
+        }
+      }
+
       if (isHeading) {
+        // Never push a single column heading inside a tall multi-column row independently of its sibling column
+        if (hasStrictAncestor(el, tallMultiColumnRows)) {
+          continue;
+        }
+
         // Check whether the heading itself crosses pageEnd or would be orphaned from its immediate next item
         let orphaned = rect.bottom > pageEnd;
         if (!orphaned) {
@@ -423,16 +723,19 @@ export function layoutPaginatedDocument(
             }
             const cRect = getRelRect(candidate);
             if (cRect.top >= rect.bottom - 2 && cRect.top - rect.bottom <= 70) {
-              const candHasAttr =
-                typeof candidate.hasAttribute === 'function'
-                  ? (a: string) => candidate.hasAttribute(a)
-                  : () => false;
-              const candHasAvoid = Boolean(
-                candidate.classList && typeof candidate.classList.contains === 'function'
-                  ? candidate.classList.contains('avoid-break')
-                  : typeof candidate.className === 'string' &&
-                    candidate.className.split(/\s+/).includes('avoid-break')
-              );
+              if (multiColumnRowSet.has(candidate)) {
+                if (cRect.height <= 320) {
+                  if (cRect.bottom > pageEnd && cRect.height < pageHeight - 120) {
+                    orphaned = true;
+                  }
+                } else if (shouldPushTallMultiColumnRow(candidate, pageIdx, pageEnd)) {
+                  orphaned = true;
+                }
+                break;
+              }
+
+              const candHasAttr = (a: string) => hasElAttr(candidate, a);
+              const candHasAvoid = hasElClass(candidate, 'avoid-break');
               const candBullets =
                 typeof candidate.querySelectorAll === 'function'
                   ? (Array.from(candidate.querySelectorAll('[data-bullet], li')) as HTMLElement[])
@@ -464,7 +767,7 @@ export function layoutPaginatedDocument(
       // Experience entries with 4+ bullets (any height, without avoid-break) are splittable between bullets;
       // entries with 1-3 bullets as well as education, certification, and project entries stay atomic.
       const bullets =
-        typeof el.querySelectorAll === 'function'
+        !isMultiColRow && typeof el.querySelectorAll === 'function'
           ? (Array.from(el.querySelectorAll('[data-bullet], li')) as HTMLElement[])
           : [];
       const isSplittableEntry =
@@ -477,18 +780,20 @@ export function layoutPaginatedDocument(
           let precedingHeading: HTMLElement | null = null;
           for (let k = i - 1; k >= 0; k--) {
             const prev = blocks[k];
-            const prevHasAttr = typeof prev.hasAttribute === 'function' ? (a: string) => prev.hasAttribute(a) : () => false;
-            if (/^(H2|H3)$/.test(prev.tagName) || prevHasAttr('data-heading') || prevHasAttr('data-section-title')) {
+            if (/^(H2|H3)$/.test(prev.tagName) || hasElAttr(prev, 'data-heading') || hasElAttr(prev, 'data-section-title')) {
               const pRect = getRelRect(prev);
+              const prevParent = (prev as { parentElement?: HTMLElement | null }).parentElement ?? null;
+              const sameParentSection =
+                !prevParent ||
+                (typeof prevParent.contains === 'function' && prevParent.contains(el));
               const hasEntryBetween = blocks
                 .slice(k + 1, i)
                 .some(
                   (mid) =>
                     !(typeof prev.contains === 'function' && prev.contains(mid)) &&
-                    typeof mid.hasAttribute === 'function' &&
-                    mid.hasAttribute('data-entry')
+                    (hasElAttr(mid, 'data-entry') || multiColumnRowSet.has(mid))
                 );
-              if (!hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
+              if (sameParentSection && !hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
                 precedingHeading = prev;
               }
               break;
@@ -542,31 +847,39 @@ export function layoutPaginatedDocument(
           }
         }
       } else {
-        // Compact entry (e.g. Featured Project, Education, Certification) or compact avoid-break block: move whole block
+        // Compact entry (e.g. Featured Project, Education, Certification), atomic multi-column row, or compact avoid-break block: move whole block
         // If a heading sits immediately above this block with no siblings before it, push the heading too
         let precedingHeading: HTMLElement | null = null;
-        for (let k = i - 1; k >= 0; k--) {
-          const prev = blocks[k];
-          const prevHasAttr = typeof prev.hasAttribute === 'function' ? (a: string) => prev.hasAttribute(a) : () => false;
-          if (/^(H2|H3)$/.test(prev.tagName) || prevHasAttr('data-heading') || prevHasAttr('data-section-title')) {
-            const pRect = getRelRect(prev);
-            const hasEntryBetween = blocks
-              .slice(k + 1, i)
-              .some(
-                (mid) =>
-                  !(typeof prev.contains === 'function' && prev.contains(mid)) &&
-                  typeof mid.hasAttribute === 'function' &&
-                  mid.hasAttribute('data-entry')
-              );
-            if (!hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
-              precedingHeading = prev;
+        if (!hasStrictAncestor(el, tallMultiColumnRows)) {
+          for (let k = i - 1; k >= 0; k--) {
+            const prev = blocks[k];
+            if (hasStrictAncestor(prev, atomicMultiColumnRows) || hasStrictAncestor(prev, tallMultiColumnRows)) {
+              continue;
             }
-            break;
+            if (/^(H2|H3)$/.test(prev.tagName) || hasElAttr(prev, 'data-heading') || hasElAttr(prev, 'data-section-title')) {
+              const pRect = getRelRect(prev);
+              const prevParent = (prev as { parentElement?: HTMLElement | null }).parentElement ?? null;
+              const sameParentSection =
+                !prevParent ||
+                (typeof prevParent.contains === 'function' && prevParent.contains(el));
+              const hasEntryBetween = blocks
+                .slice(k + 1, i)
+                .some(
+                  (mid) =>
+                    !(typeof prev.contains === 'function' && prev.contains(mid)) &&
+                    (hasElAttr(mid, 'data-entry') || multiColumnRowSet.has(mid))
+                );
+              if (sameParentSection && !hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
+                precedingHeading = prev;
+              }
+              break;
+            }
           }
         }
         if (precedingHeading && !pushedElements.has(precedingHeading)) {
           pushToNextPage(precedingHeading, pageIdx);
           pushedElements.add(precedingHeading);
+          pushedElements.add(el);
         } else if (rect.top > pageIdx * pageHeight + 80 && rect.height < pageHeight - 120) {
           pushToNextPage(el, pageIdx);
           pushedElements.add(el);
@@ -581,10 +894,17 @@ export function layoutPaginatedDocument(
         : [];
     for (const leaf of leafCandidates) {
       if (pushedElements.has(leaf)) continue;
+      if (hasStrictAncestor(leaf, atomicMultiColumnRows) || hasStrictAncestor(leaf, pushedElements)) {
+        continue;
+      }
+      const leafParent = (leaf as { parentElement?: HTMLElement | null }).parentElement ?? null;
+      if (leafParent && tallMultiColumnRows.has(leafParent)) {
+        continue;
+      }
       const lRect = getRelRect(leaf);
       if (lRect.height <= 4 || lRect.height > 220) continue;
       if (
-        leaf.parentElement?.classList?.contains('grid') &&
+        leafParent?.classList?.contains('grid') &&
         lRect.height > 80
       ) {
         continue;
