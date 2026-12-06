@@ -92,6 +92,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [doc, setDoc] = useState<DocumentData>(() => normalizeResumeState(initialDocument));
   const [zoom, setZoom] = useState<number>(() => calculateOptimalZoom());
   const [pageCount, setPageCount] = useState<number>(1);
+  const [isOverfull, setIsOverfull] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [isExportingPNG, setIsExportingPNG] = useState(false);
@@ -101,8 +102,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(doc.title);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
-  const [exportError, setExportError] = useState<{ message: string; action: 'pdf' | 'png' } | null>(null);
+  const [exportError, setExportError] = useState<{ message: string; action: 'pdf' | 'png' | 'print' } | null>(null);
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
+
+  const RESUME_OVERFULL_MESSAGE =
+    'Overfull: your resume does not fit in 2 pages. Content beyond page 2 is not shown. Please shorten your summary, bullets or skills.';
 
   // Razorpay Direct Checkout Modal State & Pending Action
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -126,6 +130,38 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const docVersionRef = useRef<number>(0);
   const docRef = useRef<DocumentData>(doc);
   docRef.current = doc;
+  const isOverfullRef = useRef<boolean>(false);
+  isOverfullRef.current = doc.type === 'resume' && isOverfull;
+
+  const isResumeOverfullBlocked = (): boolean => {
+    if (docRef.current.type !== 'resume') return false;
+    if (isOverfullRef.current) return true;
+    if (typeof document !== 'undefined') {
+      const previewRoot = document.getElementById('document-preview-root');
+      if (previewRoot?.querySelector('[data-overfull="true"]')) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    if (doc.type !== 'resume') {
+      if (isOverfull) setIsOverfull(false);
+      return;
+    }
+    if (isOverfull) {
+      setPreparedBlob(null);
+      return;
+    }
+    setExportError((prev) => {
+      if (prev?.message === RESUME_OVERFULL_MESSAGE) {
+        setHasBackgroundBuildFailed(false);
+        return null;
+      }
+      return prev;
+    });
+  }, [doc.type, isOverfull]);
 
   // Responsive Fit to Screen handler
   const handleFitToScreen = () => {
@@ -252,6 +288,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   // Direct export execution
   const executeExportPDF = async () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'pdf',
+      });
+      return;
+    }
     if (isExportingPDF || isExportingPNG || isExternalExporting || exportService.isBusy()) {
       return;
     }
@@ -300,6 +343,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const executeExportPNG = async () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'png',
+      });
+      return;
+    }
     if (isExportingPDF || isExportingPNG || isExternalExporting || exportService.isBusy()) {
       return;
     }
@@ -364,6 +414,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const isUnpaidPremium = (currentTemplate?.priceINR ?? 0) > 0 && !isDocumentPaid;
 
   const executeExportPrint = () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'print',
+      });
+      return;
+    }
     exportService.printDocument();
   };
 
@@ -399,10 +456,28 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   // Background build triggered once when paid=true, using the exact same readiness pipeline as manual download
   const runBackgroundBuild = async (type: 'pdf' | 'png', docOverride?: DocumentData) => {
+    if (isResumeOverfullBlocked()) {
+      setPreparedBlob(null);
+      setHasBackgroundBuildFailed(true);
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: type,
+      });
+      return;
+    }
     if (isPreparingBlob || isExportingPDF || isExportingPNG || exportService.isBusy()) return;
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && mobileView !== 'preview') {
       handleSwitchToPreview();
       await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+    if (isResumeOverfullBlocked()) {
+      setPreparedBlob(null);
+      setHasBackgroundBuildFailed(true);
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: type,
+      });
+      return;
     }
     setIsPreparingBlob(true);
     setIsDocumentEditedSinceBuild(false);
@@ -414,6 +489,37 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     const filename = generateExportFilename(activeDoc.personal?.fullName, activeDoc.title, activeDoc.type, type);
 
     try {
+      // Wait briefly for preview pagination & fonts to settle so resume overfull state is exact before exporting
+      if (activeDoc.type === 'resume' && typeof document !== 'undefined') {
+        const settleStart = Date.now();
+        while (Date.now() - settleStart < 2500) {
+          if (docVersionRef.current !== captureVersion) return;
+          const previewRoot = document.getElementById('document-preview-root');
+          if (!previewRoot) break;
+          if (previewRoot.querySelector('[data-overfull="true"]') || isResumeOverfullBlocked()) {
+            break;
+          }
+          if (!previewRoot.querySelector('[data-pagination-settled="false"]') && previewRoot.querySelector('[data-pagination-settled="true"]')) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      }
+
+      if (docVersionRef.current !== captureVersion) {
+        return;
+      }
+
+      if (isResumeOverfullBlocked()) {
+        setPreparedBlob(null);
+        setHasBackgroundBuildFailed(true);
+        setExportError({
+          message: RESUME_OVERFULL_MESSAGE,
+          action: type,
+        });
+        return;
+      }
+
       let blob: Blob | undefined;
       if (type === 'png') {
         blob = await exportService.generatePngBlob('document-preview-root');
@@ -470,7 +576,14 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       }
 
       if (docVersionRef.current === captureVersion) {
-        if (blob) {
+        if (isResumeOverfullBlocked()) {
+          setPreparedBlob(null);
+          setHasBackgroundBuildFailed(true);
+          setExportError({
+            message: RESUME_OVERFULL_MESSAGE,
+            action: type,
+          });
+        } else if (blob) {
           setPreparedBlob({ blob, filename, type });
         } else {
           setHasBackgroundBuildFailed(true);
@@ -513,6 +626,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   // Download Trigger: If prepared blob matches, download immediately without html2canvas.
   // Otherwise, fallback build with full-screen "Preparing..." overlay.
   const handleDownloadPDF = async () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'pdf',
+      });
+      return;
+    }
     if (preparedBlob && preparedBlob.type === 'pdf') {
       handleDownloadPreparedBlob();
       return;
@@ -531,6 +651,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const handleDownloadPNG = async () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'png',
+      });
+      return;
+    }
     if (preparedBlob && preparedBlob.type === 'png') {
       handleDownloadPreparedBlob();
       return;
@@ -548,6 +675,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const handlePrint = async () => {
+    if (isResumeOverfullBlocked()) {
+      setExportError({
+        message: RESUME_OVERFULL_MESSAGE,
+        action: 'print',
+      });
+      return;
+    }
     if (exportService.isBusy()) {
       return;
     }
@@ -916,6 +1050,18 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             </div>
           )}
 
+          {/* Overfull Resume Warning Banner above Preview */}
+          {doc.type === 'resume' && isOverfull && (
+            <div
+              role="alert"
+              data-overfull-banner="true"
+              className="mx-4 mb-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2.5 shadow-xs no-print"
+            >
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{RESUME_OVERFULL_MESSAGE}</span>
+            </div>
+          )}
+
           {/* Preview Viewport Container */}
           <div className="flex-1 overflow-auto p-2 sm:p-6 lg:p-8 flex justify-center items-start print-container">
             <div
@@ -942,6 +1088,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   data={doc}
                   isUnpaidPremium={isUnpaidPremium}
                   onPageCountChange={setPageCount}
+                  onOverfullChange={setIsOverfull}
                 />
               </div>
             </div>
@@ -951,19 +1098,22 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
       {/* Floating Error Notice with Action Buttons */}
       {exportError && (
-        <div className="fixed bottom-6 right-6 z-50 bg-rose-900/95 text-white p-4 rounded-2xl shadow-2xl border border-rose-700 max-w-md animate-in slide-in-from-bottom-2 duration-200">
+        <div
+          data-export-notice="true"
+          className="fixed bottom-6 right-6 z-50 bg-rose-900/95 text-white p-4 rounded-2xl shadow-2xl border border-rose-700 max-w-md animate-in slide-in-from-bottom-2 duration-200"
+        >
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-rose-300 shrink-0 mt-0.5" />
             <div className="space-y-2 flex-1">
               <div className="font-bold text-sm">Export Notice</div>
               <p className="text-xs text-rose-100 leading-relaxed">{exportError.message}</p>
               <div className="flex items-center gap-2 pt-1">
-                {exportError.action === 'pdf' && (
+                {exportError.action === 'pdf' && !isResumeOverfullBlocked() && (
                   <button
                     type="button"
                     onClick={() => {
                       setExportError(null);
-                      executeExportPDF();
+                      handleDownloadPDF();
                     }}
                     className="px-3 py-1 bg-white text-rose-950 font-bold text-xs rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
                   >

@@ -1862,9 +1862,22 @@ async function startLocalServer(): Promise<void> {
       server: {
         middlewareMode: true,
         hmr: false,
+        ws: false,
+        cors: true,
+        allowedHosts: true,
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
       },
       appType: 'spa',
     });
+
+    // Prevent stale cached HTML shells from referencing outdated Vite dep hashes after restarts
+    app.use((req, res, next) => {
+      if (req.method === 'GET' && !req.path.startsWith('/api/') && (req.headers.accept || '').includes('text/html')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      }
+      next();
+    });
+
     app.use(vite.middlewares);
 
     // Return index.html for all non-/api paths in development
@@ -1876,7 +1889,13 @@ async function startLocalServer(): Promise<void> {
         const fs = await import('fs');
         let template = fs.readFileSync(path.resolve('index.html'), 'utf-8');
         template = await vite.transformIndexHtml(req.originalUrl, template);
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(template);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+          })
+          .end(template);
       } catch (e) {
         vite.ssrFixStacktrace(e as Error);
         next(e);

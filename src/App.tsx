@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { DocumentData, DocumentType, TemplateMetadata } from './types/document';
 import { storageService, normalizeCoverLetterTemplateId, sanitizeDocument } from './services/storageService';
 import { sampleBiodataDocument, sampleResumeDocument, sampleCoverLetterDocument } from './data/sampleData';
@@ -12,23 +12,56 @@ import { sampleBiodataDocument, sampleResumeDocument, sampleCoverLetterDocument 
 import { Navbar } from './components/navigation/Navbar';
 import { Footer } from './components/navigation/Footer';
 
-// Pages
+// Eager Home Page (fast first paint on /)
 import { HomePage } from './components/pages/HomePage';
-import { TemplateGallery } from './components/gallery/TemplateGallery';
-import { TemplateGalleryPage } from './components/pages/TemplateGalleryPage';
-import { Dashboard } from './components/dashboard/Dashboard';
-import { DocumentBuilder } from './components/builder/DocumentBuilder';
-import { CoverLetterBuilder } from './components/builder/CoverLetterBuilder';
-import { AboutPage } from './components/pages/AboutPage';
-import { ContactPage } from './components/pages/ContactPage';
-import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
-import { TermsPage } from './components/pages/TermsPage';
-import { RefundPolicyPage } from './components/pages/RefundPolicyPage';
-import { ShippingPolicyPage } from './components/pages/ShippingPolicyPage';
-import { PaymentResultPage } from './components/pages/PaymentResultPage';
-import { PurchaseRecoveryPage } from './components/pages/PurchaseRecoveryPage';
-import { PrintExportPage } from './components/pages/PrintExportPage';
-import { RestorePurchaseModal } from './components/payment/RestorePurchaseModal';
+
+// Lazy-loaded heavy routes (builder, gallery, export libraries, info pages)
+const TemplateGallery = lazy(() =>
+  import('./components/gallery/TemplateGallery').then((m) => ({ default: m.TemplateGallery }))
+);
+const TemplateGalleryPage = lazy(() =>
+  import('./components/pages/TemplateGalleryPage').then((m) => ({ default: m.TemplateGalleryPage }))
+);
+const Dashboard = lazy(() =>
+  import('./components/dashboard/Dashboard').then((m) => ({ default: m.Dashboard }))
+);
+const DocumentBuilder = lazy(() =>
+  import('./components/builder/DocumentBuilder').then((m) => ({ default: m.DocumentBuilder }))
+);
+const CoverLetterBuilder = lazy(() =>
+  import('./components/builder/CoverLetterBuilder').then((m) => ({ default: m.CoverLetterBuilder }))
+);
+const AboutPage = lazy(() =>
+  import('./components/pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./components/pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./components/pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./components/pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const RefundPolicyPage = lazy(() =>
+  import('./components/pages/RefundPolicyPage').then((m) => ({ default: m.RefundPolicyPage }))
+);
+const ShippingPolicyPage = lazy(() =>
+  import('./components/pages/ShippingPolicyPage').then((m) => ({ default: m.ShippingPolicyPage }))
+);
+const PaymentResultPage = lazy(() =>
+  import('./components/pages/PaymentResultPage').then((m) => ({ default: m.PaymentResultPage }))
+);
+const PurchaseRecoveryPage = lazy(() =>
+  import('./components/pages/PurchaseRecoveryPage').then((m) => ({ default: m.PurchaseRecoveryPage }))
+);
+const PrintExportPage = lazy(() =>
+  import('./components/pages/PrintExportPage').then((m) => ({ default: m.PrintExportPage }))
+);
+const RestorePurchaseModal = lazy(() =>
+  import('./components/payment/RestorePurchaseModal').then((m) => ({ default: m.RestorePurchaseModal }))
+);
+
 import { getTemplateById } from './templates/registry';
 import { AlertCircle, CheckCircle, Printer, X } from 'lucide-react';
 import { BUSINESS } from './config/business';
@@ -193,7 +226,11 @@ export default function App() {
   };
 
   if (currentPage === 'print-export') {
-    return <PrintExportPage />;
+    return (
+      <Suspense fallback={null}>
+        <PrintExportPage />
+      </Suspense>
+    );
   }
 
   return (
@@ -210,6 +247,13 @@ export default function App() {
 
       {/* Main Page Routing */}
       <main className="flex-1">
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-blue-600 animate-spin" />
+            </div>
+          }
+        >
         {currentPage === 'home' && (
           <HomePage
             onStartDocument={handleStartNewDocument}
@@ -367,20 +411,25 @@ export default function App() {
             onOpenDocument={handleOpenDocumentById}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Footer */}
       <Footer onNavigate={navigateTo} />
 
       {/* Global Restore Purchases Modal */}
-      <RestorePurchaseModal
-        isOpen={isRestoreModalOpen}
-        onClose={() => setIsRestoreModalOpen(false)}
-        onRestoreSuccess={(documentId, templateId) => {
-          setIsRestoreModalOpen(false);
-          handleOpenDocumentById(documentId, templateId, undefined, false, true);
-        }}
-      />
+      {isRestoreModalOpen && (
+        <Suspense fallback={null}>
+          <RestorePurchaseModal
+            isOpen={isRestoreModalOpen}
+            onClose={() => setIsRestoreModalOpen(false)}
+            onRestoreSuccess={(documentId, templateId) => {
+              setIsRestoreModalOpen(false);
+              handleOpenDocumentById(documentId, templateId, undefined, false, true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Toast Notification Container */}
       {toast && (

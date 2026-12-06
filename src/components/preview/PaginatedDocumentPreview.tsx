@@ -21,6 +21,7 @@ interface PaginatedDocumentPreviewProps {
   TemplateComponent: React.ComponentType<{ data: DocumentData }>;
   isUnpaidPremium?: boolean;
   onPageCountChange?: (count: number) => void;
+  onOverfullChange?: (isOverfull: boolean) => void;
 }
 
 export const PaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps> = (props) => {
@@ -42,6 +43,28 @@ const GUJARATI_CHAR_REGEX = /[\u0A80-\u0AFF]/;
 
 const MAX_COMPACTION_LEVEL = 4;
 const ONE_PAGE_PDF_SAFE_BOTTOM_PX = 1112;
+const MAX_RESUME_PAGES = 2;
+
+function clampResumePaginationToTwoPages(result: DocumentPaginationResult): DocumentPaginationResult {
+  if (result.pageCount <= MAX_RESUME_PAGES) {
+    return result;
+  }
+  const limitedBreaks = result.pageBreaks.slice(0, MAX_RESUME_PAGES).map((pb, idx, arr) => ({
+    ...pb,
+    isLastPage: idx === arr.length - 1,
+  }));
+  const limitedMetrics = result.pageMetrics
+    ? result.pageMetrics.slice(0, MAX_RESUME_PAGES)
+    : undefined;
+  return {
+    ...result,
+    pageCount: MAX_RESUME_PAGES,
+    pageBreaks: limitedBreaks,
+    totalHeight: MAX_RESUME_PAGES * EXPORT_A4_HEIGHT_PX,
+    isMultiPage: true,
+    pageMetrics: limitedMetrics,
+  };
+}
 
 const MEASURE_RESET_CSS = `
 [data-measure-container="true"] .document-page-sheet {
@@ -485,11 +508,13 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   TemplateComponent,
   isUnpaidPremium = false,
   onPageCountChange,
+  onOverfullChange,
 }) => {
+  const isResume = rawData.type === 'resume';
   const isSingleColumnResume =
-    rawData.type === 'resume' && SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(rawData.templateId);
+    isResume && SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(rawData.templateId);
   const isSidebarResume =
-    rawData.type === 'resume' && SIDEBAR_COLUMN_TEMPLATES.has(rawData.templateId);
+    isResume && SIDEBAR_COLUMN_TEMPLATES.has(rawData.templateId);
   const isAutoFitResume = isSingleColumnResume || isSidebarResume;
 
   const data = useMemo(() => {
@@ -506,6 +531,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   const visiblePagesRef = useRef<HTMLDivElement>(null);
   const isMeasuringRef = useRef<boolean>(false);
   const [autofitLevel, setAutofitLevel] = useState<number>(0);
+  const [isOverfull, setIsOverfull] = useState<boolean>(false);
   const [isPaginationSettled, setIsPaginationSettled] = useState<boolean>(false);
   const [pagination, setPagination] = useState<DocumentPaginationResult>({
     pageCount: 1,
@@ -549,10 +575,14 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           scopeEl.setAttribute('data-autofit-level', '0');
           void scopeEl.offsetHeight;
         }
-        const result = measureShared();
+        const rawResult = measureShared();
+        const overfull = isResume && rawResult.pageCount > MAX_RESUME_PAGES;
+        const finalResult = overfull ? clampResumePaginationToTwoPages(rawResult) : rawResult;
         setAutofitLevel(0);
-        setPagination(result);
-        onPageCountChange?.(result.pageCount);
+        setIsOverfull(overfull);
+        setPagination(finalResult);
+        onOverfullChange?.(overfull);
+        onPageCountChange?.(finalResult.pageCount);
         return;
       }
 
@@ -594,11 +624,34 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           }
         }
       } else if (
+        result0.pageCount === 2 &&
+        (result0.lastPageLineCount ?? 99) < 3
+      ) {
+        // 2-page resume with < 3 lines on page 2: compact to pull trailing lines back to 1 page
+        for (let lvl = 1; lvl <= MAX_COMPACTION_LEVEL; lvl++) {
+          const candidate = measureAtLevel(lvl);
+          if (candidate.pageCount < result0.pageCount) {
+            chosenLevel = lvl;
+            chosenResult = candidate;
+            break;
+          }
+        }
+      } else if (isResume && result0.pageCount > MAX_RESUME_PAGES) {
+        // Resume exceeds 2 pages: try autofit compaction levels 1..4 to fit in 2 pages before capping
+        for (let lvl = 1; lvl <= MAX_COMPACTION_LEVEL; lvl++) {
+          const candidate = measureAtLevel(lvl);
+          chosenLevel = lvl;
+          chosenResult = candidate;
+          if (candidate.pageCount <= MAX_RESUME_PAGES) {
+            break;
+          }
+        }
+      } else if (
+        !isResume &&
         result0.pageCount >= 2 &&
         result0.pageCount <= 4 &&
         (result0.lastPageLineCount ?? 99) < 3
       ) {
-        // High volume (2-4 pages) with < 3 lines on the last page: compact to pull trailing lines back
         for (let lvl = 1; lvl <= MAX_COMPACTION_LEVEL; lvl++) {
           const candidate = measureAtLevel(lvl);
           if (candidate.pageCount < result0.pageCount) {
@@ -614,13 +667,18 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         chosenResult = measureAtLevel(chosenLevel);
       }
 
+      const overfull = isResume && chosenResult.pageCount > MAX_RESUME_PAGES;
+      const finalResult = overfull ? clampResumePaginationToTwoPages(chosenResult) : chosenResult;
+
       setAutofitLevel((prev) => (prev === chosenLevel ? prev : chosenLevel));
-      setPagination(chosenResult);
-      onPageCountChange?.(chosenResult.pageCount);
+      setIsOverfull((prev) => (prev === overfull ? prev : overfull));
+      setPagination(finalResult);
+      onOverfullChange?.(overfull);
+      onPageCountChange?.(finalResult.pageCount);
     } finally {
       isMeasuringRef.current = false;
     }
-  }, [isAutoFitResume, onPageCountChange]);
+  }, [isAutoFitResume, isResume, onOverfullChange, onPageCountChange]);
 
   useLayoutEffect(() => {
     setIsPaginationSettled(false);
@@ -859,6 +917,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       data-pagination-settled={isPaginationSettled ? 'true' : 'false'}
       data-autofit-active={isAutoFitResume && autofitLevel > 0 ? 'true' : 'false'}
       data-autofit-level={isAutoFitResume ? autofitLevel : 0}
+      data-overfull={isResume && isOverfull ? 'true' : 'false'}
     >
       {/* Hidden measurement container rendered offscreen at exact 794px A4 width */}
       <div

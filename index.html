@@ -64,10 +64,16 @@
             return new OrigWebSocket(url, protocols);
           };
           window.WebSocket.prototype = OrigWebSocket.prototype;
-          window.WebSocket.CONNECTING = 0;
-          window.WebSocket.OPEN = 1;
-          window.WebSocket.CLOSING = 2;
-          window.WebSocket.CLOSED = 3;
+          var wsConstants = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 };
+          Object.keys(wsConstants).forEach(function (k) {
+            try {
+              Object.defineProperty(window.WebSocket, k, {
+                value: wsConstants[k],
+                enumerable: false,
+                configurable: true,
+              });
+            } catch (e) {}
+          });
         }
         function isViteHmrError(msg, filename) {
           msg = msg || '';

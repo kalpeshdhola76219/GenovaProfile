@@ -10,12 +10,14 @@ interface TemplateRendererProps {
   data: DocumentData;
   isUnpaidPremium?: boolean;
   onPageCountChange?: (count: number) => void;
+  onOverfullChange?: (isOverfull: boolean) => void;
 }
 
 export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   data,
   isUnpaidPremium = false,
   onPageCountChange,
+  onOverfullChange,
 }) => {
   const safeData = applyBiodataTheme(sanitizeDocument(data));
   let templateMeta = getTemplateById(safeData.templateId);
@@ -41,6 +43,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           TemplateComponent={TemplateComponent}
           isUnpaidPremium={isUnpaidPremium}
           onPageCountChange={onPageCountChange}
+          onOverfullChange={onOverfullChange}
         />
       )}
     </div>
