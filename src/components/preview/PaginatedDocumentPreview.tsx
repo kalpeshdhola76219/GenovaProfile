@@ -568,6 +568,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           topPadding: EXPORT_PAGE_TOP_MARGIN_PX,
           bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
           applySpacers: true,
+          isResume,
         });
 
       if (!isAutoFitResume || !scopeEl) {
