@@ -50,19 +50,19 @@ export const ShippingPolicyPage: React.FC<ShippingPolicyPageProps> = ({ onNaviga
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-slate-900">
                 <Download className="w-4 h-4 text-indigo-600" />
-                <span>Instant High-Resolution PDF</span>
+                <span>Instant High-Quality PDF</span>
               </div>
               <p className="text-[11px] text-slate-500">
-                Standard print-ready vector A4 PDF rendered directly in your browser without watermarks.
+                High-quality A4 PDF without watermarks.
               </p>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
               <div className="flex items-center gap-1.5 font-bold text-slate-900">
                 <Download className="w-4 h-4 text-emerald-600" />
-                <span>High-Resolution PNG Image</span>
+                <span>High-Quality PNG Image</span>
               </div>
               <p className="text-[11px] text-slate-500">
-                Optimized 300 DPI image export perfect for sharing on mobile messaging apps and WhatsApp.
+                High-quality image export, perfect for sharing on mobile messaging apps and WhatsApp.
               </p>
             </div>
           </div>

@@ -12,7 +12,7 @@ export interface PageSeoConfig {
 export const SEO_CONFIG: Record<string, PageSeoConfig> = {
   home: {
     title: 'GenovaProfile – Free ATS Resume, Matrimonial Biodata & Cover Letter Maker',
-    description: 'Create ATS-friendly resumes, traditional & modern matrimonial biodatas and cover letters in minutes. Free live preview across 74+ templates and instant PDF download.',
+    description: 'Create ATS-friendly resumes, traditional & modern matrimonial biodatas and cover letters in minutes. Free live preview across 74+ templates and instant high-quality PDF download.',
     canonicalPath: '/',
   },
   'resume-templates': {
@@ -77,12 +77,12 @@ export const SEO_CONFIG: Record<string, PageSeoConfig> = {
   },
   builder: {
     title: 'Document Builder – GenovaProfile',
-    description: 'Customize your document with live preview, typography selection, and instant high-resolution A4 export.',
+    description: 'Customize your document with live preview, typography selection, and instant high-quality A4 export.',
     canonicalPath: '/builder',
   },
   'payment-result': {
     title: 'Payment Result – GenovaProfile',
-    description: 'Verify your payment status and download your unlocked high-resolution document PDF.',
+    description: 'Verify your payment status and download your unlocked high-quality document PDF.',
     canonicalPath: '/payment-result',
   },
 };

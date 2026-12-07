@@ -1,6 +1,6 @@
 # Genova Profile (`genovaprofile.com`)
 
-Online document builder for ATS-friendly resumes, matrimonial biodatas, and cover letters with live A4 preview and 300 DPI PDF/PNG export.
+Online document builder for ATS-friendly resumes, matrimonial biodatas, and cover letters with live A4 preview and high-quality PDF/PNG export.
 
 > **Important for Contributors & Automated Sessions:** Before modifying PDF export, pagination, Resume templates, or `vercel.json`, read **[PROJECT_GUARDRAILS.md](./PROJECT_GUARDRAILS.md)**. Locked engine files must not be altered unless explicitly requested.
 

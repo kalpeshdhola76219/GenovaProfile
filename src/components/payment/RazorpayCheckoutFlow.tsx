@@ -492,7 +492,7 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
           </div>
           <h2 className="text-lg sm:text-xl font-black tracking-tight">{documentTitle}</h2>
           <p className="text-xs text-slate-300 mt-1">
-            Complete payment to unlock and download your clean, high-definition document.
+            Complete payment to unlock and download your clean, high-quality document.
           </p>
         </div>
 
@@ -599,7 +599,7 @@ export const RazorpayCheckoutFlow: React.FC<RazorpayCheckoutFlowProps> = ({
                     <Lock className="w-3 h-3 text-blue-600" /> NetBanking
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-purple-600" /> 300 DPI A4 PDF + 30-Day Recovery
+                    <Sparkles className="w-3 h-3 text-purple-600" /> High-Quality A4 PDF + 30-Day Recovery
                   </span>
                 </div>
               </div>

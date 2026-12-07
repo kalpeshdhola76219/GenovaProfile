@@ -110,8 +110,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     },
     {
       num: '03',
-      title: 'Instant 300 DPI Download',
-      desc: 'Live preview in real time and export vector-sharp A4 PDF or print directly with pixel-perfect resolution.',
+      title: 'Instant High-Quality Download',
+      desc: 'Live preview in real time and export a high-quality A4 PDF or print directly.',
       icon: <Printer className="w-5 h-5 text-cover-letter" />,
       iconBg: 'bg-cover-letter/10 border-cover-letter/20',
     },
@@ -267,7 +267,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <span aria-hidden="true" className="text-slate-300">&middot;</span>
                   <span className="inline-flex items-center gap-1.5">
                     <Printer className="w-3.5 h-3.5 text-brand shrink-0" />
-                    <span>Instant 300 DPI PDF</span>
+                    <span>Instant High-Quality PDF</span>
                   </span>
                 </div>
               </div>
@@ -615,7 +615,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Create &amp; Preview Free. Pay Once Only When You Export Premium Designs.
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              No monthly plans or hidden charges. Create and preview any document for free with watermarked preview on premium designs, or pay a single one-time fee in Indian Rupees (INR) to unlock watermark-free 300 DPI A4 PDF export and 30-day cloud recovery.
+              No monthly plans or hidden charges. Create and preview any document for free with watermarked preview on premium designs, or pay a single one-time fee in Indian Rupees (INR) to unlock watermark-free high-quality A4 PDF export and 30-day cloud recovery.
             </p>
           </div>
 
@@ -674,7 +674,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span className="text-xs font-medium text-slate-500">INR one-time</span>
                   </div>
                   <h3 className="text-base font-bold text-navy mt-2">
-                    Premium Watermark-Free 300 DPI A4 PDF + 30-Day Recovery
+                    Premium Watermark-Free High-Quality A4 PDF + 30-Day Recovery
                   </h3>
                 </div>
                 <ul className="space-y-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
@@ -684,7 +684,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                    <span><strong className="text-navy">Instant watermark-free 300 DPI A4 PDF &amp; PNG download</strong> immediately after payment verification.</span>
+                    <span><strong className="text-navy">Instant watermark-free high-quality A4 PDF &amp; PNG download</strong> immediately after payment verification.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />

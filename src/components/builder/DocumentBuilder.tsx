@@ -1148,7 +1148,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 Preparing high-quality PDF…
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Preparing your high-resolution document.
+                Preparing your high-quality document.
               </p>
             </div>
           </div>
@@ -1272,7 +1272,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               <h3 className="text-lg font-bold">
                 {effectiveIsExportingPNG ? 'Preparing your HD Image...' : 'Preparing high-quality PDF…'}
               </h3>
-              <p className="text-xs text-slate-400">Rendering high-definition vector document at 300 DPI</p>
+              <p className="text-xs text-slate-400">Preparing your high-quality PDF</p>
             </div>
           </div>
         </div>

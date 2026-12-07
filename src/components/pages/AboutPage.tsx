@@ -26,7 +26,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       <div className="site-card p-6 sm:p-9 rounded-3xl space-y-6 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
         <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-navy">What We Do</h2>
         <p>
-          We provide clean, structured templates for essential personal and career documents. You select a template, fill in your details through our straightforward editor, preview the design, and download the finished document instantly as a high-resolution PDF or PNG.
+          We provide clean, structured templates for essential personal and career documents. You select a template, fill in your details through our straightforward editor, preview the design, and download the finished document instantly as a high-quality PDF or PNG.
         </p>
         <p>
           Our catalog includes:
@@ -57,7 +57,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           Pricing &amp; Digital Delivery
         </h2>
         <p>
-          We offer both free starter templates (₹0) and paid premium designs (₹40 – ₹100 one-time per template). Creation and live watermarked preview are free without creating an account. Free templates can be downloaded immediately at no cost. Paid designs require a single, one-time payment in Indian Rupees (INR) processed securely via PCI-DSS compliant Razorpay to unlock watermark-free 300 DPI A4 PDF &amp; PNG exports plus 30-day cloud recovery. We do not operate subscriptions or recurring plans.
+          We offer both free starter templates (₹0) and paid premium designs (₹40 – ₹100 one-time per template). Creation and live watermarked preview are free without creating an account. Free templates can be downloaded immediately at no cost. Paid designs require a single, one-time payment in Indian Rupees (INR) processed securely via PCI-DSS compliant Razorpay to unlock watermark-free high-quality A4 PDF &amp; PNG exports plus 30-day cloud recovery. We do not operate subscriptions or recurring plans.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
@@ -74,7 +74,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               <Download className="w-4 h-4 text-cover-letter shrink-0" /> Instant Download
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Download your document directly to your device as a crisp 300 DPI A4 PDF or high-resolution PNG image.
+              Download your document directly to your device as a high-quality A4 PDF or PNG image.
             </p>
           </div>
           <div className="p-4 sm:p-5 bg-surface rounded-2xl border border-slate-200/80 space-y-1.5">

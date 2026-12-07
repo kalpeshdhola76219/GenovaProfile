@@ -1492,7 +1492,7 @@ export const exportService = {
       saveBlob(blob, cleanFilename);
       return {
         success: true,
-        message: 'PNG downloaded successfully (300 DPI HD).',
+        message: 'PNG downloaded successfully.',
       };
     } catch (err: any) {
       console.error('Failed to export high-quality PNG:', err);

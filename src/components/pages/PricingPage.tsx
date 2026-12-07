@@ -94,7 +94,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
           Individual Template Pricing
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          At {BUSINESS.name}, you only pay for the exact template you choose. Free templates are free with no login or payment required. Paid designs require a simple one-time payment via Razorpay when you download. All prices are in Indian Rupees (INR) and the prices shown are the final amount payable. Instant digital delivery via high-resolution PDF and PNG downloads.
+          At {BUSINESS.name}, you only pay for the exact template you choose. Free templates are free with no login or payment required. Paid designs require a simple one-time payment via Razorpay when you download. All prices are in Indian Rupees (INR) and the prices shown are the final amount payable. Instant digital delivery via high-quality PDF and PNG downloads.
         </p>
       </div>
 
@@ -254,7 +254,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
           <div className="site-card p-5 rounded-2xl space-y-1.5">
             <h4 className="font-bold text-navy">Are free templates genuinely free?</h4>
             <p className="text-slate-600 leading-relaxed">
-              Yes, 100%. If a template is ₹0, you do not need to enter a mobile number, log in, or pay anything. You can generate and download your high-resolution PDF immediately.
+              Yes, 100%. If a template is ₹0, you do not need to enter a mobile number, log in, or pay anything. You can generate and download your high-quality PDF immediately.
             </p>
           </div>
           <div className="site-card p-5 rounded-2xl space-y-1.5">

@@ -169,7 +169,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
                   <td className="p-3 font-semibold text-slate-900">Document Content</td>
                   <td className="p-3 text-slate-600">Name, date of birth, education, job history, matrimonial details, Kundali, profile photo</td>
                   <td className="p-3 text-slate-600">
-                    To render your chosen template and generate high-resolution PDF and PNG exports. Retained securely for {PAID_DOCUMENT_RETENTION_DAYS} days for paid purchases.
+                    To render your chosen template and generate high-quality PDF and PNG exports. Retained securely for {PAID_DOCUMENT_RETENTION_DAYS} days for paid purchases.
                   </td>
                 </tr>
                 <tr>

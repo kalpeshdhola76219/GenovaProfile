@@ -32,7 +32,7 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
         <section className="space-y-2">
           <h2 className="text-sm font-extrabold text-slate-900">1. Instant Digital PDF Delivery &amp; Cancellation Policy</h2>
           <p>
-            {BUSINESS.name} provides digital document creation software. All templates—resumes, matrimonial biodatas, and cover letters—are delivered digitally via immediate web browser download in watermark-free 300 DPI A4 PDF and PNG formats.
+            {BUSINESS.name} provides digital document creation software. All templates—resumes, matrimonial biodatas, and cover letters—are delivered digitally via immediate web browser download in watermark-free high-quality A4 PDF and PNG formats.
           </p>
           <p>
             Because digital PDF delivery is instantaneous upon payment confirmation, <strong>cancellations are not possible once a document has been unlocked</strong>. You can create, edit, and preview your document for free before paying.

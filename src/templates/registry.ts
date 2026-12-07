@@ -305,7 +305,7 @@ export const TEMPLATE_REGISTRY: RegisteredTemplate[] = Object.entries(catalogJso
       category,
       description:
         meta.description ||
-        `${meta.name || id} - Professional ${docType} design optimized for visual clarity, elegance, and immediate high-resolution PDF download.`,
+        `${meta.name || id} - Professional ${docType} design optimized for visual clarity, elegance, and immediate high-quality PDF download.`,
       priceINR: meta.priceINR ?? 0,
       currency: meta.currency || 'INR',
       isATS: meta.isATS ?? (docType === 'resume'),

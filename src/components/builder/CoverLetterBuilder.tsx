@@ -833,7 +833,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
                 Preparing high-quality PDF…
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Preparing your high-resolution document.
+                Preparing your high-quality document.
               </p>
             </div>
           </div>
@@ -947,7 +947,7 @@ export const CoverLetterBuilder: React.FC<CoverLetterBuilderProps> = ({
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-bold">Preparing high-quality PDF…</h3>
-              <p className="text-xs text-slate-400">Rendering high-definition vector document at 300 DPI</p>
+              <p className="text-xs text-slate-400">Preparing your high-quality PDF</p>
             </div>
           </div>
         </div>

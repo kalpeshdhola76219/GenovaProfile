@@ -73,7 +73,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
           </p>
           <ul className="list-disc list-inside space-y-1 pl-2 text-slate-600">
             <li>Creation and live watermarked preview are free without creating an account. Free starter templates are ₹0 and do not require mobile numbers or payment information.</li>
-            <li>Premium and royal templates are priced individually (₹40 – ₹100 one-time per template) as shown in the template catalog and checkout screen, unlocking watermark-free 300 DPI A4 PDF &amp; PNG export plus 30-day cloud recovery.</li>
+            <li>Premium and royal templates are priced individually (₹40 – ₹100 one-time per template) as shown in the template catalog and checkout screen, unlocking watermark-free high-quality A4 PDF &amp; PNG export plus 30-day cloud recovery.</li>
             <li>All prices are quoted in <strong>Indian Rupees (INR)</strong> and are the final amount payable.</li>
             <li>There are <strong>zero recurring subscriptions</strong>, renewal fees, or hidden handling costs.</li>
           </ul>
@@ -86,7 +86,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
         <section className="space-y-2 pt-3 border-t border-slate-100">
           <h2 className="text-sm font-extrabold text-slate-900">5. Digital Delivery &amp; Refund Policy</h2>
           <p>
-            All purchased documents are delivered instantaneously upon payment confirmation via direct browser download in high-resolution 300 DPI A4 PDF and PNG formats. No physical goods are shipped.
+            All purchased documents are delivered instantaneously upon payment confirmation via direct browser download in high-quality A4 PDF and PNG formats. No physical goods are shipped.
           </p>
           <p>
             Because digital PDF delivery is instantaneous, cancellations once unlocked are not possible. We provide a <strong>100% refund within 5–7 business days</strong> for verified duplicate payments, failed technical delivery unresolved within 24 hours, or overcharges. For full details, review our{' '}
