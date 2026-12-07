@@ -429,7 +429,7 @@ export const PrintExportPage: React.FC = () => {
     <div
       ref={containerRef}
       id="print-export-root"
-      className="print-export-root"
+      className={`print-export-root${doc.type === 'resume' ? ' doc-justify' : ''}`}
       data-paid={isPaid ? 'true' : 'false'}
       style={{
         width: `${EXPORT_A4_WIDTH_PX}px`,

@@ -59,15 +59,34 @@
     text-align: justify;
     text-justify: inter-word;
   }
+  :where(.doc-justify) [data-bullet] > span:last-child {
+    text-align: justify;
+    text-justify: inter-word;
+    text-align-last: left;
+    hyphens: manual;
+    overflow-wrap: break-word;
+  }
   :where(.doc-justify .no-justify) :where(p, li),
-  :where(.doc-justify) :where(p, li):where(.no-justify) {
+  :where(.doc-justify) :where(p, li):where(.no-justify),
+  :where(.doc-justify .no-justify) [data-bullet] > span:last-child,
+  :where(.doc-justify) [data-bullet]:where(.no-justify) > span:last-child,
+  :where(.doc-justify) [data-bullet] > span:last-child:where(.no-justify) {
     text-align: left;
+    text-align-last: auto;
   }
-  :where(.doc-justify .text-center) :where(p, li) {
+  :where(.doc-justify .text-center) :where(p, li),
+  :where(.doc-justify .text-center) [data-bullet] > span:last-child,
+  :where(.doc-justify) [data-bullet]:where(.text-center) > span:last-child,
+  :where(.doc-justify) [data-bullet] > span:last-child:where(.text-center) {
     text-align: center;
+    text-align-last: auto;
   }
-  :where(.doc-justify .text-right) :where(p, li) {
+  :where(.doc-justify .text-right) :where(p, li),
+  :where(.doc-justify .text-right) [data-bullet] > span:last-child,
+  :where(.doc-justify) [data-bullet]:where(.text-right) > span:last-child,
+  :where(.doc-justify) [data-bullet] > span:last-child:where(.text-right) {
     text-align: right;
+    text-align-last: auto;
   }
 }
 
