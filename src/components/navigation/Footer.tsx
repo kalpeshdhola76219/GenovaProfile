@@ -36,7 +36,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   {BUSINESS.email}
                 </a>
               </div>
-              {BUSINESS.phone ? (
+              {BUSINESS.phone && BUSINESS.phoneHref ? (
                 <div className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-accent shrink-0" />
                   <a href={BUSINESS.phoneHref} className="hover:text-white transition-colors">

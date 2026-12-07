@@ -159,9 +159,9 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
                 {BUSINESS.email}
               </a>
             </p>
-            {BUSINESS.phone ? (
+            {BUSINESS.phone && BUSINESS.phoneHref ? (
               <p>
-                <strong>Support Phone / WhatsApp:</strong>{' '}
+                <strong>Support Phone:</strong>{' '}
                 <a href={BUSINESS.phoneHref} className="text-indigo-600 underline font-medium">
                   {BUSINESS.phone}
                 </a>

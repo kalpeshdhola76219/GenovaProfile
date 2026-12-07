@@ -113,11 +113,15 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             For privacy queries, data requests, or complaints, reach out to our team at{' '}
             <a href={`mailto:${BUSINESS.email}`} className="text-indigo-600 underline font-medium">
               {BUSINESS.email}
-            </a>{' '}
-            or call/WhatsApp{' '}
-            <a href={BUSINESS.phoneHref} className="text-indigo-600 underline font-medium">
-              {BUSINESS.phone}
-            </a>{' '}
+            </a>
+            {BUSINESS.phone && BUSINESS.phoneHref ? (
+              <>
+                {' '}or contact{' '}
+                <a href={BUSINESS.phoneHref} className="text-indigo-600 underline font-medium">
+                  {BUSINESS.phone}
+                </a>
+              </>
+            ) : null}{' '}
             ({BUSINESS.hours}); we reply within 7 days.
           </p>
         </section>
@@ -364,9 +368,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onNavigate
             </a>{' '}
             (24/7 email intake; we reply to privacy complaints within 7 days)
           </p>
-          {BUSINESS.phone ? (
+          {BUSINESS.phone && BUSINESS.phoneHref ? (
             <p className="text-slate-600">
-              <strong>Support Phone / WhatsApp:</strong>{' '}
+              <strong>Support Phone:</strong>{' '}
               <a href={BUSINESS.phoneHref} className="text-indigo-600 underline font-medium">
                 {BUSINESS.phone}
               </a>{' '}

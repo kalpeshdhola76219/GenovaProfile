@@ -128,9 +128,9 @@ export const RefundPolicyPage: React.FC<RefundPolicyPageProps> = ({ onNavigate }
           <div className="space-y-1.5 text-slate-600 pt-1">
             <p><strong>Brand Name:</strong> {BUSINESS.name}</p>
             <p><strong>Support Email:</strong> <a href={`mailto:${BUSINESS.email}`} className="text-indigo-600 underline font-medium">{BUSINESS.email}</a></p>
-            {BUSINESS.phone ? (
+            {BUSINESS.phone && BUSINESS.phoneHref ? (
               <p>
-                <strong>Support Phone / WhatsApp:</strong>{' '}
+                <strong>Support Phone:</strong>{' '}
                 <a href={BUSINESS.phoneHref} className="text-indigo-600 underline font-medium">{BUSINESS.phone}</a>
               </p>
             ) : null}

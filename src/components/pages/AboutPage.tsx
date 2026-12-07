@@ -96,9 +96,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <div className="p-4 sm:p-5 bg-surface rounded-2xl border border-slate-200/80 space-y-1.5 text-slate-700">
           <p><strong className="text-navy">Brand Name:</strong> {BUSINESS.name}</p>
           <p><strong className="text-navy">Support Email:</strong> <a href={`mailto:${BUSINESS.email}`} className="text-brand underline font-medium">{BUSINESS.email}</a></p>
-          {BUSINESS.phone ? (
+          {BUSINESS.phone && BUSINESS.phoneHref ? (
             <p>
-              <strong className="text-navy">Support Phone / WhatsApp:</strong>{' '}
+              <strong className="text-navy">Support Phone:</strong>{' '}
               <a href={BUSINESS.phoneHref} className="text-brand underline font-medium">{BUSINESS.phone}</a>
             </p>
           ) : null}

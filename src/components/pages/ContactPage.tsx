@@ -361,11 +361,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {BUSINESS.phone ? (
+              {BUSINESS.phone && BUSINESS.phoneHref ? (
                 <div className="flex items-start gap-3">
                   <Phone className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <strong className="text-navy block font-semibold">Support Phone / WhatsApp:</strong>
+                    <strong className="text-navy block font-semibold">Support Phone:</strong>
                     <div className="flex flex-wrap items-center gap-2">
                       <a
                         href={BUSINESS.phoneHref}
@@ -373,21 +373,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
                       >
                         {BUSINESS.phone}
                       </a>
-                      <a
-                        href={BUSINESS.whatsappHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-semibold text-cover-letter hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>WhatsApp</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      {BUSINESS.whatsappHref ? (
+                        <a
+                          href={BUSINESS.whatsappHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-semibold text-cover-letter hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>WhatsApp</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : null}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      WhatsApp &amp; Support Calls: Mon–Sat, 10:00 AM – 6:00 PM IST. For 24/7 assistance, please email{' '}
-                      <a href={`mailto:${BUSINESS.email}`} className="text-brand underline font-medium">
-                        {BUSINESS.email}
-                      </a>
+                      {BUSINESS.phoneHoursNote}
                     </p>
                   </div>
                 </div>

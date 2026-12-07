@@ -6,7 +6,6 @@
  * - Legal operator: GenovaProfile, operated by Kalpesh Dhola (Surat, Gujarat, India)
  *   (no middle name and no house/society/street address)
  * - Support email: support@genovaprofile.com
- * - Support phone / WhatsApp: +91 98700 20198
  * - Support hours: Mon–Sat, 10:00 AM – 6:00 PM IST
  * - Location: Surat, Gujarat – 394210, India (City, State & PIN code only)
  * - Governing law: Laws of India; exclusive jurisdiction of courts in Surat, Gujarat, India.
@@ -19,13 +18,13 @@ export const BUSINESS = {
   website: 'https://genovaprofile.com',
   email: 'support@genovaprofile.com',
   supportEmail: 'support@genovaprofile.com',
-  phone: '+91 98700 20198',
-  phoneHref: 'tel:+919870020198',
-  whatsappHref: 'https://wa.me/919870020198',
+  phone: '',
+  phoneHref: '',
+  whatsappHref: '',
   hours: 'Mon–Sat, 10:00 AM – 6:00 PM IST',
   businessHours: 'Mon–Sat, 10:00 AM – 6:00 PM IST',
   phoneHoursNote:
-    'WhatsApp & Support Calls: Mon–Sat, 10:00 AM – 6:00 PM IST. For 24/7 assistance, please email support@genovaprofile.com',
+    'Support: Mon–Sat, 10:00 AM – 6:00 PM IST. For assistance, please email support@genovaprofile.com',
   location: 'Surat, Gujarat – 394210, India',
   replyTime: 'within 1–2 working days',
   expectedReplyTime: 'within 1–2 working days',
