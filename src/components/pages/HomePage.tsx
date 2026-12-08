@@ -747,7 +747,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 6. Accordion FAQ Section */}
-        <motion.section {...fadeUpProps} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section id="faq" {...fadeUpProps} className="scroll-mt-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10 space-y-1.5">
             <p className="text-xs font-semibold text-brand">Got Questions?</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">

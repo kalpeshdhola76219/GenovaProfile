@@ -4,6 +4,7 @@ export interface GenovaDocLogoProps {
   variant?: 'full' | 'icon';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   theme?: 'light' | 'dark';
+  iconTheme?: 'light' | 'dark';
   showTagline?: boolean;
   className?: string;
 }
@@ -12,9 +13,12 @@ export const GenovaDocLogo: React.FC<GenovaDocLogoProps> = ({
   variant = 'full',
   size = 'md',
   theme = 'light',
+  iconTheme,
   showTagline = false,
   className = '',
 }) => {
+  const resolvedIconTheme = iconTheme ?? theme;
+
   // Proportional dimension tokens
   const iconPixelSize = {
     xs: 28,
@@ -48,7 +52,7 @@ export const GenovaDocLogo: React.FC<GenovaDocLogoProps> = ({
         height: `${iconPixelSize}px`,
       }}
       className={`relative shrink-0 select-none group-hover:scale-105 transition-all duration-200 rounded-xl overflow-hidden p-0.5 ${
-        theme === 'dark'
+        resolvedIconTheme === 'dark'
           ? 'bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border border-slate-700/80 shadow-md shadow-cyan-950/30 hover:border-[#00C2CB] group-hover:border-[#00C2CB]'
           : 'bg-white border border-slate-200/90 shadow-xs shadow-slate-200/50 hover:border-[#00C2CB] group-hover:border-[#00C2CB]'
       }`}
