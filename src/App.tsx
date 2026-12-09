@@ -68,6 +68,25 @@ import { BUSINESS } from './config/business';
 import { useSeo } from './hooks/useSeo';
 import { resolveCurrentRoute, navigateToPath, PAGE_TO_PATH_MAP, SEO_CONFIG } from './utils/routes';
 
+// Single-line master switch for Phase 1 public website dark-blue theme
+const THEME_DARK_PUBLIC = true;
+
+const PUBLIC_DARK_PAGES = new Set<string>([
+  'home',
+  'templates',
+  'resume-templates',
+  'biodata-templates',
+  'cover-letter-templates',
+  'about',
+  'contact',
+  'privacy-policy',
+  'terms',
+  'refund-policy',
+  'shipping-policy',
+  'restore',
+  'payment-result',
+]);
+
 interface ToastState {
   id: number;
   type: 'success' | 'error' | 'info';
@@ -86,8 +105,19 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState<boolean>(false);
 
+  const isDarkPublicPage = THEME_DARK_PUBLIC && PUBLIC_DARK_PAGES.has(currentPage);
+
   // Set unique <title>, meta description, and canonical URL on every route change
   useSeo(SEO_CONFIG[currentPage] || SEO_CONFIG.home);
+
+  // Sync html color-scheme & root backdrop for dark public pages only
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('theme-dark-root', isDarkPublicPage);
+    return () => {
+      document.documentElement.classList.remove('theme-dark-root');
+    };
+  }, [isDarkPublicPage]);
 
   const showToast = (toastData: Omit<ToastState, 'id'>, durationMs = 4000) => {
     const id = Date.now();
@@ -234,15 +264,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div
+      className={`min-h-screen flex flex-col bg-slate-50 text-slate-900 ${
+        isDarkPublicPage ? 'theme-dark' : ''
+      }`}
+    >
       {/* Hide standard navbar in builder to maximize workspace */}
       {currentPage !== 'builder' && (
-        <Navbar
-          currentPage={currentPage}
-          onNavigate={navigateTo}
-          onTryDemo={handleTryDemo}
-          onStartCreating={() => navigateTo('templates')}
-        />
+        <div className={THEME_DARK_PUBLIC && !isDarkPublicPage ? 'theme-dark contents' : 'contents'}>
+          <Navbar
+            currentPage={currentPage}
+            onNavigate={navigateTo}
+            onTryDemo={handleTryDemo}
+            onStartCreating={() => navigateTo('templates')}
+          />
+        </div>
       )}
 
       {/* Main Page Routing */}

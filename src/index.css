@@ -24,6 +24,49 @@
   font-family: var(--font-site-body);
 }
 
+/* Shared site container (Navbar, HomePage sections, Footer).
+ * Mobile & tablet (<1024px): identical to max-w-7xl mx-auto px-4 sm:px-6.
+ * Desktop (lg+): shifts the left edge left by --site-left-shift (~72px) while
+ * keeping the right edge identical to the former centered max-w-7xl + px-8 container,
+ * and never shrinking the left gap below --site-min-left-gap (24px).
+ */
+:root {
+  --site-container-max: 80rem;
+  --site-container-pad-lg: 2rem;
+  --site-left-shift: 72px;
+  --site-min-left-gap: 24px;
+}
+
+@layer components {
+  .site-container {
+    width: 100%;
+    max-width: var(--site-container-max);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .site-container {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-container {
+      max-width: none;
+      margin-inline: 0;
+      padding-right: max(
+        var(--site-container-pad-lg),
+        calc(50% - (var(--site-container-max) / 2) + var(--site-container-pad-lg))
+      );
+      padding-left: max(
+        var(--site-min-left-gap),
+        calc(50% - (var(--site-container-max) / 2) + var(--site-container-pad-lg) - var(--site-left-shift))
+      );
+    }
+  }
+}
+
 .site-shell :where(h1, h2, h3, h4, .site-heading):not(.document-page-sheet *):not([data-template-preview] *) {
   font-family: var(--font-site-heading);
 }
@@ -170,6 +213,225 @@
 
 .cl-contact-item[data-line-end="true"] .cl-contact-sep {
   display: none !important;
+}
+
+/* Resume Scoped Typography Scale (shared across Preview, Gallery, and /print-export PDF) */
+[data-resume-font-scale="sm"] {
+  --resume-fs-body: 12px;
+  --resume-fs-secondary: 11px;
+  --resume-fs-micro: 10px;
+  --resume-fs-subtitle: 14px;
+  --resume-fs-base: 16px;
+  --resume-fs-h2: 12px;
+  --resume-fs-name-xl: 20px;
+  --resume-fs-name-2xl: 24px;
+  --resume-fs-name-28: 28px;
+  --resume-fs-name-3xl: 30px;
+  --resume-fs-name-4xl: 36px;
+}
+
+[data-resume-font-scale="base"] {
+  --resume-fs-body: 13.3px;
+  --resume-fs-secondary: 12px;
+  --resume-fs-micro: 11px;
+  --resume-fs-subtitle: 15.5px;
+  --resume-fs-base: 17.5px;
+  --resume-fs-h2: 13.3px;
+  --resume-fs-name-xl: 22.2px;
+  --resume-fs-name-2xl: 26.7px;
+  --resume-fs-name-28: 31px;
+  --resume-fs-name-3xl: 32px;
+  --resume-fs-name-4xl: 38px;
+}
+
+[data-resume-font-scale="lg"] {
+  --resume-fs-body: 14.6px;
+  --resume-fs-secondary: 13.3px;
+  --resume-fs-micro: 12px;
+  --resume-fs-subtitle: 17px;
+  --resume-fs-base: 19px;
+  --resume-fs-h2: 14.6px;
+  --resume-fs-name-xl: 24.5px;
+  --resume-fs-name-2xl: 29.3px;
+  --resume-fs-name-28: 34px;
+  --resume-fs-name-3xl: 35px;
+  --resume-fs-name-4xl: 40px;
+}
+
+[data-resume-font-scale]:not([data-autofit-level="2"]):not([data-autofit-level="3"]):not([data-autofit-level="4"]) .document-page-sheet {
+  font-size: var(--resume-fs-body) !important;
+}
+
+[data-resume-font-scale] .document-page-sheet .text-xs,
+[data-resume-font-scale] .document-page-sheet .text-\[12px\],
+[data-resume-font-scale] .document-page-sheet .text-\[13px\],
+[data-resume-font-scale] .document-page-sheet .text-\[14\.5px\],
+[data-resume-font-scale] .document-page-sheet .text-\[15px\] {
+  font-size: var(--resume-fs-body);
+}
+
+[data-resume-font-scale] .document-page-sheet .text-\[11px\],
+[data-resume-font-scale] .document-page-sheet .text-\[11\.5px\] {
+  font-size: var(--resume-fs-secondary);
+}
+
+[data-resume-font-scale] .document-page-sheet .text-\[10px\],
+[data-resume-font-scale] .document-page-sheet .text-\[10\.5px\],
+[data-resume-font-scale] .document-page-sheet .text-\[9px\] {
+  font-size: var(--resume-fs-micro);
+}
+
+[data-resume-font-scale] .document-page-sheet .text-sm {
+  font-size: var(--resume-fs-subtitle);
+}
+
+[data-resume-font-scale] .document-page-sheet .text-base {
+  font-size: var(--resume-fs-base);
+}
+
+[data-resume-font-scale] .document-page-sheet h2.text-xs {
+  font-size: var(--resume-fs-h2);
+}
+
+[data-resume-font-scale] .document-page-sheet h2.text-\[11px\],
+[data-resume-font-scale] .document-page-sheet h2.text-\[10px\] {
+  font-size: var(--resume-fs-secondary);
+}
+
+[data-resume-font-scale] .document-page-sheet h1.text-xl {
+  font-size: var(--resume-fs-name-xl);
+}
+
+[data-resume-font-scale] .document-page-sheet h1.text-2xl {
+  font-size: var(--resume-fs-name-2xl);
+}
+
+[data-resume-font-scale] .document-page-sheet h1.text-\[28px\] {
+  font-size: var(--resume-fs-name-28);
+}
+
+[data-resume-font-scale] .document-page-sheet h1.text-3xl {
+  font-size: var(--resume-fs-name-3xl);
+}
+
+[data-resume-font-scale] .document-page-sheet h1.text-4xl {
+  font-size: var(--resume-fs-name-4xl);
+}
+
+/* Resume 2-Page Spacing Boost (only active when data-spacing-boost="true" with --autofit-boost > 0px;
+   adjusts vertical section/entry gaps only — never changes font-size, line-height, or page margins) */
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-6 {
+  margin-bottom: calc(24px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-5 {
+  margin-bottom: calc(20px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-4 {
+  margin-bottom: calc(16px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-3\.5 {
+  margin-bottom: calc(14px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-3 {
+  margin-bottom: calc(12px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-2\.5 {
+  margin-bottom: calc(10px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-2 {
+  margin-bottom: calc(8px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .pb-6 {
+  padding-bottom: calc(24px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .pb-5 {
+  padding-bottom: calc(20px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .pb-4 {
+  padding-bottom: calc(16px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .pb-3 {
+  padding-bottom: calc(12px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-6 > :not(:last-child) {
+  margin-block-end: calc(24px + var(--autofit-boost, 0px));
+  margin-bottom: calc(24px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-5 > :not(:last-child) {
+  margin-block-end: calc(20px + var(--autofit-boost, 0px));
+  margin-bottom: calc(20px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-4 > :not(:last-child) {
+  margin-block-end: calc(16px + var(--autofit-boost, 0px));
+  margin-bottom: calc(16px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3\.5 > :not(:last-child) {
+  margin-block-end: calc(14px + var(--autofit-boost, 0px));
+  margin-bottom: calc(14px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3 > :not(:last-child) {
+  margin-block-end: calc(12px + var(--autofit-boost, 0px));
+  margin-bottom: calc(12px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2\.5 > :not(:last-child) {
+  margin-block-end: calc(10px + var(--autofit-boost, 0px));
+  margin-bottom: calc(10px + var(--autofit-boost, 0px));
+}
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2 > :not(:last-child) {
+  margin-block-end: calc(8px + var(--autofit-boost, 0px));
+  margin-bottom: calc(8px + var(--autofit-boost, 0px));
+}
+
+/* Level 1 spacing boost overrides (for 2-page resumes settled at autofit level 1) */
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-6,
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-5,
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-4,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-6,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-5,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-4 {
+  margin-bottom: calc(10px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-3,
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-2\.5,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-3,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-2\.5 {
+  margin-bottom: calc(6px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-2,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .mb-2 {
+  margin-bottom: calc(8px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-6,
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-5,
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-4,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-6,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-5,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-4 {
+  padding-bottom: calc(10px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-3,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-3 {
+  padding-bottom: calc(12px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6 > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5 > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4 > :not(:last-child) {
+  margin-block-end: calc(8px + var(--autofit-boost, 0px)) !important;
+  margin-bottom: calc(8px + var(--autofit-boost, 0px)) !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5 > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3 > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5 > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5 > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2 > :not(:last-child) {
+  margin-block-end: calc(5px + var(--autofit-boost, 0px)) !important;
+  margin-bottom: calc(5px + var(--autofit-boost, 0px)) !important;
 }
 
 html, body {
@@ -345,3 +607,404 @@ html, body {
     display: none !important;
   }
 }
+
+/* ============================================================================
+   PHASE 1 PUBLIC WEBSITE DARK-BLUE THEME (.theme-dark)
+   Scoped strictly to screen media and public shell; excludes all documents,
+   template previews, hero preview card, print routes, and modals/dialogs.
+   ============================================================================ */
+@media screen {
+  html.theme-dark-root {
+    color-scheme: dark;
+    background-color: #08142C;
+  }
+
+  html.theme-dark-root body {
+    background: linear-gradient(180deg, #08142C 0%, #0B1B3A 100%);
+    background-attachment: fixed;
+    color: #F1F5F9;
+  }
+
+  .theme-dark {
+    color-scheme: dark;
+  }
+
+  .theme-dark ::selection {
+    background-color: rgba(56, 189, 248, 0.35);
+    color: #FFFFFF;
+  }
+
+  /* Restore light color-scheme inside excluded containers (documents, previews, modals, hero preview card) */
+  .theme-dark .document-page-sheet,
+  .theme-dark [data-template-preview],
+  .theme-dark #document-preview-root,
+  .theme-dark [role="dialog"],
+  .theme-dark .fixed.inset-0.z-50,
+  .theme-dark section.bg-surface.border-b .lg\:col-span-5 > .site-card {
+    color-scheme: light;
+  }
+
+  /* Unlayered override matching unlayered .site-card / .site-card-hover in src/index.css */
+  .theme-dark .site-card:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card) {
+    background-color: #0F2347;
+    border-color: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 2px 6px rgba(2, 8, 23, 0.35), 0 14px 32px -14px rgba(2, 8, 23, 0.55);
+  }
+
+  .theme-dark .site-card-hover:hover:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card) {
+    border-color: rgba(56, 189, 248, 0.28);
+    box-shadow: 0 6px 18px rgba(2, 8, 23, 0.45), 0 22px 44px -16px rgba(2, 8, 23, 0.72);
+  }
+}
+
+@layer utilities {
+  @media screen {
+    /* 1. Page Shell & Section Backdrops */
+    .theme-dark.bg-slate-50,
+    .theme-dark .bg-surface:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, input, select, textarea) {
+      background: linear-gradient(180deg, #08142C 0%, #0B1B3A 100%);
+      color: #F1F5F9;
+    }
+
+    .theme-dark section.bg-surface {
+      background: linear-gradient(180deg, #08142C 0%, #0B1B3A 100%);
+    }
+
+    /* 2. Cards & Elevated Surfaces */
+    /* Generic white cards / panels / popovers / nav drawer */
+    .theme-dark .bg-white:not(button, a, input, select, textarea, .document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"]) {
+      background-color: #0F2347;
+    }
+
+    /* Header & Mobile Bottom Bar translucent dark navy */
+    .theme-dark header.bg-white\/95 {
+      background-color: rgba(8, 20, 44, 0.92);
+      border-bottom-color: rgba(255, 255, 255, 0.10);
+    }
+
+    .theme-dark .bg-white\/95:not(header, .document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      background-color: rgba(8, 20, 44, 0.94);
+    }
+
+    .theme-dark #mobile-nav-drawer {
+      background-color: #0B1B3A;
+      border-top-color: rgba(255, 255, 255, 0.08);
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .theme-dark #desktop-create-chooser,
+    .theme-dark #mobile-create-chooser {
+      background-color: #0F2347;
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 44px -10px rgba(2, 8, 23, 0.72);
+    }
+
+    /* Chips, Tracks & Subtle Translucent Surfaces */
+    .theme-dark .bg-slate-50:not(.theme-dark, input, select, textarea, .document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .bg-slate-50\/60:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .theme-dark .bg-slate-100:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      background-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .theme-dark .bg-slate-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Elevated CTA Banner on HomePage (.bg-navy.rounded-3xl) */
+    .theme-dark div.bg-navy.rounded-3xl {
+      background: linear-gradient(135deg, #132B57 0%, #0F2347 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* 3. Borders & Dividers (white at 10-14%) */
+    .theme-dark .border-slate-100:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      border-color: rgba(255, 255, 255, 0.10);
+    }
+
+    .theme-dark .border-slate-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"]),
+    .theme-dark .border-slate-200\/80:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .border-slate-200\/90:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"]),
+    .theme-dark .border-b-slate-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .theme-dark .border-slate-300:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .theme-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(255, 255, 255, 0.10);
+    }
+
+    /* 4. Typography & Contrast Remapping */
+    .theme-dark .text-navy:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, div.bg-navy.rounded-3xl button.bg-white, div.bg-navy.rounded-3xl button.bg-white *, .bg-amber-500),
+    .theme-dark .text-slate-900:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .text-slate-800:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #F1F5F9;
+    }
+
+    /* Brand Logo Wordmark on dark surfaces (Navbar + AboutPage hero) */
+    .theme-dark .text-\[\#0B1B3A\]:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #FFFFFF;
+    }
+
+    .theme-dark .text-\[\#0066FF\]:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #38BDF8;
+    }
+
+    .theme-dark .text-slate-700:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"], [role="status"] *) {
+      color: #CBD5E1;
+    }
+
+    .theme-dark .text-slate-600:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"], [role="status"] *) {
+      color: #A9B8D0;
+    }
+
+    .theme-dark .text-slate-500:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .text-slate-400:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, [role="status"], [role="status"] *) {
+      color: #94A3B8;
+    }
+
+    /* Decorative step numbers (01, 02, 03) readable on dark cards (>= 3:1 large text) */
+    .theme-dark .text-navy\/20 {
+      color: #7C96BF;
+    }
+
+    /* 5. Brand & Accent Text Tints for Dark Readability */
+    .theme-dark .text-brand:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, div.bg-navy.rounded-3xl button.bg-white, div.bg-navy.rounded-3xl button.bg-white *) {
+      color: #38BDF8;
+    }
+
+    .theme-dark .after\:bg-brand::after {
+      background-color: #38BDF8;
+    }
+
+    .theme-dark .text-resume:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #60A5FA;
+    }
+
+    .theme-dark .text-matrimonial:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #FB7185;
+    }
+
+    .theme-dark .text-matrimonial-gold:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #FBBF24;
+    }
+
+    .theme-dark .text-cover-letter:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      color: #2DD4BF;
+    }
+
+    .theme-dark .text-\[\#5B4BDB\]:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-indigo-600:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      color: #93C5FD;
+    }
+
+    .theme-dark .text-emerald-600:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-emerald-700:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-emerald-800:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-emerald-900:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      color: #6EE7B7;
+    }
+
+    .theme-dark .text-rose-600:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-rose-800:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-rose-950:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      color: #FDA4AF;
+    }
+
+    .theme-dark .text-amber-600:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-amber-800:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-amber-900:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .text-amber-950:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      color: #FCD34D;
+    }
+
+    /* 6. Semantic Tinted Callouts & Icon Badges on Dark */
+    .theme-dark .bg-emerald-50:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      background-color: rgba(16, 185, 129, 0.13);
+    }
+    .theme-dark .border-emerald-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .theme-dark .bg-amber-50:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-amber-50\/70:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      background-color: rgba(245, 158, 11, 0.13);
+    }
+    .theme-dark .border-amber-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    .theme-dark .bg-rose-50:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-rose-50\/30:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-rose-50\/40:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-rose-100\/80:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      background-color: rgba(244, 63, 94, 0.14);
+    }
+    .theme-dark .border-rose-200:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .border-rose-300:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      border-color: rgba(251, 113, 133, 0.30);
+    }
+
+    .theme-dark .bg-indigo-50:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-indigo-50\/60:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      background-color: rgba(99, 102, 241, 0.16);
+    }
+    .theme-dark .border-indigo-100:not(.document-page-sheet, .document-page-sheet *, [data-template-preview], [data-template-preview] *, #document-preview-root, #document-preview-root *, [role="dialog"], [role="dialog"] *, .fixed.inset-0.z-50, .fixed.inset-0.z-50 *) {
+      border-color: rgba(129, 140, 248, 0.28);
+    }
+
+    .theme-dark .bg-resume\/10:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-brand\/8:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-brand\/6:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: rgba(56, 189, 248, 0.14);
+    }
+
+    .theme-dark .bg-cover-letter\/10:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: rgba(45, 212, 191, 0.14);
+    }
+
+    .theme-dark .bg-matrimonial\/10:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: rgba(251, 113, 133, 0.15);
+    }
+
+    /* 7. Buttons & Interactive States */
+    /* Primary brand CTAs keep #0066FF + white text + subtle blue glow */
+    .theme-dark .bg-brand:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-resume:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #0066FF;
+      color: #FFFFFF;
+      box-shadow: 0 6px 22px -6px rgba(0, 102, 255, 0.55);
+    }
+
+    .theme-dark .bg-brand:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .bg-resume:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #0055D6;
+    }
+
+    /* Teal solid CTA buttons darkened slightly for >= 4.5:1 AA contrast with white text */
+    .theme-dark .bg-cover-letter:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #0F766E;
+      color: #FFFFFF;
+    }
+
+    /* Secondary white buttons & active segmented tabs -> elevated dark blue */
+    .theme-dark :is(button, a).bg-white:not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, div.bg-navy.rounded-3xl *) {
+      background-color: #132B57;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .theme-dark :is(button, a).bg-white:hover:not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, div.bg-navy.rounded-3xl *) {
+      background-color: #1B396E;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    /* Preserve crisp white primary button inside HomePage final CTA banner */
+    .theme-dark div.bg-navy.rounded-3xl button.bg-white {
+      background-color: #FFFFFF;
+      color: #0B1B3A;
+    }
+
+    .theme-dark div.bg-navy.rounded-3xl button.bg-white:hover {
+      background-color: #E2E8F0;
+    }
+
+    .theme-dark div.bg-navy.rounded-3xl button.bg-white .text-brand {
+      color: #0066FF;
+    }
+
+    /* Dark-fill secondary buttons (bg-navy / bg-slate-900) lifted above #0F2347 cards */
+    .theme-dark :is(button, a).bg-navy:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark :is(button, a).bg-slate-900:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #1B376B;
+      color: #F1F5F9;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .theme-dark :is(button, a).bg-navy:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark :is(button, a).bg-slate-900:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #244787;
+    }
+
+    /* Hover Surface & Text States */
+    .theme-dark .hover\:bg-slate-50:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .hover\:bg-slate-100:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *, div.bg-navy.rounded-3xl *) {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .theme-dark .hover\:bg-slate-200:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *) {
+      background-color: rgba(255, 255, 255, 0.13);
+    }
+
+    .theme-dark .hover\:text-navy:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *, section.bg-surface.border-b .lg\:col-span-5 > .site-card *),
+    .theme-dark .hover\:text-slate-800:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      color: #FFFFFF;
+    }
+
+    .theme-dark .hover\:text-brand:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .hover\:text-brand-hover:hover:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *),
+    .theme-dark .group:hover .group-hover\:text-brand:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      color: #38BDF8;
+    }
+
+    .theme-dark .group:hover .group-hover\:text-resume:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      color: #60A5FA;
+    }
+
+    .theme-dark .group:hover .group-hover\:text-matrimonial:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      color: #FB7185;
+    }
+
+    .theme-dark .group:hover .group-hover\:text-cover-letter:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      color: #2DD4BF;
+    }
+
+    /* 8. Form Controls (Inputs, Selects, Textareas) */
+    .theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #0F2347;
+      border-color: rgba(255, 255, 255, 0.15);
+      color: #FFFFFF;
+    }
+
+    .theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover:not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus:not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      background-color: #132B57;
+      border-color: #38BDF8;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .theme-dark :is(input, textarea):not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *)::placeholder {
+      color: #7C8DA8;
+    }
+
+    .theme-dark select:not(.document-page-sheet *, [data-template-preview] *, #document-preview-root *, [role="dialog"] *, .fixed.inset-0.z-50 *) option {
+      background-color: #0F2347;
+      color: #F1F5F9;
+    }
+
+    .theme-dark input[type="checkbox"]:not([role="dialog"] *, .fixed.inset-0.z-50 *) {
+      accent-color: #38BDF8;
+    }
+
+    /* Visible sky-blue focus ring for keyboard navigation */
+    .theme-dark :is(a, button, [tabindex]):focus-visible:not(.document-page-sheet *, [data-template-preview] *, [role="dialog"] *, .fixed.inset-0.z-50 *) {
+      outline: 2px solid #38BDF8;
+      outline-offset: 2px;
+    }
+
+    /* Restore Purchase "OR" divider pill inside white-remapped card */
+    .theme-dark span.bg-white.px-3 {
+      background-color: #0F2347;
+      color: #94A3B8;
+    }
+  }
+}
+

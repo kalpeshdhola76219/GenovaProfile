@@ -329,7 +329,8 @@ async function main(): Promise<void> {
     const overfullMetrics = await getPreviewMetrics(page);
     assert.strictEqual(overfullMetrics.sheetCount, 2, 'Overfull resume must render at most 2 sheets');
     assert.strictEqual(overfullMetrics.isOverfullAttr, true, 'Overfull resume must set isOverfull=true');
-    assert.strictEqual(overfullMetrics.autofitLevel, 4, 'Must try autofit compaction levels 1..4 first');
+    // font-shrink disabled, only spacing Level 1
+    assert.strictEqual(overfullMetrics.autofitLevel, 1, 'Resume font-shrink is disabled; must stop at spacing Level 1');
     assert.strictEqual(overfullMetrics.bannerText, OVERFULL_MESSAGE, 'Warning banner above preview must match exact copy');
 
     // Attempt Download PDF while overfull -> blocked, no /api/export-pdf call, export notice shows message

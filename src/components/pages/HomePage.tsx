@@ -157,7 +157,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="site-shell bg-surface text-navy space-y-20 sm:space-y-24 pb-24 lg:pb-20 overflow-x-hidden">
         {/* 1. Clean Hero Section */}
         <section className="relative pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24 bg-surface border-b border-slate-200/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="site-container">
             <div className="lg:grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* Left Column (7 cols) */}
               <div className="lg:col-span-7 space-y-6 text-left relative z-20">
@@ -343,7 +343,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* 2. Three Large Document-Type Entry Cards */}
-        <motion.section {...fadeUpProps} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section {...fadeUpProps} className="site-container">
           <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12 space-y-2.5">
             <p className="text-xs font-semibold text-brand">Our Creation Suite</p>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-navy text-balance">
@@ -492,7 +492,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 3. Live Featured Template Showcase */}
-        <motion.section {...fadeUpProps} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section {...fadeUpProps} className="site-container">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
             <div className="space-y-1">
               <p className="text-xs font-semibold text-brand">Handpicked Bestsellers</p>
@@ -565,7 +565,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 4. 3-Step "How It Works" */}
-        <motion.section {...fadeUpProps} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section {...fadeUpProps} className="site-container">
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 space-y-2">
             <p className="text-xs font-semibold text-brand">Effortless Workflow</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
@@ -606,7 +606,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 5. Transparent One-Time Export Pricing (INR) */}
-        <motion.section {...fadeUpProps} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section {...fadeUpProps} className="site-container">
           <div className="text-center max-w-3xl mx-auto mb-10 space-y-2.5">
             <p className="text-xs font-semibold text-brand">
               Transparent INR Pricing &middot; Zero Subscriptions
@@ -747,7 +747,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 6. Accordion FAQ Section */}
-        <motion.section id="faq" {...fadeUpProps} className="scroll-mt-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section id="faq" {...fadeUpProps} className="scroll-mt-24 site-container">
           <div className="text-center mb-10 space-y-1.5">
             <p className="text-xs font-semibold text-brand">Got Questions?</p>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy">
@@ -787,7 +787,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </motion.section>
 
         {/* 7. Final Call-to-Action (Clean Deep Navy Section with White Button) */}
-        <motion.section {...fadeUpProps} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.section {...fadeUpProps} className="site-container">
           <div className="bg-navy rounded-3xl p-8 sm:p-14 text-center text-white space-y-6 shadow-[0_20px_50px_-20px_rgba(11,27,58,0.45)] border border-white/10">
             <div className="max-w-2xl mx-auto space-y-3">
               <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight text-balance">

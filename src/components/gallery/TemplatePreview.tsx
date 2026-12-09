@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { TemplateMetadata, DocumentData } from '../../types/document';
 import { getPreviewDataForTemplate } from '../../data/previewSampleData';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
+import { resolveResumeFontSizeKey } from '../../templates/resume/resumeTemplateUtils';
 import { applyBiodataTheme } from '../../utils/biodataTheme';
 
 interface TemplatePreviewProps {
@@ -153,6 +154,11 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
       ) : (
         <TemplateErrorBoundary templateName={template.name} color={template.primaryColorSample}>
           <div
+            data-resume-font-scale={
+              template.type === 'resume'
+                ? resolveResumeFontSizeKey(previewData.customization?.fontSize)
+                : undefined
+            }
             style={{
               width: '794px',
               minHeight: '1123px',

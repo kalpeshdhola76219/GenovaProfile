@@ -10,7 +10,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
     <footer className="site-shell bg-navy text-slate-300 text-xs border-t border-white/10 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-24 lg:pb-12">
+      <div className="site-container pt-14 pb-24 lg:pb-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
           {/* Brand Info & Merchant Address (2 cols on lg) */}
           <div className="space-y-4 lg:col-span-2">

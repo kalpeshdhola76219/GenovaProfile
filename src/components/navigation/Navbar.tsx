@@ -247,7 +247,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="site-shell sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-5 xl:px-8 relative">
+        <div className="site-container relative">
           <div className="flex items-center justify-between h-16 lg:h-[72px] gap-2 lg:gap-3 xl:gap-4">
             {/* LEFT: GenovaProfile Custom Logo */}
             <div className="flex items-center shrink-0">

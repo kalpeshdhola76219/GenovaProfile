@@ -4,6 +4,76 @@ import { sanitizeDocumentTextFields, sanitizeText } from '../../utils/textSaniti
 
 export { sanitizeDocumentTextFields, sanitizeText };
 
+export type ResumeFontSizeKey = 'sm' | 'base' | 'lg';
+
+export interface ResumeFontSizeTokens {
+  body: string;
+  secondary: string;
+  micro: string;
+  subtitle: string;
+  baseLead: string;
+  h2: string;
+  nameXl: string;
+  name2xl: string;
+  name28: string;
+  name3xl: string;
+  name4xl: string;
+}
+
+/**
+ * Central resume typography scale shared across all 21 resume templates,
+ * live preview, gallery previews, and /print-export PDF generation.
+ * - 'sm': compact (matches prior 'base': 12px/9pt body, 11px secondary, 24px/18pt name)
+ * - 'base': new default (13.3px/10pt body, 12px/9pt secondary, 26.7px/20pt name)
+ * - 'lg': large (14.6px/11pt body, 13.3px/10pt secondary, 29.3px/22pt name)
+ */
+export const RESUME_FONT_SIZE_SCALE: Record<ResumeFontSizeKey, ResumeFontSizeTokens> = {
+  sm: {
+    body: '12px',
+    secondary: '11px',
+    micro: '10px',
+    subtitle: '14px',
+    baseLead: '16px',
+    h2: '12px',
+    nameXl: '20px',
+    name2xl: '24px',
+    name28: '28px',
+    name3xl: '30px',
+    name4xl: '36px',
+  },
+  base: {
+    body: '13.3px',
+    secondary: '12px',
+    micro: '11px',
+    subtitle: '15.5px',
+    baseLead: '17.5px',
+    h2: '13.3px',
+    nameXl: '22.2px',
+    name2xl: '26.7px',
+    name28: '31px',
+    name3xl: '32px',
+    name4xl: '38px',
+  },
+  lg: {
+    body: '14.6px',
+    secondary: '13.3px',
+    micro: '12px',
+    subtitle: '17px',
+    baseLead: '19px',
+    h2: '14.6px',
+    nameXl: '24.5px',
+    name2xl: '29.3px',
+    name28: '34px',
+    name3xl: '35px',
+    name4xl: '40px',
+  },
+};
+
+export const resolveResumeFontSizeKey = (fontSize?: string | null): ResumeFontSizeKey => {
+  if (fontSize === 'sm' || fontSize === 'lg') return fontSize;
+  return 'base';
+};
+
 export const joinNonEmpty = (
   parts: Array<string | undefined | null>,
   separator = ' • '

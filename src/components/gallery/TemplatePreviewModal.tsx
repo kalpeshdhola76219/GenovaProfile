@@ -10,6 +10,7 @@ import {
 } from '../../data/sampleData';
 import { getPreviewDataForTemplate } from '../../data/previewSampleData';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
+import { resolveResumeFontSizeKey } from '../../templates/resume/resumeTemplateUtils';
 import { applyBiodataTheme } from '../../utils/biodataTheme';
 import { OnePageFit } from '../preview/OnePageFit';
 import {
@@ -301,6 +302,11 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div
+            data-resume-font-scale={
+              template.type === 'resume'
+                ? resolveResumeFontSizeKey(previewData.customization?.fontSize)
+                : undefined
+            }
             className={`transition-transform duration-150 origin-top-left rounded-sm${isBiodata ? '' : ' shadow-2xl'}`}
             style={{
               transform: `scale(${zoom})`,
