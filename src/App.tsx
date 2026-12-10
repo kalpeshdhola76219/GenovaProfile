@@ -104,6 +104,7 @@ export default function App() {
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState<boolean>(false);
+  const [isChangingTemplateInBuilder, setIsChangingTemplateInBuilder] = useState<boolean>(false);
 
   const isDarkPublicPage = THEME_DARK_PUBLIC && PUBLIC_DARK_PAGES.has(currentPage);
 
@@ -144,6 +145,7 @@ export default function App() {
       if (resolved === 'restore') {
         setIsRestoreModalOpen(true);
       }
+      setIsChangingTemplateInBuilder(false);
       setCurrentPage(resolved);
     };
 
@@ -159,6 +161,7 @@ export default function App() {
   }, []);
 
   const navigateTo = (page: string) => {
+    setIsChangingTemplateInBuilder(false);
     if (page === 'restore') {
       setIsRestoreModalOpen(true);
       navigateToPath('/restore');
@@ -218,8 +221,18 @@ export default function App() {
     }
   };
 
-  // When a template is clicked from gallery
-  const handleSelectTemplate = (template: TemplateMetadata) => {
+  // When a template is chosen from the gallery / Home / Create flow: ALWAYS create a new blank document
+  const handleCreateFromTemplate = (template: TemplateMetadata) => {
+    const newDoc = sanitizeDocument(storageService.createNewDocument(template.type, template.id));
+    setBuilderPendingAction(null);
+    setBuilderAutoCheckout(false);
+    setBuilderIsPaid(false);
+    setActiveDocument(newDoc);
+    navigateTo('builder');
+  };
+
+  // When changing template from INSIDE the builder: preserve all user data on the active document
+  const handleChangeTemplateInBuilder = (template: TemplateMetadata) => {
     if (activeDocument && activeDocument.type === template.type) {
       const updated = sanitizeDocument({
         ...activeDocument,
@@ -228,11 +241,24 @@ export default function App() {
       });
       setActiveDocument(updated);
       storageService.saveDocument(updated);
-    } else {
-      const newDoc = sanitizeDocument(storageService.createNewDocument(template.type, template.id));
-      setActiveDocument(newDoc);
+      navigateTo('builder');
+      return;
     }
-    navigateTo('builder');
+    handleCreateFromTemplate(template);
+  };
+
+  // Open the template gallery specifically to switch the active builder document's template
+  const handleOpenTemplatesFromBuilder = (type: DocumentType) => {
+    const targetPage =
+      type === 'biodata'
+        ? 'biodata-templates'
+        : type === 'cover-letter'
+        ? 'cover-letter-templates'
+        : 'resume-templates';
+    const cleanPath = PAGE_TO_PATH_MAP[targetPage] || `/${targetPage}`;
+    navigateToPath(cleanPath);
+    setIsChangingTemplateInBuilder(true);
+    setCurrentPage(targetPage);
   };
 
   // Open existing document from dashboard
@@ -315,8 +341,10 @@ export default function App() {
             </div>
             <TemplateGallery
               initialType="resume"
-              onSelectTemplate={handleSelectTemplate}
-              currentDocumentData={activeDocument}
+              onSelectTemplate={
+                isChangingTemplateInBuilder ? handleChangeTemplateInBuilder : handleCreateFromTemplate
+              }
+              currentDocumentData={isChangingTemplateInBuilder ? activeDocument : null}
             />
           </div>
         )}
@@ -325,8 +353,10 @@ export default function App() {
           <TemplateGalleryPage
             key="biodata-templates"
             initialType="biodata"
-            onSelectTemplate={handleSelectTemplate}
-            currentDocumentData={activeDocument}
+            onSelectTemplate={
+              isChangingTemplateInBuilder ? handleChangeTemplateInBuilder : handleCreateFromTemplate
+            }
+            currentDocumentData={isChangingTemplateInBuilder ? activeDocument : null}
           />
         )}
 
@@ -334,8 +364,10 @@ export default function App() {
           <TemplateGalleryPage
             key="resume-templates"
             initialType="resume"
-            onSelectTemplate={handleSelectTemplate}
-            currentDocumentData={activeDocument}
+            onSelectTemplate={
+              isChangingTemplateInBuilder ? handleChangeTemplateInBuilder : handleCreateFromTemplate
+            }
+            currentDocumentData={isChangingTemplateInBuilder ? activeDocument : null}
           />
         )}
 
@@ -343,8 +375,10 @@ export default function App() {
           <TemplateGalleryPage
             key="cover-letter-templates"
             initialType="cover-letter"
-            onSelectTemplate={handleSelectTemplate}
-            currentDocumentData={activeDocument}
+            onSelectTemplate={
+              isChangingTemplateInBuilder ? handleChangeTemplateInBuilder : handleCreateFromTemplate
+            }
+            currentDocumentData={isChangingTemplateInBuilder ? activeDocument : null}
           />
         )}
 
@@ -381,7 +415,7 @@ export default function App() {
                 setBuilderIsPaid(false);
                 navigateTo('dashboard');
               }}
-              onOpenTemplates={() => navigateTo('cover-letter-templates')}
+              onOpenTemplates={() => handleOpenTemplatesFromBuilder('cover-letter')}
               onDocumentChange={(updated) => setActiveDocument(updated)}
               initialPendingAction={builderPendingAction}
               autoOpenCheckout={builderAutoCheckout}
@@ -397,10 +431,7 @@ export default function App() {
                 setBuilderIsPaid(false);
                 navigateTo('dashboard');
               }}
-              onOpenTemplates={() => {
-                if (activeDocument.type === 'biodata') navigateTo('biodata-templates');
-                else navigateTo('resume-templates');
-              }}
+              onOpenTemplates={() => handleOpenTemplatesFromBuilder(activeDocument.type)}
               onDocumentChange={(updated) => setActiveDocument(updated)}
               initialPendingAction={builderPendingAction}
               autoOpenCheckout={builderAutoCheckout}

@@ -9,9 +9,16 @@ import { ResumeForm } from '../forms/ResumeForm';
 import { TemplateRenderer } from '../preview/TemplateRenderer';
 import { PreviewToolbar } from '../preview/PreviewToolbar';
 import { DocumentCustomizer } from '../preview/DocumentCustomizer';
+import { SampleDataButton } from './SampleDataButton';
 import { getTemplateById } from '../../templates/registry';
 import { RazorpayCheckoutFlow } from '../payment/RazorpayCheckoutFlow';
 import { isSampleDocumentId, generateUniqueDocumentId } from '../../utils/documentId';
+import {
+  isDocumentEmpty,
+  buildSampleFilledDocument,
+  clearToEmptyDocument,
+  hasUserEditedSampleData,
+} from '../../utils/documentEmpty';
 import { loadFontsForPreviewAndNotify } from '../../utils/fontsReadySignal';
 import {
   ArrowLeft,
@@ -102,8 +109,14 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(doc.title);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
-  const [exportError, setExportError] = useState<{ message: string; action: 'pdf' | 'png' | 'print' } | null>(null);
+  const [exportError, setExportError] = useState<{
+    message: string;
+    action: 'pdf' | 'png' | 'print' | 'validation';
+  } | null>(null);
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
+  const [showRemoveSampleConfirm, setShowRemoveSampleConfirm] = useState(false);
+  const isEmptyDoc = isDocumentEmpty(doc);
+  const isSampleDataActive = Boolean(doc.sampleDataActive) && !isEmptyDoc;
 
   const RESUME_OVERFULL_MESSAGE =
     'Overfull: your resume does not fit in 2 pages. Content beyond page 2 is not shown. Please shorten your summary, bullets or skills.';
@@ -258,7 +271,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           status: 'draft' as const,
         }
       : cleanText;
-    const clean =
+    let clean =
       withUniqueId.type === 'resume'
         ? {
             ...withUniqueId,
@@ -266,7 +279,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             achievements: [],
           }
         : withUniqueId;
-    if (clean.id !== docRef.current.id) {
+    if (clean.sampleDataActive && isDocumentEmpty(clean)) {
+      const { sampleDataActive: _cleared, ...withoutFlag } = clean;
+      clean = withoutFlag;
+      storageService.saveDocument(clean);
+    } else if (clean.id !== docRef.current.id) {
       storageService.saveDocument(clean);
     }
     invalidatePreparedBlob(true);
@@ -284,6 +301,31 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       setSaveSuccessNotice(true);
       setTimeout(() => setSaveSuccessNotice(false), 2500);
     }, 300);
+  };
+
+  const applySampleClearedDocument = () => {
+    const cleared = clearToEmptyDocument(docRef.current);
+    setShowRemoveSampleConfirm(false);
+    setExportError(null);
+    storageService.saveDocument(cleared);
+    handleDocumentChange(cleared);
+  };
+
+  const handleToggleSampleData = () => {
+    const current = docRef.current;
+    const active = Boolean(current.sampleDataActive) && !isDocumentEmpty(current);
+    if (!active) {
+      const filled = buildSampleFilledDocument(current);
+      setExportError(null);
+      storageService.saveDocument(filled);
+      handleDocumentChange(filled);
+      return;
+    }
+    if (hasUserEditedSampleData(current)) {
+      setShowRemoveSampleConfirm(true);
+      return;
+    }
+    applySampleClearedDocument();
   };
 
   // Direct export execution
@@ -623,9 +665,21 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     setTimeout(() => setExportSuccess(null), 3500);
   };
 
+  const EMPTY_DOC_VALIDATION_MESSAGE =
+    doc.type === 'biodata'
+      ? 'Please enter your profile details before downloading.'
+      : 'Please enter your resume details before downloading.';
+
   // Download Trigger: If prepared blob matches, download immediately without html2canvas.
   // Otherwise, fallback build with full-screen "Preparing..." overlay.
   const handleDownloadPDF = async () => {
+    if (isDocumentEmpty(docRef.current)) {
+      setExportError({
+        message: EMPTY_DOC_VALIDATION_MESSAGE,
+        action: 'validation',
+      });
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -651,6 +705,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const handleDownloadPNG = async () => {
+    if (isDocumentEmpty(docRef.current)) {
+      setExportError({
+        message: EMPTY_DOC_VALIDATION_MESSAGE,
+        action: 'validation',
+      });
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -675,6 +736,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const handlePrint = async () => {
+    if (isDocumentEmpty(docRef.current)) {
+      setExportError({
+        message: EMPTY_DOC_VALIDATION_MESSAGE,
+        action: 'validation',
+      });
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -709,7 +777,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const effectiveIsExportingPNG = isExportingPNG || (isExternalExporting && externalExportingType === 'png');
 
   return (
-    <div className={`min-h-screen bg-slate-100 flex flex-col pb-14 lg:pb-0 ${isFullscreen ? 'fixed inset-0 z-50 overflow-hidden !pb-0' : ''}`}>
+    <div className={`min-h-screen bg-slate-100 flex flex-col overflow-x-hidden pb-14 lg:pb-0 ${isFullscreen ? 'fixed inset-0 z-50 overflow-hidden !pb-0' : ''}`}>
       {/* Top Builder Navigation */}
       <header className="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 builder-nav no-print">
         <div className="flex items-center gap-3">
@@ -854,7 +922,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           </div>
         )}
 
-        {/* Right Quick Template Info & Mobile Switcher */}
+        {/* Right Quick Template Info */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>Template: <strong className="text-slate-800">{currentTemplate?.name || 'Standard'}</strong></span>
@@ -866,30 +934,41 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               Change Template
             </button>
           </div>
-
-          {/* Mobile View Toggle */}
-          <div className="flex lg:hidden bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setMobileView('form')}
-              className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
-                mobileView === 'form' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Edit Form
-            </button>
-            <button
-              type="button"
-              onClick={handleSwitchToPreview}
-              className={`px-3 py-1 rounded-md transition-all cursor-pointer ${
-                mobileView === 'preview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Preview
-            </button>
-          </div>
         </div>
       </header>
+
+      {/* Mobile & Tablet Tab Switcher + Sample Data Row (< lg) */}
+      <div
+        data-builder-mobile-tabs="true"
+        className="lg:hidden bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 flex-nowrap no-print"
+      >
+        <div className="inline-flex items-center h-10 bg-slate-100 p-0.5 rounded-xl text-xs font-semibold shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileView('form')}
+            className={`h-9 px-3 rounded-[10px] transition-all cursor-pointer whitespace-nowrap flex items-center ${
+              mobileView === 'form' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Edit Form
+          </button>
+          <button
+            type="button"
+            onClick={handleSwitchToPreview}
+            className={`h-9 px-3 rounded-[10px] transition-all cursor-pointer whitespace-nowrap flex items-center ${
+              mobileView === 'preview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Preview
+          </button>
+        </div>
+
+        <SampleDataButton
+          visible={isEmptyDoc || isSampleDataActive}
+          active={isSampleDataActive}
+          onClick={handleToggleSampleData}
+        />
+      </div>
 
       {/* Top Banner when editor opens with paid=true or while preparing/ready/error */}
       {(paid || isPreparingBlob || preparedBlob || isDocumentEditedSinceBuild || (hasBackgroundBuildFailed && exportError)) && (
@@ -981,17 +1060,27 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           }`}
         >
           <div className="max-w-xl mx-auto space-y-6">
-            <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
+            <div className="border-b border-slate-100 pb-3 space-y-1">
+              <div
+                data-builder-form-header-row="true"
+                className="flex items-center justify-between gap-3 flex-nowrap"
+              >
+                <h2 className="text-base font-extrabold text-slate-900 truncate min-w-0">
                   {doc.type === 'biodata'
                     ? 'Matrimonial Profile Information'
                     : 'Resume Details'}
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Information entered here populates into all templates automatically.
-                </p>
+                <div className="hidden lg:flex shrink-0">
+                  <SampleDataButton
+                    visible={isEmptyDoc || isSampleDataActive}
+                    active={isSampleDataActive}
+                    onClick={handleToggleSampleData}
+                  />
+                </div>
               </div>
+              <p className="text-xs text-slate-500">
+                Information entered here populates into all templates automatically.
+              </p>
             </div>
 
             {doc.type === 'biodata' ? (
@@ -1105,7 +1194,9 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-rose-300 shrink-0 mt-0.5" />
             <div className="space-y-2 flex-1">
-              <div className="font-bold text-sm">Export Notice</div>
+              <div className="font-bold text-sm">
+                {exportError.action === 'validation' ? 'Required Details Missing' : 'Export Notice'}
+              </div>
               <p className="text-xs text-rose-100 leading-relaxed">{exportError.message}</p>
               <div className="flex items-center gap-2 pt-1">
                 {exportError.action === 'pdf' && !isResumeOverfullBlocked() && (
@@ -1273,6 +1364,51 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 {effectiveIsExportingPNG ? 'Preparing your HD Image...' : 'Preparing high-quality PDF…'}
               </h3>
               <p className="text-xs text-slate-400">Preparing your high-quality PDF</p>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Confirm removing edited sample data modal */}
+      {showRemoveSampleConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sample-remove-title"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print"
+          onClick={() => setShowRemoveSampleConfirm(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-4 h-4" />
+              </div>
+              <div className="space-y-1">
+                <h3 id="sample-remove-title" className="text-sm font-bold text-slate-900">
+                  Remove sample data?
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Remove sample data? Your edits in this document will be cleared.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowRemoveSampleConfirm(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={applySampleClearedDocument}
+                className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors shadow-xs cursor-pointer"
+              >
+                Remove sample data
+              </button>
             </div>
           </div>
         </div>

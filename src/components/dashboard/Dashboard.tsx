@@ -142,15 +142,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <Heart className="w-4 h-4 text-rose-600" />
             <span>+ Matrimonial Profile</span>
           </button>
-          <button
-            type="button"
-            onClick={() => { window.location.hash = 'restore'; }}
-            className="px-4 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-            title="Restore a purchased document from another phone or browser"
-          >
-            <RotateCcw className="w-4 h-4 text-indigo-600" />
-            <span>Restore Purchase</span>
-          </button>
         </div>
       </div>
 

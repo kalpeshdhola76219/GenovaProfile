@@ -6,7 +6,6 @@ import {
   FileText,
   Mail,
   Plus,
-  RotateCcw,
   ArrowRight,
 } from 'lucide-react';
 import { GenovaDocLogo } from '../common/GenovaDocLogo';
@@ -304,47 +303,24 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </nav>
 
-            {/* RIGHT: My Documents + Restore purchase + Highlighted Create button (Desktop lg and up) */}
-            <div className="hidden lg:flex items-center gap-2.5 xl:gap-5 shrink-0">
-              <div className="flex items-center gap-2 xl:gap-3.5">
-                <a
-                  href="/dashboard"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsCreateChooserOpen(false);
-                    onNavigate('dashboard');
-                  }}
-                  aria-current={currentPage === 'dashboard' ? 'page' : undefined}
-                  className={`relative text-[13px] xl:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-0.5 xl:px-1 py-1.5 ${
-                    currentPage === 'dashboard'
-                      ? 'text-brand after:content-[""] after:absolute after:left-0.5 xl:after:left-1 after:right-0.5 xl:after:right-1 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand'
-                      : 'text-slate-700 hover:text-navy'
-                  }`}
-                >
-                  My Documents
-                </a>
-
-                <span className="h-3.5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
-
-                <a
-                  href="/restore"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsCreateChooserOpen(false);
-                    onNavigate('restore');
-                  }}
-                  aria-current={currentPage === 'restore' ? 'page' : undefined}
-                  className={`text-[11px] xl:text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-0.5 xl:px-1 py-1 ${
-                    currentPage === 'restore'
-                      ? 'text-brand font-semibold'
-                      : 'text-slate-500 hover:text-brand'
-                  }`}
-                  title="Restore a purchased template on this device"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 hidden xl:inline-block" />
-                  <span>Restore purchase</span>
-                </a>
-              </div>
+            {/* RIGHT: My Documents + Highlighted Create button (Desktop lg and up) */}
+            <div className="hidden lg:flex items-center gap-3.5 xl:gap-5 shrink-0">
+              <a
+                href="/dashboard"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setIsCreateChooserOpen(false);
+                  onNavigate('dashboard');
+                }}
+                aria-current={currentPage === 'dashboard' ? 'page' : undefined}
+                className={`relative text-[13px] xl:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-lg px-0.5 xl:px-1 py-1.5 ${
+                  currentPage === 'dashboard'
+                    ? 'text-brand after:content-[""] after:absolute after:left-0.5 xl:after:left-1 after:right-0.5 xl:after:right-1 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand'
+                    : 'text-slate-700 hover:text-navy'
+                }`}
+              >
+                My Documents
+              </a>
 
               {/* Big Highlighted "+ Create" CTA with Chooser Popover */}
               <div ref={desktopChooserRef} className="relative">
@@ -467,27 +443,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <span>My Documents</span>
-              </a>
-            </div>
-
-            {/* Smaller "Restore purchase" link at bottom */}
-            <div className="mt-3 pt-3 border-t border-slate-100">
-              <a
-                href="/restore"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('restore');
-                  setMobileMenuOpen(false);
-                }}
-                aria-current={currentPage === 'restore' ? 'page' : undefined}
-                className={`w-full text-left py-2 px-3 rounded-xl text-xs font-medium cursor-pointer flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  currentPage === 'restore'
-                    ? 'text-brand bg-brand/6 font-semibold'
-                    : 'text-slate-500 hover:text-brand hover:bg-slate-50'
-                }`}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restore purchase</span>
               </a>
             </div>
           </nav>

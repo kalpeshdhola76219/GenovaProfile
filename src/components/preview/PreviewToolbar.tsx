@@ -9,7 +9,6 @@ import {
   Save,
   Palette,
   Loader2,
-  Sparkles,
   FileText,
 } from 'lucide-react';
 
@@ -32,8 +31,6 @@ interface PreviewToolbarProps {
   isPrintDisabled?: boolean;
   onToggleCustomizer?: () => void;
   isCustomizerOpen?: boolean;
-  onLoadDemoData?: () => void;
-  isDocumentEmpty?: boolean;
 }
 
 export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
@@ -51,8 +48,6 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   isExportingPDF = false,
   onToggleCustomizer,
   isCustomizerOpen,
-  onLoadDemoData,
-  isDocumentEmpty,
 }) => {
   const isBusyExporting = isExportingPDF;
 
@@ -129,17 +124,6 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2">
-        {onLoadDemoData && isDocumentEmpty && (
-          <button
-            type="button"
-            onClick={onLoadDemoData}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition-colors inline-flex items-center gap-1 shadow-2xs cursor-pointer"
-            title="Populate with realistic sample details"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span className="hidden sm:inline">Load Demo</span>
-          </button>
-        )}
         <button
           type="button"
           onClick={onSave}

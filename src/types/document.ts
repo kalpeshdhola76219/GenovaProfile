@@ -230,6 +230,7 @@ export interface DocumentData {
     version?: number;
     completionPercentage?: number;
   };
+  sampleDataActive?: boolean;
   customization: DocumentCustomization;
   personal: {
     fullName: string;
