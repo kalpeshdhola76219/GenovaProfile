@@ -60,7 +60,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
           <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-900 pb-0.5 mb-2">
             Education & Academic Background
           </h2>
-          <div className="space-y-2 text-xs">
+          <div data-entry-list="education" className="text-xs">
             {education.map((e) => (
               <div key={e.id} data-entry="true">
                 <ResumeSplitRow

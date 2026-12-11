@@ -93,7 +93,7 @@ export const ATSBasicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
           <h2 className="text-xs font-bold uppercase tracking-wider border-b border-black pb-0.5 mb-1.5">
             EDUCATION
           </h2>
-          <div className="space-y-2">
+          <div data-entry-list="education">
             {education.map((edu) => (
               <div key={edu.id} data-entry="true">
                 <ResumeSplitRow

@@ -341,7 +341,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
           >
             Education
           </h2>
-          <div className="space-y-1.5 text-xs text-slate-700">
+          <div data-entry-list="education" className="text-xs text-slate-700">
             {education.map((e) => {
               const degree = e.degree ? sanitizeText(e.degree).trim() : '';
               const institute = e.institute ? sanitizeText(e.institute).trim() : '';

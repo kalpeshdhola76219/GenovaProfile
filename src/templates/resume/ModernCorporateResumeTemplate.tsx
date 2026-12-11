@@ -129,7 +129,7 @@ export const ModernCorporateResumeTemplate: React.FC<{ data: DocumentData }> = (
               <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b-2 border-blue-900 pb-1 mb-2">
                 Education
               </h2>
-              <div className="space-y-2 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {displayEducation.map((edu) => {
                   const metaLine = joinNonEmpty([edu.endYear, formatEducationScore(edu.score)], ' • ');
                   return (

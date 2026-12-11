@@ -153,7 +153,7 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
           >
             Education
           </h2>
-          <div className="space-y-2">
+          <div data-entry-list="education">
             {education.map((edu, idx) => {
               const subline = joinNonEmpty([joinNonEmpty([edu.institute, edu.location], ', '), formatEducationScore(edu.score)], ' • ');
               return (

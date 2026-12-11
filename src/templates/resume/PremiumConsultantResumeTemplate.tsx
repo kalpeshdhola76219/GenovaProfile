@@ -108,7 +108,7 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2.5">
             Education & Academic Honors
           </h2>
-          <div className="space-y-2 text-xs">
+          <div data-entry-list="education" className="text-xs">
             {education.map((e) => (
               <div key={e.id} data-entry="true">
                 <ResumeSplitRow

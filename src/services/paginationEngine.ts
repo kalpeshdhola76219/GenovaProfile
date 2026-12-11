@@ -1312,6 +1312,9 @@ export function layoutPaginatedDocument(
 
         const parent = (entry as { parentElement?: HTMLElement | null }).parentElement ?? null;
         if (!parent) continue;
+        if (typeof parent.getAttribute === 'function' && parent.getAttribute('data-entry-list') === 'education') {
+          continue;
+        }
         if (!seenEntryParentsOnPage.has(parent)) {
           // First entry in this section on this page: gap above it belongs to the heading, not between entries
           seenEntryParentsOnPage.add(parent);

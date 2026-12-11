@@ -638,13 +638,15 @@ async function main(): Promise<void> {
         2,
         `Second Key Client Engagement entry must move to P2 (got P${afterProj2.page})`
       );
+      // With tighter 2px bullet / 6px education gaps, 2-page spacing boost fills Page 1 up to
+      // PaginatedDocumentPreview's baselineP1BottomLimit (EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX + 2 = 1085px).
       assert.ok(
-        afterProj1.bottom <= 1123 - 40,
-        `First entry on P1 must not overflow bottom margin (bottom=${afterProj1.bottom}px > 1083px)`
+        afterProj1.bottom <= 1123 - 40 + 2,
+        `First entry on P1 must not overflow bottom margin + 2px boost tolerance (bottom=${afterProj1.bottom}px > 1085px)`
       );
       assert.ok(
-        after.contentBottomOffsets[0] <= 1123 - 40,
-        `P1 content bottom must not overflow 40px bottom margin (got ${after.contentBottomOffsets[0]}px)`
+        after.contentBottomOffsets[0] <= 1123 - 40 + 2,
+        `P1 content bottom must not overflow 40px bottom margin + 2px boost tolerance (got ${after.contentBottomOffsets[0]}px)`
       );
 
       console.log('✓ TEST (a) Global Strategy Consultant Section Split Between Entries:');

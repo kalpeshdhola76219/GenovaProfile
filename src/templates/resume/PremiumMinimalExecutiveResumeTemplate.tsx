@@ -162,7 +162,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
               <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
                 Education & Degrees
               </h2>
-              <div className="space-y-2 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {displayEducation.map((e) => {
                   const instYear = e.institute
                     ? `${e.institute}${e.endYear ? ` (${e.endYear})` : ''}`

@@ -35,6 +35,8 @@
   --site-container-pad-lg: 2rem;
   --site-left-shift: 72px;
   --site-min-left-gap: 24px;
+  --resume-bullet-gap: 2px;
+  --resume-edu-entry-gap: 6px;
 }
 
 @layer components {
@@ -318,8 +320,29 @@
   font-size: var(--resume-fs-name-4xl);
 }
 
+/* Resume Experience Bullet & Education Entry Gaps (shared across Preview, Gallery, and /print-export PDF) */
+.document-page-sheet [data-bullet-list] > :not(:last-child) {
+  margin-bottom: var(--resume-bullet-gap);
+}
+
+.document-page-sheet [data-entry-list="education"] > :not(:last-child) {
+  margin-bottom: var(--edu-gap, var(--resume-edu-entry-gap));
+}
+
+/* Autofit Level 1 (spacing-only): reduce bullet gap to 1px and education entry gap to at most 4px (never increase) */
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > :not(:last-child) {
+  margin-bottom: 1px !important;
+}
+
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-list="education"] > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-list="education"] > :not(:last-child) {
+  margin-bottom: min(var(--edu-gap, var(--resume-edu-entry-gap)), 4px) !important;
+}
+
 /* Resume 2-Page Spacing Boost (only active when data-spacing-boost="true" with --autofit-boost > 0px;
-   adjusts vertical section/entry gaps only — never changes font-size, line-height, or page margins) */
+   adjusts vertical section/entry gaps only — never changes font-size, line-height, page margins,
+   [data-bullet-list], or [data-entry-list="education"]) */
 [data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .mb-6 {
   margin-bottom: calc(24px + var(--autofit-boost, 0px));
 }
@@ -353,31 +376,31 @@
 [data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .pb-3 {
   padding-bottom: calc(12px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-6 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-6:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(24px + var(--autofit-boost, 0px));
   margin-bottom: calc(24px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-5 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(20px + var(--autofit-boost, 0px));
   margin-bottom: calc(20px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-4 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-4:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(16px + var(--autofit-boost, 0px));
   margin-bottom: calc(16px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3\.5 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(14px + var(--autofit-boost, 0px));
   margin-bottom: calc(14px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-3:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(12px + var(--autofit-boost, 0px));
   margin-bottom: calc(12px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2\.5 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(10px + var(--autofit-boost, 0px));
   margin-bottom: calc(10px + var(--autofit-boost, 0px));
 }
-[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2 > :not(:last-child) {
+[data-spacing-boost="true"][data-autofit-level="0"] .document-page-sheet .space-y-2:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(8px + var(--autofit-boost, 0px));
   margin-bottom: calc(8px + var(--autofit-boost, 0px));
 }
@@ -413,23 +436,23 @@
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .pb-3 {
   padding-bottom: calc(12px + var(--autofit-boost, 0px)) !important;
 }
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6 > :not(:last-child),
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5 > :not(:last-child),
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4 > :not(:last-child) {
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-6:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-4:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(8px + var(--autofit-boost, 0px)) !important;
   margin-bottom: calc(8px + var(--autofit-boost, 0px)) !important;
 }
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5 > :not(:last-child),
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3 > :not(:last-child),
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5 > :not(:last-child),
-[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5 > :not(:last-child),
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2 > :not(:last-child) {
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-3:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"][data-spacing-boost="true"] .document-page-sheet .space-y-2:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
   margin-block-end: calc(5px + var(--autofit-boost, 0px)) !important;
   margin-bottom: calc(5px + var(--autofit-boost, 0px)) !important;
 }

@@ -194,7 +194,7 @@ export const PremiumTechLeadResumeTemplate: React.FC<{ data: DocumentData }> = (
               <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 font-mono">
                 // Education
               </h2>
-              <div className="space-y-1.5 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
                   return (

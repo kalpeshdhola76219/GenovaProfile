@@ -221,7 +221,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
                   <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
                     Academic Pedigree
                   </h2>
-              <div className="space-y-2.5 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const metaLine = joinNonEmpty([e.endYear, formatEducationScore(e.score)], ' • ');
                   return (

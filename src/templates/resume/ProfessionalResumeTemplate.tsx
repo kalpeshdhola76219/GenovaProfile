@@ -114,7 +114,7 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
                 Education
               </h2>
-              <div className="space-y-2 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((edu) => {
                   const subline = joinNonEmpty([edu.institute, edu.endYear, formatEducationScore(edu.score)], ' • ');
                   return (

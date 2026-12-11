@@ -93,7 +93,11 @@ export const ClassicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }
               <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 font-cinzel border-b border-stone-300 pb-0.5 mb-1.5">
                 Education
               </h2>
-              <div className="space-y-1 text-xs">
+              <div
+                data-entry-list="education"
+                className="text-xs"
+                style={{ '--edu-gap': '4px' } as React.CSSProperties}
+              >
                 {education.map((e) => {
                   const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
                   return (

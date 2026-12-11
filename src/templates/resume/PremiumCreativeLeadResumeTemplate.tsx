@@ -153,7 +153,7 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
               <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
                 Education
               </h2>
-              <div className="space-y-2 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const instYear = e.institute
                     ? `${e.institute}${e.endYear ? ` (${e.endYear})` : ''}`

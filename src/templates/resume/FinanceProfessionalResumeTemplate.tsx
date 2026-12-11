@@ -349,7 +349,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
               >
                 Education & Honors
               </h2>
-              <div className="space-y-1.5 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const degree = typeof e.degree === 'string' ? e.degree.trim() : '';
                   const institute = typeof e.institute === 'string' ? e.institute.trim() : '';

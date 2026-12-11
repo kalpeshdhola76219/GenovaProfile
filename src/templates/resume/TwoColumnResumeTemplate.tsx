@@ -71,7 +71,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 border-b border-slate-800 pb-1">
                   Education
                 </h2>
-                <div className="space-y-2">
+                <div data-entry-list="education">
                   {education.map((e) => {
                     const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
                     return (

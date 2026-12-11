@@ -151,7 +151,7 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
           {education.length > 0 && (
             <div className="avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Education</h2>
-              <div className="space-y-1.5 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
                   return (

@@ -438,6 +438,17 @@ export const ResumeHeaderTable: React.FC<{
   );
 };
 
+const DESCRIPTION_BULLET_LIST_STYLE: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+};
+
+const stripSpaceYClasses = (className: string): string =>
+  className
+    .split(/\s+/)
+    .filter((token) => token && !/^space-y-/.test(token))
+    .join(' ');
+
 export const ResumeDescriptionBlock: React.FC<{
   text?: string;
   wrapperClassName?: string;
@@ -446,7 +457,7 @@ export const ResumeDescriptionBlock: React.FC<{
   paragraphClassName?: string;
 }> = ({
   text,
-  wrapperClassName = 'mt-1 space-y-1 text-xs text-slate-700',
+  wrapperClassName = 'mt-1 text-xs text-slate-700',
   itemClassName = 'leading-relaxed',
   markerClassName = 'text-slate-400',
   paragraphClassName = 'text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed',
@@ -456,8 +467,13 @@ export const ResumeDescriptionBlock: React.FC<{
   if (isBulletedOrMultiline(safe)) {
     const lines = parseBulletLines(safe);
     if (lines.length === 0) return null;
+    const cleanedWrapperClass = stripSpaceYClasses(wrapperClassName);
     return (
-      <div className={wrapperClassName} style={BULLET_LIST_STYLE}>
+      <div
+        data-bullet-list="true"
+        className={cleanedWrapperClass}
+        style={DESCRIPTION_BULLET_LIST_STYLE}
+      >
         {lines.map((line, idx) => (
           <ResumeBulletItem
             key={idx}

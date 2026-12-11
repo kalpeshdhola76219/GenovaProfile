@@ -132,7 +132,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
           <h2 className="text-xs font-black uppercase tracking-wider mb-2 pb-0.5 border-b border-slate-200" style={{ color: primary }}>
             Education
           </h2>
-          <div className="space-y-2.5">
+          <div data-entry-list="education">
             {education.map((edu, idx) => {
               const years = edu.startYear && edu.endYear
                 ? `${edu.startYear} – ${edu.endYear}`

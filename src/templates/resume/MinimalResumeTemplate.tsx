@@ -92,7 +92,7 @@ export const MinimalResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }
           {education.length > 0 && (
             <div className="avoid-break">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3">Education</h2>
-              <div className="space-y-2 text-xs">
+              <div data-entry-list="education" className="text-xs">
                 {education.map((e) => {
                   const subline = joinNonEmpty([e.institute, e.endYear, formatEducationScore(e.score)], ' • ');
                   return (
