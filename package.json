@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "prebuild": "node -e \"require('fs').rmSync('public/assets/aistudio',{recursive:true,force:true})\"",
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
