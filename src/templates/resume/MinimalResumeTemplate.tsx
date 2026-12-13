@@ -73,6 +73,7 @@ export const MinimalResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }
                 />
                 <ResumeDescriptionBlock
                   text={exp.description}
+                  preserveBlankLines={true}
                   wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
                   paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
                 />

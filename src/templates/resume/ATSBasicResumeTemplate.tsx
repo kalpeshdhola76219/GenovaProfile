@@ -72,6 +72,7 @@ export const ATSBasicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
                 {exp.location && <div className="text-[11px] italic text-neutral-800">{exp.location}</div>}
                 <ResumeDescriptionBlock
                   text={exp.description}
+                  preserveBlankLines={true}
                   wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
                   paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
                 />

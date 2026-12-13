@@ -99,6 +99,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
                 {exp.location && <div className="text-[11px] text-slate-500">{exp.location}</div>}
                 <ResumeDescriptionBlock
                   text={exp.description}
+                  preserveBlankLines={true}
                   wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
                   paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
                 />

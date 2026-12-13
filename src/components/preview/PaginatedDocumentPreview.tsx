@@ -146,9 +146,19 @@ function inspectSpacingBoostLayout(flowRoot: HTMLElement): SpacingBoostLayoutSna
     const bulletCount = entry.querySelectorAll('[data-bullet], li').length;
     const isAtomic = entry.classList.contains('avoid-break') || bulletCount < 4;
     if (!isAtomic) continue;
+    let effectiveBottom = rect.bottom;
+    const blankAfterEls = Array.from(entry.querySelectorAll('[data-blank-after]')) as HTMLElement[];
+    if (blankAfterEls.length > 0) {
+      const lastBa = blankAfterEls[blankAfterEls.length - 1];
+      const baMb = parseFloat(window.getComputedStyle(lastBa).marginBottom || '0') || 0;
+      const baBottom = getRect(lastBa).bottom;
+      if (baMb > 0 && effectiveBottom > baBottom && effectiveBottom - baBottom <= baMb + 14) {
+        effectiveBottom = baBottom;
+      }
+    }
     if (
-      (rect.top < pageHeight - 2 && rect.bottom > pageHeight + 2) ||
-      (rect.top < 2 * pageHeight - 2 && rect.bottom > 2 * pageHeight + 2)
+      (rect.top < pageHeight - 2 && effectiveBottom > pageHeight + 2) ||
+      (rect.top < 2 * pageHeight - 2 && effectiveBottom > 2 * pageHeight + 2)
     ) {
       brokenAtomicCount += 1;
     }

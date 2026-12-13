@@ -38,6 +38,7 @@
   --resume-bullet-gap: 2px;
   --resume-edu-entry-gap: 6px;
   --resume-page-top-margin: 36px;
+  --resume-blank-line-h: 1.625em;
 }
 
 @layer components {
@@ -326,6 +327,52 @@
   margin-bottom: var(--resume-bullet-gap);
 }
 
+/* Opt-in intentional blank-line gaps in Resume Experience descriptions (exact N x 1.625em scaling via em units;
+   attached as margin on neighbouring item, never an empty DOM node, and intentionally avoids !important so
+   paginationEngine inline spacers keep exact 36px Page 2 top margins and ignore trailing blanks at page breaks) */
+.document-page-sheet [data-blank-before="1"] { --blank-before-n: 1; }
+.document-page-sheet [data-blank-before="2"] { --blank-before-n: 2; }
+.document-page-sheet [data-blank-before="3"] { --blank-before-n: 3; }
+.document-page-sheet [data-blank-before="4"] { --blank-before-n: 4; }
+.document-page-sheet [data-blank-before="5"] { --blank-before-n: 5; }
+.document-page-sheet [data-blank-before="6"] { --blank-before-n: 6; }
+.document-page-sheet [data-blank-before="7"] { --blank-before-n: 7; }
+.document-page-sheet [data-blank-before="8"] { --blank-before-n: 8; }
+.document-page-sheet [data-blank-before="9"] { --blank-before-n: 9; }
+.document-page-sheet [data-blank-before="10"] { --blank-before-n: 10; }
+
+.document-page-sheet [data-blank-after="1"] { --blank-after-n: 1; }
+.document-page-sheet [data-blank-after="2"] { --blank-after-n: 2; }
+.document-page-sheet [data-blank-after="3"] { --blank-after-n: 3; }
+.document-page-sheet [data-blank-after="4"] { --blank-after-n: 4; }
+.document-page-sheet [data-blank-after="5"] { --blank-after-n: 5; }
+.document-page-sheet [data-blank-after="6"] { --blank-after-n: 6; }
+.document-page-sheet [data-blank-after="7"] { --blank-after-n: 7; }
+.document-page-sheet [data-blank-after="8"] { --blank-after-n: 8; }
+.document-page-sheet [data-blank-after="9"] { --blank-after-n: 9; }
+.document-page-sheet [data-blank-after="10"] { --blank-after-n: 10; }
+
+.document-page-sheet [data-blank-before] {
+  margin-top: calc(var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.625em));
+}
+
+.document-page-sheet p[data-blank-leading="true"][data-blank-before] {
+  margin-top: calc(0.25rem + var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.625em));
+}
+
+.document-page-sheet [data-bullet-list] > [data-bullet]:not(:first-child)[data-blank-before] {
+  margin-top: calc(var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.625em) - var(--resume-bullet-gap, 2px));
+}
+
+.document-page-sheet [data-blank-after] {
+  margin-bottom: calc(var(--blank-after-n, 1) * var(--resume-blank-line-h, 1.625em));
+}
+
+/* Prevent trailing paragraph margin-bottom from collapsing with parent [data-entry] space-y gap */
+.document-page-sheet [data-entry]:has(p[data-blank-after]) {
+  display: flow-root;
+}
+
 .document-page-sheet [data-entry-list="education"] > :not(:last-child) {
   margin-bottom: var(--edu-gap, var(--resume-edu-entry-gap));
 }
@@ -334,6 +381,17 @@
 [data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > :not(:last-child),
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > :not(:last-child) {
   margin-bottom: 1px !important;
+}
+
+/* Autofit Level 1 / Fit to 1 page: gently compress intentional blank-line gaps in em units, never to zero */
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet {
+  --resume-blank-line-h: 1.15em;
+}
+
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > [data-bullet]:not(:first-child)[data-blank-before],
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-bullet-list] > [data-bullet]:not(:first-child)[data-blank-before] {
+  margin-top: calc(var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.15em) - 1px);
 }
 
 [data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-list="education"] > :not(:last-child),
@@ -374,9 +432,24 @@
   bottom: calc(-1 * var(--resume-bullet-gap, 2px));
 }
 
+.document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:first-child)[data-blank-before]:not([data-pagination-spacer="true"])::before {
+  top: calc(-1 * var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.625em) + var(--resume-bullet-gap, 2px));
+}
+
+.document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:first-child[data-blank-before]:not([data-pagination-spacer="true"])::before,
+.document-page-sheet [data-entry-accent-rail="true"] p[data-blank-before]:not([data-pagination-spacer="true"])::before,
+.document-page-sheet [data-entry-accent-rail="true"] [data-bullet-list][data-blank-before] > [data-bullet]:first-child:not([data-pagination-spacer="true"])::before {
+  top: calc(-1 * var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.625em));
+}
+
 [data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:last-child):not(:has(+ [data-pagination-spacer="true"]))::before,
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:last-child):not(:has(+ [data-pagination-spacer="true"]))::before {
   bottom: -1px;
+}
+
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:first-child)[data-blank-before]:not([data-pagination-spacer="true"])::before,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:first-child)[data-blank-before]:not([data-pagination-spacer="true"])::before {
+  top: calc(-1 * var(--blank-before-n, 1) * var(--resume-blank-line-h, 1.15em) + 1px);
 }
 
 /* Breakable contact email override (prevents overflow-wrap: anywhere from splitting mid-word before <wbr>) */

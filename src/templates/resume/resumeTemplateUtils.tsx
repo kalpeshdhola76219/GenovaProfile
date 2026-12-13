@@ -255,19 +255,32 @@ export const parseBulletLines = (text?: string): string[] => {
     .filter(Boolean);
 };
 
+const MAX_RENDERED_CONSECUTIVE_BLANK_LINES = 10;
+
+const formatBlankCountAttr = (count?: number): string | undefined => {
+  if (!count || count <= 0) return undefined;
+  return String(Math.min(count, MAX_RENDERED_CONSECUTIVE_BLANK_LINES));
+};
+
 export const ResumeBulletItem: React.FC<{
   children: React.ReactNode;
   className?: string;
   markerClassName?: string;
   marker?: string;
+  blankBeforeCount?: number;
+  blankAfterCount?: number;
 }> = ({
   children,
   className = 'leading-relaxed',
   markerClassName = 'text-slate-400',
   marker = '•',
+  blankBeforeCount = 0,
+  blankAfterCount = 0,
 }) => (
   <div
     data-bullet="true"
+    data-blank-before={formatBlankCountAttr(blankBeforeCount)}
+    data-blank-after={formatBlankCountAttr(blankAfterCount)}
     className={`flex items-start gap-2 ${className}`}
     style={BULLET_ITEM_STYLE}
   >
@@ -465,21 +478,226 @@ const stripSpaceYClasses = (className: string): string =>
 
 const hasBulletMarkerPrefix = (line: string): boolean => /^[-•*]/.test(line.trim());
 
+interface ParsedDescriptionLine {
+  raw: string;
+  isBullet: boolean;
+  cleaned: string;
+  blankBeforeCount: number;
+}
+
+interface ParsedDescriptionResult {
+  items: ParsedDescriptionLine[];
+  trailingBlankCount: number;
+}
+
+const capBlankLineCount = (count: number): number =>
+  Math.min(Math.max(0, count), MAX_RENDERED_CONSECUTIVE_BLANK_LINES);
+
+const parseDescriptionLinesWithBlankGaps = (text: string): ParsedDescriptionResult => {
+  const rawLines = text.split(/\r?\n/);
+  const items: ParsedDescriptionLine[] = [];
+  let pendingBlankCount = 0;
+
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      pendingBlankCount += 1;
+      continue;
+    }
+    const isBullet = hasBulletMarkerPrefix(trimmed);
+    const cleaned = isBullet ? trimmed.replace(/^[-•*]\s*/, '').trim() : trimmed;
+    if (!cleaned) {
+      continue;
+    }
+    items.push({
+      raw: trimmed,
+      isBullet,
+      cleaned,
+      blankBeforeCount: capBlankLineCount(pendingBlankCount),
+    });
+    pendingBlankCount = 0;
+  }
+
+  if (items.length === 0) {
+    return { items: [], trailingBlankCount: 0 };
+  }
+
+  return {
+    items,
+    trailingBlankCount: capBlankLineCount(pendingBlankCount),
+  };
+};
+
 export const ResumeDescriptionBlock: React.FC<{
   text?: string;
   wrapperClassName?: string;
   itemClassName?: string;
   markerClassName?: string;
   paragraphClassName?: string;
+  preserveBlankLines?: boolean;
 }> = ({
   text,
   wrapperClassName = 'mt-1 text-xs text-slate-700',
   itemClassName = 'leading-relaxed',
   markerClassName = 'text-slate-400',
   paragraphClassName = 'text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed',
+  preserveBlankLines = false,
 }) => {
   const safe = text ? sanitizeText(text) : '';
   if (!safe) return null;
+
+  const cleanedWrapperClass = stripSpaceYClasses(wrapperClassName);
+
+  if (preserveBlankLines) {
+    const { items: parsedItems, trailingBlankCount } = parseDescriptionLinesWithBlankGaps(safe);
+    if (parsedItems.length === 0) return null;
+
+    const hasAnyBullet = parsedItems.some((item) => item.isBullet);
+    const hasAnyNonBullet = parsedItems.some((item) => !item.isBullet);
+
+    // Mixed text (paragraph lines + bulleted lines):
+    // preserve exact leading, middle, and trailing blank-line counts via data-blank-before / data-blank-after.
+    if (hasAnyBullet && hasAnyNonBullet) {
+      type MixedSegment =
+        | {
+            kind: 'paragraph';
+            blankBeforeCount: number;
+            isLeading: boolean;
+            lines: string[];
+            blankAfterCount: number;
+          }
+        | {
+            kind: 'bullets';
+            blankBeforeCount: number;
+            items: Array<{ text: string; blankBeforeCount: number; blankAfterCount: number }>;
+          };
+
+      const segments: MixedSegment[] = [];
+      for (const item of parsedItems) {
+        const last = segments[segments.length - 1];
+        if (!item.isBullet) {
+          if (last && last.kind === 'paragraph' && item.blankBeforeCount === 0) {
+            last.lines.push(item.cleaned);
+          } else {
+            segments.push({
+              kind: 'paragraph',
+              blankBeforeCount: item.blankBeforeCount,
+              isLeading: segments.length === 0,
+              lines: [item.cleaned],
+              blankAfterCount: 0,
+            });
+          }
+        } else {
+          if (last && last.kind === 'bullets') {
+            last.items.push({
+              text: item.cleaned,
+              blankBeforeCount: item.blankBeforeCount,
+              blankAfterCount: 0,
+            });
+          } else {
+            const isFirstSegment = segments.length === 0;
+            // Leading blanks on the very first bullet list attach to its first bullet item so the
+            // list wrapper preserves its template header-to-description margin (e.g. mt-1).
+            segments.push({
+              kind: 'bullets',
+              blankBeforeCount: isFirstSegment ? 0 : item.blankBeforeCount,
+              items: [
+                {
+                  text: item.cleaned,
+                  blankBeforeCount: isFirstSegment ? item.blankBeforeCount : 0,
+                  blankAfterCount: 0,
+                },
+              ],
+            });
+          }
+        }
+      }
+
+      if (segments.length === 0) return null;
+      if (trailingBlankCount > 0) {
+        const lastSeg = segments[segments.length - 1];
+        if (lastSeg.kind === 'paragraph') {
+          lastSeg.blankAfterCount = trailingBlankCount;
+        } else if (lastSeg.items.length > 0) {
+          lastSeg.items[lastSeg.items.length - 1].blankAfterCount = trailingBlankCount;
+        }
+      }
+
+      return (
+        <>
+          {segments.map((seg, segIdx) =>
+            seg.kind === 'paragraph' ? (
+              <p
+                key={segIdx}
+                data-blank-leading={seg.isLeading && seg.blankBeforeCount > 0 ? 'true' : undefined}
+                data-blank-before={formatBlankCountAttr(seg.blankBeforeCount)}
+                data-blank-after={formatBlankCountAttr(seg.blankAfterCount)}
+                className={paragraphClassName}
+              >
+                {seg.lines.join('\n')}
+              </p>
+            ) : (
+              <div
+                key={segIdx}
+                data-bullet-list="true"
+                data-blank-before={formatBlankCountAttr(seg.blankBeforeCount)}
+                className={cleanedWrapperClass}
+                style={DESCRIPTION_BULLET_LIST_STYLE}
+              >
+                {seg.items.map((item, idx) => (
+                  <ResumeBulletItem
+                    key={idx}
+                    blankBeforeCount={item.blankBeforeCount}
+                    blankAfterCount={item.blankAfterCount}
+                    className={itemClassName}
+                    markerClassName={markerClassName}
+                  >
+                    {item.text}
+                  </ResumeBulletItem>
+                ))}
+              </div>
+            )
+          )}
+        </>
+      );
+    }
+
+    // Single non-bullet paragraph (keep leading and trailing blank-line counts)
+    if (parsedItems.length === 1 && !parsedItems[0].isBullet) {
+      const onlyItem = parsedItems[0];
+      return (
+        <p
+          data-blank-leading={onlyItem.blankBeforeCount > 0 ? 'true' : undefined}
+          data-blank-before={formatBlankCountAttr(onlyItem.blankBeforeCount)}
+          data-blank-after={formatBlankCountAttr(trailingBlankCount)}
+          className={paragraphClassName}
+        >
+          {onlyItem.raw}
+        </p>
+      );
+    }
+
+    // Bulleted or multiline plain text
+    return (
+      <div
+        data-bullet-list="true"
+        className={cleanedWrapperClass}
+        style={DESCRIPTION_BULLET_LIST_STYLE}
+      >
+        {parsedItems.map((item, idx) => (
+          <ResumeBulletItem
+            key={idx}
+            blankBeforeCount={item.blankBeforeCount}
+            blankAfterCount={idx === parsedItems.length - 1 ? trailingBlankCount : 0}
+            className={itemClassName}
+            markerClassName={markerClassName}
+          >
+            {item.cleaned}
+          </ResumeBulletItem>
+        ))}
+      </div>
+    );
+  }
 
   const rawLines = safe
     .split('\n')
@@ -490,7 +708,6 @@ export const ResumeDescriptionBlock: React.FC<{
   const bulletFlags = rawLines.map(hasBulletMarkerPrefix);
   const hasAnyBullet = bulletFlags.some(Boolean);
   const hasAnyNonBullet = bulletFlags.some((flag) => !flag);
-  const cleanedWrapperClass = stripSpaceYClasses(wrapperClassName);
 
   // Mixed text (e.g. a leading non-bullet sentence followed by bulleted lines):
   // render non-bullet runs as paragraphs and bullet runs as bullet lists with identical spacing rules.

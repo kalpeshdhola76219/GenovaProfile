@@ -197,6 +197,7 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                       </div>
                       <ResumeDescriptionBlock
                         text={exp.description}
+                        preserveBlankLines={true}
                         wrapperClassName={`space-y-1 text-xs text-slate-700${exp.achievements ? ' pb-1' : ''}`}
                         itemClassName="leading-relaxed relative pl-[18px]"
                         markerClassName="text-slate-400"

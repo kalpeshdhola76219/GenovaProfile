@@ -82,6 +82,7 @@ export const ExecutiveResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 />
                 <ResumeDescriptionBlock
                   text={exp.description}
+                  preserveBlankLines={true}
                   wrapperClassName="mt-1 space-y-1 text-xs text-stone-700"
                   markerClassName="text-stone-400"
                   paragraphClassName="text-xs text-stone-700 mt-1 whitespace-pre-line leading-relaxed"

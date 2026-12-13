@@ -101,6 +101,8 @@ export interface PageBreakInfo {
 export interface AppliedPaginationSpacer {
   elementIndex: number;
   marginTopPx: number;
+  skipMarginTop?: boolean;
+  marginBottomPx?: number;
 }
 
 export interface PageBottomMetric {
@@ -149,6 +151,17 @@ export function resetPaginationSpacers(flowRoot: HTMLElement | null): void {
       el.removeAttribute('data-orig-mt');
     }
   }
+  const pushedMb = Array.from(flowRoot.querySelectorAll('[data-pagination-mb-spacer]')) as HTMLElement[];
+  for (const el of pushedMb) {
+    const origMb = typeof el.getAttribute === 'function' ? el.getAttribute('data-orig-mb') ?? '' : '';
+    if (el.style) {
+      el.style.marginBottom = origMb;
+    }
+    if (typeof el.removeAttribute === 'function') {
+      el.removeAttribute('data-pagination-mb-spacer');
+      el.removeAttribute('data-orig-mb');
+    }
+  }
 }
 
 /**
@@ -166,13 +179,24 @@ export function replayPaginationSpacers(
   for (const s of spacers) {
     const target = allNodes[s.elementIndex];
     if (!target || !target.style) continue;
-    if (typeof target.hasAttribute === 'function' && !target.hasAttribute('data-pagination-spacer')) {
-      if (typeof target.setAttribute === 'function') {
-        target.setAttribute('data-orig-mt', target.style.marginTop || '');
-        target.setAttribute('data-pagination-spacer', 'true');
+    if (!s.skipMarginTop) {
+      if (typeof target.hasAttribute === 'function' && !target.hasAttribute('data-pagination-spacer')) {
+        if (typeof target.setAttribute === 'function') {
+          target.setAttribute('data-orig-mt', target.style.marginTop || '');
+          target.setAttribute('data-pagination-spacer', 'true');
+        }
       }
+      target.style.marginTop = `${s.marginTopPx}px`;
     }
-    target.style.marginTop = `${s.marginTopPx}px`;
+    if (s.marginBottomPx !== undefined) {
+      if (typeof target.hasAttribute === 'function' && !target.hasAttribute('data-pagination-mb-spacer')) {
+        if (typeof target.setAttribute === 'function') {
+          target.setAttribute('data-orig-mb', target.style.marginBottom || '');
+          target.setAttribute('data-pagination-mb-spacer', 'true');
+        }
+      }
+      target.style.marginBottom = `${s.marginBottomPx}px`;
+    }
   }
 }
 
@@ -407,25 +431,72 @@ export function layoutPaginatedDocument(
       const prevEntry = spacers.find((s) => s.elementIndex === elIdx);
       if (prevEntry) {
         prevEntry.marginTopPx = roundedMargin;
+        prevEntry.skipMarginTop = false;
       } else {
         spacers.push({ elementIndex: elIdx, marginTopPx: roundedMargin });
       }
     }
   };
 
-  const alignElementToTargetTop = (el: HTMLElement, targetTop: number) => {
+  const setElementSpacerMarginBottom = (el: HTMLElement, newMarginBottomPx: number) => {
+    if (!el.style) {
+      (el as unknown as { style: Record<string, string> }).style = {};
+    }
+    if (typeof el.hasAttribute === 'function' && !el.hasAttribute('data-pagination-mb-spacer')) {
+      if (typeof el.setAttribute === 'function') {
+        el.setAttribute('data-orig-mb', el.style.marginBottom || '');
+        el.setAttribute('data-pagination-mb-spacer', 'true');
+      }
+    }
+    const roundedMb = Math.round(newMarginBottomPx * 100) / 100;
+    el.style.marginBottom = `${roundedMb}px`;
+    void flowRoot.offsetHeight;
+
+    const elIdx = domIndexMap.get(el);
+    if (elIdx !== undefined) {
+      const prevEntry = spacers.find((s) => s.elementIndex === elIdx);
+      if (prevEntry) {
+        prevEntry.marginBottomPx = roundedMb;
+      } else {
+        spacers.push({
+          elementIndex: elIdx,
+          marginTopPx: 0,
+          skipMarginTop: true,
+          marginBottomPx: roundedMb,
+        });
+      }
+    }
+  };
+
+  // Strip trailing [data-blank-after] margin-bottom when measuring whether an entry/section crosses pageEnd
+  // (trailing blank lines at the end of a page or resume are pure whitespace, never visible content).
+  const getEffectiveVisualBottom = (el: HTMLElement, rectBottom: number): number => {
+    if (typeof el.querySelectorAll !== 'function') return rectBottom;
+    const blankAfterEls = Array.from(el.querySelectorAll('[data-blank-after]')) as HTMLElement[];
+    if (blankAfterEls.length === 0) return rectBottom;
+    const lastBa = blankAfterEls[blankAfterEls.length - 1];
+    const baMb = getComputedMarginPx(lastBa, 'marginBottom');
+    if (baMb <= 0) return rectBottom;
+    const baBottom = getRelRect(lastBa).bottom;
+    if (rectBottom > baBottom && rectBottom - baBottom <= baMb + 14) {
+      return baBottom;
+    }
+    return rectBottom;
+  };
+
+  const alignElementToTargetTop = (el: HTMLElement, targetTop: number, allowPullUp = false) => {
     const curRect = getRelRect(el);
-    const delta = Math.ceil(targetTop - curRect.top);
-    if (delta > 0) {
+    const delta = allowPullUp ? targetTop - curRect.top : Math.ceil(targetTop - curRect.top);
+    if (delta > 0 || (allowPullUp && delta < -0.5)) {
       const existingMargin = getComputedMarginPx(el, 'marginTop');
-      let appliedMt = existingMargin + delta;
+      let appliedMt = Math.max(0, existingMargin + delta);
       setElementSpacerMarginTop(el, appliedMt, delta);
       // Prevent CSS vertical margin collapsing with preceding sibling/ancestor margin-bottom and
       // subpixel rounding from shifting the top margin: verify exact rendered top in real DOM and compensate.
       if (mockShifts.length === 0) {
         const afterTop = getExactRelTop(el);
         const shortfall = targetTop - afterTop;
-        if (Math.abs(shortfall) > 0.05 && shortfall >= -40 && shortfall <= 140) {
+        if (Math.abs(shortfall) > 0.05 && shortfall >= -260 && shortfall <= 260) {
           appliedMt = Math.max(0, appliedMt + shortfall);
           setElementSpacerMarginTop(el, appliedMt);
           const verifyTop = getExactRelTop(el);
@@ -775,6 +846,8 @@ export function layoutPaginatedDocument(
         continue;
       }
 
+      const effectiveRectBottom = getEffectiveVisualBottom(el, rect.bottom);
+
       // Resume section split between entries:
       // When a non-tiny .avoid-break section wrapper (with an h2 and 2+ [data-entry] children,
       // not a multi-column row) crosses pageEnd, keep heading + first entry on the current page
@@ -788,7 +861,7 @@ export function layoutPaginatedDocument(
         !hasAttr('data-atomic') &&
         !hasStrictAncestor(el, multiColumnRowSet) &&
         rect.height > 110 &&
-        rect.bottom > pageEnd
+        effectiveRectBottom > pageEnd
       ) {
         const sectionHeading =
           typeof el.querySelector === 'function'
@@ -808,6 +881,7 @@ export function layoutPaginatedDocument(
           const firstEntry = sectionEntries[0];
           const hRect = getRelRect(validHeading);
           const fRect = getRelRect(firstEntry);
+          const fEffectiveBottom = getEffectiveVisualBottom(firstEntry, fRect.bottom);
           const fBullets =
             typeof firstEntry.querySelectorAll === 'function'
               ? (Array.from(firstEntry.querySelectorAll('[data-bullet], li')) as HTMLElement[])
@@ -818,7 +892,7 @@ export function layoutPaginatedDocument(
             hRect.bottom <= pageEnd &&
             (firstEntrySplittable
               ? getRelRect(fBullets[1]).bottom <= pageEnd
-              : fRect.bottom <= pageEnd);
+              : fEffectiveBottom <= pageEnd);
 
           if (headingAndFirstFit) {
             // Unwrap this section wrapper so h2 + first entry stay on current page
@@ -936,7 +1010,7 @@ export function layoutPaginatedDocument(
                 if (getRelRect(candBullets[1]).bottom > pageEnd) {
                   orphaned = true;
                 }
-              } else if (cRect.bottom > pageEnd && cRect.height < pageHeight - 120) {
+              } else if (getEffectiveVisualBottom(candidate, cRect.bottom) > pageEnd && cRect.height < pageHeight - 120) {
                 orphaned = true;
               }
               break;
@@ -950,7 +1024,7 @@ export function layoutPaginatedDocument(
         continue;
       }
 
-      if (rect.bottom <= pageEnd) continue;
+      if (effectiveRectBottom <= pageEnd) continue;
 
       // Element crosses pageEnd.
       // Experience entries with 4+ bullets (any height, without avoid-break) are splittable between bullets;
@@ -1103,6 +1177,131 @@ export function layoutPaginatedDocument(
       if (lRect.bottom > lPageEnd && lRect.top > lPageIdx * pageHeight + 80) {
         pushToNextPage(leaf, lPageIdx);
         pushedElements.add(leaf);
+      }
+    }
+
+    // Pass 2b (Blank-Line Page-Break Guard): active ONLY when intentional experience blank-line gaps exist.
+    // Ensures blank-before or blank-after gaps falling right across a page break never add extra space at
+    // the top of Page 2+ (exact 36px top margin) and never leave a blank gap dangling into the next page.
+    if (
+      enableResumeEnhancements &&
+      mockShifts.length === 0 &&
+      typeof flowRoot.querySelector === 'function' &&
+      Boolean(flowRoot.querySelector('[data-blank-before], [data-blank-after]'))
+    ) {
+      const colScopes =
+        typeof flowRoot.querySelectorAll === 'function'
+          ? (Array.from(flowRoot.querySelectorAll('[data-column]')) as HTMLElement[])
+          : [];
+      const guardScopes = colScopes.length > 0 ? colScopes : [flowRoot];
+
+      for (const scope of guardScopes) {
+        for (let p = 1; p <= 3; p++) {
+          const pageStart = p * pageHeight;
+          const targetTop = pageStart + topMargin;
+          const pageBottomLimit = (p + 1) * pageHeight;
+
+          // 1. Check if any [data-blank-after] on page p-1 has trailing marginBottom spilling across pageStart
+          const blankAfters = Array.from(scope.querySelectorAll('[data-blank-after]')) as HTMLElement[];
+          let zeroedTrailingSpill = false;
+          for (const baEl of blankAfters) {
+            const baRect = getRelRect(baEl);
+            const baMb = getComputedMarginPx(baEl, 'marginBottom');
+            if (
+              baMb > 0 &&
+              baRect.bottom > (p - 1) * pageHeight &&
+              baRect.bottom <= pageStart + 2 &&
+              baRect.bottom + baMb > pageStart - 2
+            ) {
+              setElementSpacerMarginBottom(baEl, 0);
+              zeroedTrailingSpill = true;
+            }
+          }
+
+          if (zeroedTrailingSpill) {
+            // Re-push any immediate follower that was pulled back across pageEnd after zeroing the spilled marginBottom
+            const followerBlocks = Array.from(
+              scope.querySelectorAll('h2, h3, [data-heading], [data-section-title], [data-entry], [data-bullet], p')
+            ) as HTMLElement[];
+            for (const fb of followerBlocks) {
+              if ((fb.textContent || '').trim().length === 0) continue;
+              const fr = getRelRect(fb);
+              if (fr.height < 4) continue;
+              const fEffBottom = getEffectiveVisualBottom(fb, fr.bottom);
+              if (fr.top < pageStart && fEffBottom > pageStart - bottomMargin) {
+                // Only push atomic/heading/leaf followers (splittable entries break at their bullets)
+                const isSplit =
+                  hasElAttr(fb, 'data-entry') &&
+                  !hasElClass(fb, 'avoid-break') &&
+                  fb.querySelectorAll('[data-bullet], li').length >= 4;
+                if (!isSplit) {
+                  alignElementToTargetTop(fb, targetTop);
+                  break;
+                }
+              }
+            }
+          }
+
+          // 2. Inspect the very first visible content element on page p
+          const pageCandidates = Array.from(
+            scope.querySelectorAll('h1, h2, h3, [data-heading], [data-section-title], [data-bullet], p, td, th, img')
+          ) as HTMLElement[];
+          let firstVisible: HTMLElement | null = null;
+          let minTop = Infinity;
+          for (const cand of pageCandidates) {
+            if (!isVisibleLeafElement(cand) && !hasElAttr(cand, 'data-bullet')) continue;
+            const cr = getRelRect(cand);
+            if (cr.height < 4) continue;
+            if (cr.top >= pageStart - 2 && cr.top < pageBottomLimit) {
+              if (cr.top < minTop - 0.5) {
+                minTop = cr.top;
+                firstVisible = cand;
+              }
+            }
+          }
+          if (!firstVisible) break;
+
+          // Resolve the spacing carrier if firstVisible carries data-blank-before (directly or via its parent bullet-list)
+          let blankCarrier: HTMLElement | null = null;
+          if (hasElAttr(firstVisible, 'data-blank-before')) {
+            blankCarrier = firstVisible;
+          } else {
+            const closestBullet =
+              typeof firstVisible.closest === 'function'
+                ? (firstVisible.closest('[data-bullet]') as HTMLElement | null)
+                : null;
+            if (closestBullet && scope.contains(closestBullet)) {
+              if (hasElAttr(closestBullet, 'data-blank-before')) {
+                blankCarrier = closestBullet;
+              } else {
+                const parentList = closestBullet.parentElement;
+                if (
+                  parentList &&
+                  parentList.firstElementChild === closestBullet &&
+                  hasElAttr(parentList, 'data-blank-before')
+                ) {
+                  blankCarrier = parentList;
+                }
+              }
+            }
+          }
+
+          if (blankCarrier) {
+            const curTop = getExactRelTop(blankCarrier);
+            if (Math.abs(curTop - targetTop) > 0.5) {
+              alignElementToTargetTop(blankCarrier, targetTop, true);
+            }
+          } else if (minTop >= pageStart - 2 && minTop < targetTop - 1) {
+            // If zeroing a spilled trailing margin left the first Page 2 block inside [pageStart, targetTop), align to targetTop
+            const alignTarget =
+              (typeof firstVisible.closest === 'function'
+                ? (firstVisible.closest('[data-entry], h2, h3, [data-heading], [data-section-title], [data-bullet], p') as HTMLElement | null)
+                : null) || firstVisible;
+            if (scope.contains(alignTarget) && getRelRect(alignTarget).top >= pageStart - 2) {
+              alignElementToTargetTop(alignTarget, targetTop);
+            }
+          }
+        }
       }
     }
   }
