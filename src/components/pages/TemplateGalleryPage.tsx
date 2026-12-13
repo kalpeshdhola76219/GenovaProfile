@@ -57,6 +57,7 @@ export const TemplateGalleryPage: React.FC<TemplateGalleryPageProps> = ({
         onSelectTemplate={onSelectTemplate}
         currentDocumentData={currentDocumentData}
         onTypeChange={setActiveType}
+        hideTypeTabs
       />
     </div>
   );

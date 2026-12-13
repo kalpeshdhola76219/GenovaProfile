@@ -21,6 +21,7 @@ interface TemplateGalleryProps {
   onPreviewTemplate?: (template: TemplateMetadata) => void;
   currentDocumentData?: DocumentData | null;
   onTypeChange?: (type: DocumentType) => void;
+  hideTypeTabs?: boolean;
 }
 
 const getTemplateSubtitle = (template: TemplateMetadata): string => {
@@ -67,6 +68,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   onPreviewTemplate,
   currentDocumentData,
   onTypeChange,
+  hideTypeTabs = false,
 }) => {
   const [selectedType, setSelectedType] = useState<DocumentType>(initialType === 'all' ? 'resume' : initialType);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -104,6 +106,35 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     () => TEMPLATE_REGISTRY.filter((t) => t.type === 'cover-letter' && !t.isATS).length,
     []
   );
+
+  const totalForType =
+    selectedType === 'resume'
+      ? resumeCount
+      : selectedType === 'cover-letter'
+      ? coverLetterCount
+      : biodataCount;
+
+  const hasActiveFilters = Boolean(
+    freeOnly ||
+      premiumOnly ||
+      (selectedType === 'resume' && atsFilterOnly) ||
+      (selectedType === 'cover-letter' && coverLetterFormatFilter !== 'all') ||
+      (selectedType !== 'cover-letter' && photoFilter !== 'all') ||
+      (selectedType === 'biodata' && biodataStyle !== 'All') ||
+      selectedCategory !== 'All' ||
+      searchQuery.trim() !== ''
+  );
+
+  const handleClearFilters = () => {
+    setSelectedCategory('All');
+    setSearchQuery('');
+    setAtsFilterOnly(false);
+    setCoverLetterFormatFilter('all');
+    setFreeOnly(false);
+    setPremiumOnly(false);
+    setPhotoFilter('all');
+    setBiodataStyle('All');
+  };
 
   // Biodata Style options
   const biodataStyles = [
@@ -226,44 +257,61 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   return (
     <div className="site-shell space-y-6 pb-20 lg:pb-0">
       {/* Top Filter Bar */}
-      <div className="site-card p-5 rounded-3xl space-y-5">
-        {/* Document Type Selector Segmented Control with DYNAMIC COUNTS */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-2xl w-full sm:w-auto sm:flex sm:items-center">
-            {DOCUMENT_TYPE_TABS.map(({ type, label, shortLabel, Icon, iconClass, activeClass }) => {
-              const count =
-                type === 'resume'
-                  ? resumeCount
-                  : type === 'cover-letter'
-                  ? coverLetterCount
-                  : biodataCount;
-              const isActive = selectedType === type;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => {
-                    setSelectedType(type);
-                    setSelectedCategory('All');
-                    onTypeChange?.(type);
-                  }}
-                  className={`min-w-0 px-1.5 sm:px-4 py-2 text-xs font-semibold rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 leading-tight cursor-pointer sm:whitespace-nowrap sm:shrink-0 ${
-                    isActive ? activeClass : 'text-slate-600 hover:text-navy'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${iconClass}`} />
-                  <span className="sm:hidden text-[11px] truncate max-w-full">{shortLabel}</span>
-                  <span className="sm:hidden text-[10px] opacity-75 tabular-nums">({count})</span>
-                  <span className="hidden sm:inline">
-                    {label} ({count})
-                  </span>
-                </button>
-              );
-            })}
+      <div className="site-card p-4 sm:p-5 rounded-3xl space-y-4">
+        {/* Document Type Selector Segmented Control (generic templates directory only) */}
+        {!hideTypeTabs && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-2xl w-full sm:w-auto sm:flex sm:items-center">
+              {DOCUMENT_TYPE_TABS.map(({ type, label, shortLabel, Icon, iconClass, activeClass }) => {
+                const count =
+                  type === 'resume'
+                    ? resumeCount
+                    : type === 'cover-letter'
+                    ? coverLetterCount
+                    : biodataCount;
+                const isActive = selectedType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => {
+                      setSelectedType(type);
+                      setSelectedCategory('All');
+                      onTypeChange?.(type);
+                    }}
+                    className={`min-w-0 px-1.5 sm:px-4 py-2 text-xs font-semibold rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 leading-tight cursor-pointer sm:whitespace-nowrap sm:shrink-0 ${
+                      isActive ? activeClass : 'text-slate-600 hover:text-navy'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${iconClass}`} />
+                    <span className="sm:hidden text-[11px] truncate max-w-full">{shortLabel}</span>
+                    <span className="sm:hidden text-[10px] opacity-75 tabular-nums">({count})</span>
+                    <span className="hidden sm:inline">
+                      {label} ({count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Primary Filter Row: Search on left, Quick Filters + Sort on right */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Search Input (full width on top on mobile, left side on desktop) */}
+          <div className="relative w-full lg:w-auto lg:flex-1 lg:min-w-[200px] lg:max-w-[300px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search templates by name, style, layout..."
+              className="w-full pl-10 pr-4 py-2 bg-surface border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white"
+            />
           </div>
 
-          {/* Quick Filters */}
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+          {/* Right-side Quick Filters & Sort */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs w-full lg:w-auto lg:justify-end">
             {/* Price Filter Segments */}
             <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-xs">
               <button
@@ -272,7 +320,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   setFreeOnly(false);
                   setPremiumOnly(false);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   !freeOnly && !premiumOnly
                     ? 'bg-white text-navy shadow-2xs'
                     : 'text-slate-600 hover:text-navy'
@@ -286,7 +334,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   setFreeOnly(true);
                   setPremiumOnly(false);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   freeOnly
                     ? 'bg-cover-letter text-white shadow-2xs'
                     : 'text-slate-600 hover:text-navy'
@@ -300,7 +348,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   setFreeOnly(false);
                   setPremiumOnly(true);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   premiumOnly
                     ? 'bg-brand text-white shadow-2xs'
                     : 'text-slate-600 hover:text-navy'
@@ -311,7 +359,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             </div>
 
             {selectedType === 'resume' && (
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium select-none">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium select-none whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={atsFilterOnly}
@@ -325,11 +373,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             )}
 
             {selectedType === 'cover-letter' && (
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-xs">
+              <div className="flex flex-wrap items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-xs">
                 <button
                   type="button"
                   onClick={() => setCoverLetterFormatFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     coverLetterFormatFilter === 'all'
                       ? 'bg-white text-navy shadow-2xs'
                       : 'text-slate-600 hover:text-navy'
@@ -340,7 +388,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                 <button
                   type="button"
                   onClick={() => setCoverLetterFormatFilter('ats')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                     coverLetterFormatFilter === 'ats'
                       ? 'bg-cover-letter text-white shadow-2xs'
                       : 'text-slate-600 hover:text-navy'
@@ -352,7 +400,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                 <button
                   type="button"
                   onClick={() => setCoverLetterFormatFilter('normal')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     coverLetterFormatFilter === 'normal'
                       ? 'bg-brand text-white shadow-2xs'
                       : 'text-slate-600 hover:text-navy'
@@ -374,25 +422,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                 <option value="no-photo">No Photo Required</option>
               </select>
             )}
-          </div>
-        </div>
 
-        {/* Search, Category & Sorting */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search templates by name, style, layout..."
-              className="w-full pl-10 pr-4 py-2.5 bg-surface border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white"
-            />
-          </div>
-
-          <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <ArrowUpDown className="w-3.5 h-3.5" />
+              <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
               <span>Sort:</span>
               <select
                 value={sortBy}
@@ -427,6 +459,23 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               </button>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Results Count & Clear Filters Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+        <p className="font-medium tabular-nums">
+          Showing <span className="font-semibold text-navy">{filteredTemplates.length}</span> of{' '}
+          <span className="font-semibold text-navy">{totalForType}</span> templates
+        </p>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="text-xs font-semibold text-brand hover:text-brand-hover underline underline-offset-2 cursor-pointer transition-colors"
+          >
+            Clear filters
+          </button>
         )}
       </div>
 
@@ -564,15 +613,8 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           <button
             type="button"
             onClick={() => {
-              setSelectedType('resume');
-              setSelectedCategory('All');
-              setSearchQuery('');
-              setAtsFilterOnly(false);
-              setCoverLetterFormatFilter('all');
-              setFreeOnly(false);
-              setPremiumOnly(false);
-              setPhotoFilter('all');
-              setBiodataStyle('All');
+              if (!hideTypeTabs) setSelectedType('resume');
+              handleClearFilters();
             }}
             className="px-5 py-2.5 bg-navy text-white rounded-2xl text-xs font-semibold cursor-pointer hover:bg-navy/90 transition-colors"
           >
