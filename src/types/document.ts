@@ -213,6 +213,7 @@ export interface DocumentCustomization {
   justifyText?: boolean;
   handwrittenSignature?: boolean;
   nameStyle?: CoverLetterNameStyle;
+  fitOnePage?: boolean;
 }
 
 export interface DocumentData {

@@ -37,6 +37,7 @@
   --site-min-left-gap: 24px;
   --resume-bullet-gap: 2px;
   --resume-edu-entry-gap: 6px;
+  --resume-page-top-margin: 36px;
 }
 
 @layer components {
@@ -261,7 +262,7 @@
 }
 
 [data-resume-font-scale]:not([data-autofit-level="2"]):not([data-autofit-level="3"]):not([data-autofit-level="4"]) .document-page-sheet {
-  font-size: var(--resume-fs-body) !important;
+  font-size: max(12px, calc(var(--resume-fs-body) * var(--resume-fit-scale, 1))) !important;
 }
 
 [data-resume-font-scale] .document-page-sheet .text-xs,
@@ -269,55 +270,55 @@
 [data-resume-font-scale] .document-page-sheet .text-\[13px\],
 [data-resume-font-scale] .document-page-sheet .text-\[14\.5px\],
 [data-resume-font-scale] .document-page-sheet .text-\[15px\] {
-  font-size: var(--resume-fs-body);
+  font-size: max(12px, calc(var(--resume-fs-body) * var(--resume-fit-scale, 1)));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-\[11px\],
 [data-resume-font-scale] .document-page-sheet .text-\[11\.5px\] {
-  font-size: var(--resume-fs-secondary);
+  font-size: max(11px, calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1)));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-\[10px\],
 [data-resume-font-scale] .document-page-sheet .text-\[10\.5px\],
 [data-resume-font-scale] .document-page-sheet .text-\[9px\] {
-  font-size: var(--resume-fs-micro);
+  font-size: max(10px, calc(var(--resume-fs-micro) * var(--resume-fit-scale, 1)));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-sm {
-  font-size: var(--resume-fs-subtitle);
+  font-size: calc(var(--resume-fs-subtitle) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-base {
-  font-size: var(--resume-fs-base);
+  font-size: calc(var(--resume-fs-base) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h2.text-xs {
-  font-size: var(--resume-fs-h2);
+  font-size: max(12px, calc(var(--resume-fs-h2) * var(--resume-fit-scale, 1)));
 }
 
 [data-resume-font-scale] .document-page-sheet h2.text-\[11px\],
 [data-resume-font-scale] .document-page-sheet h2.text-\[10px\] {
-  font-size: var(--resume-fs-secondary);
+  font-size: max(11px, calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1)));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-xl {
-  font-size: var(--resume-fs-name-xl);
+  font-size: calc(var(--resume-fs-name-xl) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-2xl {
-  font-size: var(--resume-fs-name-2xl);
+  font-size: calc(var(--resume-fs-name-2xl) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-\[28px\] {
-  font-size: var(--resume-fs-name-28);
+  font-size: calc(var(--resume-fs-name-28) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-3xl {
-  font-size: var(--resume-fs-name-3xl);
+  font-size: calc(var(--resume-fs-name-3xl) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-4xl {
-  font-size: var(--resume-fs-name-4xl);
+  font-size: calc(var(--resume-fs-name-4xl) * var(--resume-fit-scale, 1));
 }
 
 /* Resume Experience Bullet & Education Entry Gaps (shared across Preview, Gallery, and /print-export PDF) */
@@ -338,6 +339,83 @@
 [data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-list="education"] > :not(:last-child),
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-list="education"] > :not(:last-child) {
   margin-bottom: min(var(--edu-gap, var(--resume-edu-entry-gap)), 4px) !important;
+}
+
+/* Consistent Resume Page 1 Top Margin (36px single source of truth; preserves full-bleed backgrounds) */
+[data-resume-font-scale] .document-page-sheet:is(.p-8, .p-9, .p-10) {
+  padding-top: var(--resume-page-top-margin);
+}
+[data-resume-font-scale] .document-page-sheet > [data-column].p-7 {
+  padding-top: var(--resume-page-top-margin);
+}
+[data-resume-font-scale] .document-page-sheet > [data-header-block="true"].p-8 {
+  padding-top: var(--resume-page-top-margin);
+}
+
+/* Segmented left accent rail for split experience entries (zero bleed into Page 2 top or Page 1 bottom margins) */
+.document-page-sheet [data-entry-accent-rail="true"] [data-entry-rail-seg="header"]::before,
+.document-page-sheet [data-entry-accent-rail="true"] [data-bullet]::before,
+.document-page-sheet [data-entry-accent-rail="true"] p::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--entry-rail-color, #1e3a8a);
+  pointer-events: none;
+}
+
+.document-page-sheet [data-entry-accent-rail="true"] [data-entry-rail-seg="header"]:has(+ [data-pagination-spacer="true"])::before {
+  bottom: 4px;
+}
+
+.document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:last-child):not(:has(+ [data-pagination-spacer="true"]))::before {
+  bottom: calc(-1 * var(--resume-bullet-gap, 2px));
+}
+
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:last-child):not(:has(+ [data-pagination-spacer="true"]))::before,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet [data-entry-accent-rail="true"] [data-bullet]:not(:last-child):not(:has(+ [data-pagination-spacer="true"]))::before {
+  bottom: -1px;
+}
+
+/* Breakable contact email override (prevents overflow-wrap: anywhere from splitting mid-word before <wbr>) */
+.document-page-sheet [data-contact-email="true"],
+[data-sidebar-autofit-scope="true"] .document-page-sheet [data-contact-email="true"],
+[data-autofit-scope="true"] .document-page-sheet [data-contact-email="true"] {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+/* Extra spacing-only section-gap compaction (used ONLY when Level 1 alone would exceed 2 pages;
+   never reduces font-size or top margin below --resume-page-top-margin) */
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-6,
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-5,
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-4 {
+  margin-bottom: 6px !important;
+}
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-3,
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-2\.5,
+[data-spacing-compact-extra="true"] .document-page-sheet .mb-2 {
+  margin-bottom: 4px !important;
+}
+[data-spacing-compact-extra="true"] .document-page-sheet .pb-6,
+[data-spacing-compact-extra="true"] .document-page-sheet .pb-5,
+[data-spacing-compact-extra="true"] .document-page-sheet .pb-4 {
+  padding-bottom: 6px !important;
+}
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-6:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-4:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
+  margin-block-end: 5px !important;
+  margin-bottom: 5px !important;
+}
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-3\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-3:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-2\.5:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child),
+[data-spacing-compact-extra="true"] .document-page-sheet .space-y-2:not([data-bullet-list]):not([data-entry-list="education"]) > :not(:last-child) {
+  margin-block-end: 3px !important;
+  margin-bottom: 3px !important;
 }
 
 /* Resume 2-Page Spacing Boost (only active when data-spacing-boost="true" with --autofit-boost > 0px;

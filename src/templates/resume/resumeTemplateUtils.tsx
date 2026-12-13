@@ -114,6 +114,20 @@ export const formatResumeLocation = (
   return joinNonEmpty([contact.city, contact.state, contact.country], separator);
 };
 
+export const renderBreakableEmail = (email?: string): React.ReactNode => {
+  if (!email) return null;
+  const safe = sanitizeText(email).trim();
+  if (!safe) return null;
+  const parts = safe.split(/(?<=[@.])/);
+  if (parts.length <= 1) return safe;
+  return parts.map((part, idx) => (
+    <React.Fragment key={idx}>
+      {idx > 0 && <wbr />}
+      {part}
+    </React.Fragment>
+  ));
+};
+
 export const getValidCertifications = <
   T extends { name?: string; issuer?: string; issueDate?: string }
 >(
@@ -449,6 +463,8 @@ const stripSpaceYClasses = (className: string): string =>
     .filter((token) => token && !/^space-y-/.test(token))
     .join(' ');
 
+const hasBulletMarkerPrefix = (line: string): boolean => /^[-•*]/.test(line.trim());
+
 export const ResumeDescriptionBlock: React.FC<{
   text?: string;
   wrapperClassName?: string;
@@ -464,10 +480,68 @@ export const ResumeDescriptionBlock: React.FC<{
 }) => {
   const safe = text ? sanitizeText(text) : '';
   if (!safe) return null;
+
+  const rawLines = safe
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) return null;
+
+  const bulletFlags = rawLines.map(hasBulletMarkerPrefix);
+  const hasAnyBullet = bulletFlags.some(Boolean);
+  const hasAnyNonBullet = bulletFlags.some((flag) => !flag);
+  const cleanedWrapperClass = stripSpaceYClasses(wrapperClassName);
+
+  // Mixed text (e.g. a leading non-bullet sentence followed by bulleted lines):
+  // render non-bullet runs as paragraphs and bullet runs as bullet lists with identical spacing rules.
+  if (hasAnyBullet && hasAnyNonBullet) {
+    const segments: Array<{ kind: 'paragraph' | 'bullets'; lines: string[] }> = [];
+    for (let i = 0; i < rawLines.length; i++) {
+      const kind: 'paragraph' | 'bullets' = bulletFlags[i] ? 'bullets' : 'paragraph';
+      const cleanedLine =
+        kind === 'bullets' ? rawLines[i].replace(/^[-•*]\s*/, '').trim() : rawLines[i];
+      if (!cleanedLine) continue;
+      const last = segments[segments.length - 1];
+      if (last && last.kind === kind) {
+        last.lines.push(cleanedLine);
+      } else {
+        segments.push({ kind, lines: [cleanedLine] });
+      }
+    }
+    if (segments.length === 0) return null;
+    return (
+      <>
+        {segments.map((seg, segIdx) =>
+          seg.kind === 'paragraph' ? (
+            <p key={segIdx} className={paragraphClassName}>
+              {seg.lines.join('\n')}
+            </p>
+          ) : (
+            <div
+              key={segIdx}
+              data-bullet-list="true"
+              className={cleanedWrapperClass}
+              style={DESCRIPTION_BULLET_LIST_STYLE}
+            >
+              {seg.lines.map((line, idx) => (
+                <ResumeBulletItem
+                  key={idx}
+                  className={itemClassName}
+                  markerClassName={markerClassName}
+                >
+                  {line}
+                </ResumeBulletItem>
+              ))}
+            </div>
+          )
+        )}
+      </>
+    );
+  }
+
   if (isBulletedOrMultiline(safe)) {
     const lines = parseBulletLines(safe);
     if (lines.length === 0) return null;
-    const cleanedWrapperClass = stripSpaceYClasses(wrapperClassName);
     return (
       <div
         data-bullet-list="true"

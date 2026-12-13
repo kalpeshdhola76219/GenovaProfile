@@ -10,6 +10,7 @@ import {
   Palette,
   Loader2,
   FileText,
+  FoldVertical,
 } from 'lucide-react';
 
 interface PreviewToolbarProps {
@@ -31,6 +32,10 @@ interface PreviewToolbarProps {
   isPrintDisabled?: boolean;
   onToggleCustomizer?: () => void;
   isCustomizerOpen?: boolean;
+  showFitOnePage?: boolean;
+  fitOnePageActive?: boolean;
+  fitOnePageBodyPx?: number;
+  onToggleFitOnePage?: () => void;
 }
 
 export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
@@ -48,12 +53,15 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
   isExportingPDF = false,
   onToggleCustomizer,
   isCustomizerOpen,
+  showFitOnePage = false,
+  fitOnePageActive = false,
+  onToggleFitOnePage,
 }) => {
   const isBusyExporting = isExportingPDF;
 
   return (
     <div className="bg-white/95 backdrop-blur border border-slate-200 shadow-sm rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 builder-toolbar">
-      <div className="flex items-center gap-1 sm:gap-1.5 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-xs text-slate-600">
         <button
           type="button"
           onClick={onZoomOut}
@@ -123,7 +131,38 @@ export const PreviewToolbar: React.FC<PreviewToolbarProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        {showFitOnePage && onToggleFitOnePage && (
+          <button
+            type="button"
+            onClick={onToggleFitOnePage}
+            aria-pressed={Boolean(fitOnePageActive)}
+            data-fit-one-page-btn="true"
+            title={
+              fitOnePageActive
+                ? 'Fit to 1 page is active. Click to restore normal layout.'
+                : 'Slightly tighten spacing and font size to fit this resume on 1 page'
+            }
+            className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs leading-4 font-semibold inline-flex items-center justify-center min-w-[78px] sm:min-w-[124px] gap-1 sm:gap-1.5 whitespace-nowrap transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066FF] focus-visible:ring-offset-1 cursor-pointer ${
+              fitOnePageActive
+                ? 'bg-[#0066FF] hover:bg-[#0055D6] text-white border border-[#0066FF] shadow-xs'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
+            }`}
+          >
+            {fitOnePageActive ? (
+              <>
+                <span className="sm:hidden">1 page ✓</span>
+                <span className="hidden sm:inline">Fit to 1 page ✓</span>
+              </>
+            ) : (
+              <>
+                <FoldVertical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">1 page</span>
+                <span className="hidden sm:inline">Fit to 1 page</span>
+              </>
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={onSave}

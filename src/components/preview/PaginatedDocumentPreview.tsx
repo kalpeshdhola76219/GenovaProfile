@@ -8,14 +8,29 @@ import {
   EXPORT_A4_HEIGHT_PX,
   EXPORT_PAGE_TOP_MARGIN_PX,
   EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  resolveResumeTopMarginPx,
   SINGLE_COLUMN_AUTO_FIT_TEMPLATES,
   SIDEBAR_COLUMN_TEMPLATES,
   deduplicateSkillsForSingleColumn,
   deduplicateSkillsForSidebar,
 } from '../../services/paginationEngine';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
-import { resolveResumeFontSizeKey } from '../../templates/resume/resumeTemplateUtils';
+import { RESUME_FONT_SIZE_SCALE, resolveResumeFontSizeKey } from '../../templates/resume/resumeTemplateUtils';
 import { OnePageFit } from './OnePageFit';
+
+export const FIT_ONE_PAGE_MAX_PAGE2_LINES = 7;
+export const FIT_ONE_PAGE_MIN_BODY_PX = 12;
+export const FIT_ONE_PAGE_FONT_STEP_PX = 0.25;
+
+export interface FitOnePageStatus {
+  eligible: boolean;
+  active: boolean;
+  bodyPx: number;
+  fitScale: number;
+  usedSpacingCompaction: boolean;
+  baselinePage2Lines: number;
+  autoTurnedOff: boolean;
+}
 
 interface PaginatedDocumentPreviewProps {
   data: DocumentData;
@@ -23,6 +38,7 @@ interface PaginatedDocumentPreviewProps {
   isUnpaidPremium?: boolean;
   onPageCountChange?: (count: number) => void;
   onOverfullChange?: (isOverfull: boolean) => void;
+  onFitOnePageStatusChange?: (status: FitOnePageStatus) => void;
 }
 
 export const PaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps> = (props) => {
@@ -75,7 +91,7 @@ function inspectSpacingBoostLayout(flowRoot: HTMLElement): SpacingBoostLayoutSna
   const getRect = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     const top = Math.round((r.top - rootTop) / domScale);
-    const bottom = Math.round((r.bottom - rootTop) / domScale);
+    const bottom = Math.ceil((r.bottom - rootTop) / domScale);
     return { top, bottom, height: bottom - top };
   };
 
@@ -164,8 +180,12 @@ function inspectSpacingBoostLayout(flowRoot: HTMLElement): SpacingBoostLayoutSna
   let page2BottomPx = 0;
 
   for (const el of leafEls) {
+    const hasDirectText = Array.from(el.childNodes).some(
+      (n) => n.nodeType === 3 && (n.textContent || '').trim().length > 0
+    );
     const isLeaf =
       (el.children.length === 0 && (el.textContent || '').trim().length > 0) ||
+      (hasDirectText && /^(H1|H2|H3|P|LI|SPAN|TD|TH)$/.test(el.tagName)) ||
       el.tagName === 'IMG';
     if (!isLeaf) continue;
     const rect = getRect(el);
@@ -262,9 +282,10 @@ const SINGLE_COLUMN_AUTOFIT_CSS = `
   height: auto !important;
 }
 
-/* Level 1: gentle section & padding compaction */
-[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet {
-  padding: 24px 30px !important;
+/* Level 1: gentle section & padding compaction (never reduces top margin below --resume-page-top-margin;
+   in opt-in fit-one-page mode left/right margins stay unchanged) */
+[data-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet {
+  padding: var(--resume-page-top-margin, 36px) 30px 24px 30px !important;
 }
 [data-autofit-scope="true"][data-autofit-level="1"] .mb-6,
 [data-autofit-scope="true"][data-autofit-level="1"] .mb-5,
@@ -489,17 +510,20 @@ const SIDEBAR_AUTOFIT_CSS = `
   min-height: 0 !important;
 }
 
-/* Level 1: gentle section & column padding compaction */
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet.p-10,
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet.p-8 {
-  padding: 24px 30px !important;
+/* Level 1: gentle section & column padding compaction (never reduces top margin below --resume-page-top-margin;
+   in opt-in fit-one-page mode left/right margins stay unchanged) */
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet.p-10,
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet.p-8 {
+  padding: var(--resume-page-top-margin, 36px) 30px 24px 30px !important;
 }
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"] [data-column].p-7,
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"] [data-column].p-6 {
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet > [data-column].p-7 {
+  padding: var(--resume-page-top-margin, 36px) 20px 20px 20px !important;
+}
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) [data-column].p-6 {
   padding: 20px !important;
 }
-[data-sidebar-autofit-scope="true"][data-autofit-level="1"] [data-header-block="true"].p-8 {
-  padding: 22px 26px !important;
+[data-sidebar-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet > [data-header-block="true"].p-8 {
+  padding: var(--resume-page-top-margin, 36px) 26px 22px 26px !important;
 }
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"] .mb-6,
 [data-sidebar-autofit-scope="true"][data-autofit-level="1"] .mb-5,
@@ -746,6 +770,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   isUnpaidPremium = false,
   onPageCountChange,
   onOverfullChange,
+  onFitOnePageStatusChange,
 }) => {
   const isResume = rawData.type === 'resume';
   const isSingleColumnResume =
@@ -756,6 +781,11 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   const resumeFontScale = isResume
     ? resolveResumeFontSizeKey(rawData.customization?.fontSize)
     : undefined;
+  const fitOnePageRequested = isResume && Boolean(rawData.customization?.fitOnePage);
+  const baseBodyPx = useMemo(
+    () => parseFloat(RESUME_FONT_SIZE_SCALE[resumeFontScale ?? 'base'].body) || 13.3,
+    [resumeFontScale]
+  );
 
   const data = useMemo(() => {
     const sanitized = sanitizeDocumentTextFields(rawData);
@@ -770,13 +800,43 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   const measureRef = useRef<HTMLDivElement>(null);
   const visiblePagesRef = useRef<HTMLDivElement>(null);
   const isMeasuringRef = useRef<boolean>(false);
+  const prevFitRequestedRef = useRef<boolean>(fitOnePageRequested);
+  const hasRunInitialSimRef = useRef<boolean>(false);
+  const lastReportedFitStatusRef = useRef<FitOnePageStatus | null>(null);
+  const emitFitOnePageStatus = useCallback(
+    (status: FitOnePageStatus) => {
+      const prev = lastReportedFitStatusRef.current;
+      if (
+        !status.autoTurnedOff &&
+        prev &&
+        prev.eligible === status.eligible &&
+        prev.active === status.active &&
+        prev.bodyPx === status.bodyPx &&
+        prev.fitScale === status.fitScale &&
+        prev.usedSpacingCompaction === status.usedSpacingCompaction &&
+        prev.baselinePage2Lines === status.baselinePage2Lines &&
+        prev.autoTurnedOff === status.autoTurnedOff
+      ) {
+        return;
+      }
+      lastReportedFitStatusRef.current = status;
+      onFitOnePageStatusChange?.(status);
+    },
+    [onFitOnePageStatusChange]
+  );
   const [autofitLevel, setAutofitLevel] = useState<number>(0);
+  const [spacingCompactExtra, setSpacingCompactExtra] = useState<boolean>(false);
   const [spacingBoostPx, setSpacingBoostPx] = useState<number>(0);
   const [spacingBoostSkipped, setSpacingBoostSkipped] = useState<boolean>(false);
   const [page1BlankBeforeBoostPx, setPage1BlankBeforeBoostPx] = useState<number>(0);
   const [page1BlankAfterBoostPx, setPage1BlankAfterBoostPx] = useState<number>(0);
   const [isOverfull, setIsOverfull] = useState<boolean>(false);
   const [isPaginationSettled, setIsPaginationSettled] = useState<boolean>(false);
+  const [fitOnePageActive, setFitOnePageActive] = useState<boolean>(false);
+  const [fitOnePageScale, setFitOnePageScale] = useState<number>(1);
+  const [fitOnePageBodyPx, setFitOnePageBodyPx] = useState<number>(baseBodyPx);
+  const [fitOnePageEligible, setFitOnePageEligible] = useState<boolean>(false);
+  const [baselinePage2Lines, setBaselinePage2Lines] = useState<number>(0);
   const [pagination, setPagination] = useState<DocumentPaginationResult>({
     pageCount: 1,
     pageBreaks: [
@@ -797,6 +857,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
   const runPaginationCalculation = useCallback(() => {
     const measureEl = measureRef.current;
     if (!measureEl || isMeasuringRef.current) return;
+    if (typeof window !== 'undefined' && measureEl.getBoundingClientRect().width < 10) return;
 
     isMeasuringRef.current = true;
     try {
@@ -806,10 +867,14 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         '[data-autofit-scope="true"], [data-sidebar-autofit-scope="true"]'
       ) as HTMLElement | null;
 
+      const effectiveTopMargin = isResume
+        ? resolveResumeTopMarginPx(flowRoot)
+        : EXPORT_PAGE_TOP_MARGIN_PX;
+
       const measureShared = (): DocumentPaginationResult =>
         layoutPaginatedDocument(flowRoot, {
           pageHeight: EXPORT_A4_HEIGHT_PX,
-          topPadding: EXPORT_PAGE_TOP_MARGIN_PX,
+          topPadding: effectiveTopMargin,
           bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
           applySpacers: true,
           isResume,
@@ -826,8 +891,35 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         }
       };
 
-      // Always reset boost to 0 before measuring baseline pagination
+      const applyExtraCompactToScope = (enabled: boolean) => {
+        if (!scopeEl) return;
+        if (enabled) {
+          scopeEl.setAttribute('data-spacing-compact-extra', 'true');
+        } else {
+          scopeEl.removeAttribute('data-spacing-compact-extra');
+        }
+      };
+
+      const applyFitOnePageToScope = (enabled: boolean, scale: number) => {
+        if (!scopeEl) return;
+        if (enabled) {
+          scopeEl.setAttribute('data-fit-one-page', 'true');
+          scopeEl.style.setProperty('--resume-fit-scale', String(Number(scale.toFixed(6))));
+        } else {
+          scopeEl.removeAttribute('data-fit-one-page');
+          scopeEl.style.removeProperty('--resume-fit-scale');
+        }
+      };
+
+      const isCleanOnePageFit = (res: DocumentPaginationResult): boolean => {
+        const bottom = res.contentBottom ?? res.naturalHeight ?? res.totalHeight;
+        return res.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX - 1;
+      };
+
+      // Always reset boost, extra spacing compaction, and fit-one-page before measuring baseline pagination
       applyBoostToScope(0);
+      applyExtraCompactToScope(false);
+      applyFitOnePageToScope(false, 1);
 
       if (!isAutoFitResume || !scopeEl) {
         if (scopeEl) {
@@ -839,29 +931,161 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         const finalResult = overfull ? clampResumePaginationToTwoPages(rawResult) : rawResult;
         const p1Blank = finalResult.pageMetrics?.[0]?.bottomBlankPx ?? 0;
         setAutofitLevel(0);
+        setSpacingCompactExtra(false);
         setSpacingBoostPx(0);
         setSpacingBoostSkipped(false);
         setPage1BlankBeforeBoostPx(p1Blank);
         setPage1BlankAfterBoostPx(p1Blank);
         setIsOverfull(overfull);
+        setFitOnePageActive(false);
+        setFitOnePageScale(1);
+        setFitOnePageBodyPx(baseBodyPx);
+        setFitOnePageEligible(false);
+        setBaselinePage2Lines(finalResult.pageCount === 2 ? finalResult.lastPageLineCount ?? 0 : 0);
         setPagination(finalResult);
         onOverfullChange?.(overfull);
         onPageCountChange?.(finalResult.pageCount);
+        emitFitOnePageStatus({
+          eligible: false,
+          active: false,
+          bodyPx: baseBodyPx,
+          fitScale: 1,
+          usedSpacingCompaction: false,
+          baselinePage2Lines: finalResult.pageCount === 2 ? finalResult.lastPageLineCount ?? 0 : 0,
+          autoTurnedOff: false,
+        });
         return;
       }
 
       const maxAllowedCompactionLevel =
         isResume && !RESUME_FONT_SHRINK_ENABLED ? 1 : MAX_COMPACTION_LEVEL;
 
-      const measureAtLevel = (lvl: number): DocumentPaginationResult => {
+      const measureAtLevel = (lvl: number, extraCompact = false): DocumentPaginationResult => {
         applyBoostToScope(0);
+        applyExtraCompactToScope(extraCompact);
+        applyFitOnePageToScope(false, 1);
         scopeEl.setAttribute('data-autofit-level', String(lvl));
         void scopeEl.offsetHeight;
         return measureShared();
       };
 
-      const result0 = measureAtLevel(0);
+      const measureAtFitStep = (
+        useLevel1Spacing: boolean,
+        targetBodyPx: number
+      ): { result: DocumentPaginationResult; scale: number; bodyPx: number } => {
+        const clampedTarget = Math.max(FIT_ONE_PAGE_MIN_BODY_PX, Math.min(baseBodyPx, targetBodyPx));
+        const scale = baseBodyPx > 0 ? Math.min(1, clampedTarget / baseBodyPx) : 1;
+        applyBoostToScope(0);
+        applyExtraCompactToScope(false);
+        applyFitOnePageToScope(true, scale);
+        scopeEl.setAttribute('data-autofit-level', useLevel1Spacing ? '1' : '0');
+        void scopeEl.offsetHeight;
+        return {
+          result: measureShared(),
+          scale: Number(scale.toFixed(6)),
+          bodyPx: Number(clampedTarget.toFixed(2)),
+        };
+      };
+
+      const result0 = measureAtLevel(0, false);
+      const p2LinesBaseline = result0.pageCount === 2 ? result0.lastPageLineCount ?? 0 : 0;
+
+      // Explicit opt-in "Fit to 1 page" path (only runs when user enabled doc.customization.fitOnePage)
+      let fitAutoTurnedOff = false;
+      if (isResume && fitOnePageRequested) {
+        // Already fits cleanly on 1 page at normal size/spacing: keep button ON without shrinking unnecessarily
+        if (isCleanOnePageFit(result0)) {
+          const p1Blank = result0.pageMetrics?.[0]?.bottomBlankPx ?? 0;
+          setAutofitLevel(0);
+          setSpacingCompactExtra(false);
+          setSpacingBoostPx(0);
+          setSpacingBoostSkipped(true);
+          setPage1BlankBeforeBoostPx(p1Blank);
+          setPage1BlankAfterBoostPx(p1Blank);
+          setIsOverfull(false);
+          setFitOnePageActive(true);
+          setFitOnePageScale(1);
+          setFitOnePageBodyPx(baseBodyPx);
+          setFitOnePageEligible(true);
+          setBaselinePage2Lines(0);
+          setPagination(result0);
+          onOverfullChange?.(false);
+          onPageCountChange?.(1);
+          emitFitOnePageStatus({
+            eligible: true,
+            active: true,
+            bodyPx: baseBodyPx,
+            fitScale: 1,
+            usedSpacingCompaction: false,
+            baselinePage2Lines: 0,
+            autoTurnedOff: false,
+          });
+          return;
+        }
+
+        // Quick floor check first: if even at the 12px floor + Level 1 spacing it doesn't fit on 1 page, auto-off
+        const floorTarget = Math.min(baseBodyPx, FIT_ONE_PAGE_MIN_BODY_PX);
+        const floorProbe = measureAtFitStep(true, floorTarget);
+        if (isCleanOnePageFit(floorProbe.result)) {
+          // Step 1: try Level 1 spacing-only compaction at baseBodyPx (no font shrink)
+          let chosenFit = measureAtFitStep(true, baseBodyPx);
+          if (!isCleanOnePageFit(chosenFit.result)) {
+            // Step 2: step down body font in 0.25px increments and stop at the smallest reduction that fits
+            let found = false;
+            for (
+              let px = Number((baseBodyPx - FIT_ONE_PAGE_FONT_STEP_PX).toFixed(2));
+              px > floorTarget + 0.001;
+              px = Number((px - FIT_ONE_PAGE_FONT_STEP_PX).toFixed(2))
+            ) {
+              const stepProbe = measureAtFitStep(true, px);
+              if (isCleanOnePageFit(stepProbe.result)) {
+                chosenFit = stepProbe;
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
+              // Floor itself is the minimal fit; re-measure at floor so measure DOM spacers match exact floor
+              chosenFit = measureAtFitStep(true, floorTarget);
+            }
+          }
+
+          const p1Blank = chosenFit.result.pageMetrics?.[0]?.bottomBlankPx ?? 0;
+          setAutofitLevel(1);
+          setSpacingCompactExtra(false);
+          setSpacingBoostPx(0);
+          setSpacingBoostSkipped(true);
+          setPage1BlankBeforeBoostPx(p1Blank);
+          setPage1BlankAfterBoostPx(p1Blank);
+          setIsOverfull(false);
+          setFitOnePageActive(true);
+          setFitOnePageScale(chosenFit.scale);
+          setFitOnePageBodyPx(chosenFit.bodyPx);
+          setFitOnePageEligible(true);
+          setBaselinePage2Lines(p2LinesBaseline);
+          setPagination(chosenFit.result);
+          onOverfullChange?.(false);
+          onPageCountChange?.(1);
+          emitFitOnePageStatus({
+            eligible: true,
+            active: true,
+            bodyPx: chosenFit.bodyPx,
+            fitScale: chosenFit.scale,
+            usedSpacingCompaction: true,
+            baselinePage2Lines: p2LinesBaseline,
+            autoTurnedOff: false,
+          });
+          return;
+        }
+
+        // Content grew beyond what fits on 1 page at the floor: reset fit mode & restore normal layout
+        fitAutoTurnedOff = true;
+        applyFitOnePageToScope(false, 1);
+      }
+
       let chosenLevel = 0;
+      let chosenExtraCompact = false;
+      let recoveredFromOverfull = false;
       let chosenResult = result0;
       const measuredBottom0 = result0.contentBottom ?? result0.naturalHeight ?? result0.totalHeight;
       const naturalHeight0 = result0.naturalHeight ?? measuredBottom0;
@@ -874,7 +1098,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         // Near-edge 1-page resume: try spacing-only compaction (Level 1 when RESUME_FONT_SHRINK_ENABLED=false).
         // If Level 1 still does not fit safely, stay on Level 0.
         for (let lvl = 1; lvl <= maxAllowedCompactionLevel; lvl++) {
-          const candidate = measureAtLevel(lvl);
+          const candidate = measureAtLevel(lvl, false);
           const candidateBottom =
             candidate.contentBottom ?? candidate.naturalHeight ?? candidate.totalHeight;
           if (candidate.pageCount === 1 && candidateBottom <= ONE_PAGE_PDF_SAFE_BOTTOM_PX) {
@@ -890,7 +1114,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       ) {
         // Medium overflow above 1 page (disabled for resumes when RESUME_FONT_SHRINK_ENABLED=false)
         for (let lvl = 1; lvl <= maxAllowedCompactionLevel; lvl++) {
-          const candidate = measureAtLevel(lvl);
+          const candidate = measureAtLevel(lvl, false);
           const candidateBottom =
             candidate.contentBottom ?? candidate.naturalHeight ?? candidate.totalHeight;
           if (candidate.pageCount === 1 && candidateBottom <= ONE_PAGE_PDF_SAFE_BOTTOM_PX) {
@@ -906,7 +1130,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       ) {
         // 2-page resume with < 3 lines on page 2 (disabled for resumes when RESUME_FONT_SHRINK_ENABLED=false)
         for (let lvl = 1; lvl <= maxAllowedCompactionLevel; lvl++) {
-          const candidate = measureAtLevel(lvl);
+          const candidate = measureAtLevel(lvl, false);
           if (candidate.pageCount < result0.pageCount) {
             chosenLevel = lvl;
             chosenResult = candidate;
@@ -914,13 +1138,25 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           }
         }
       } else if (isResume && result0.pageCount > MAX_RESUME_PAGES) {
-        // Resume exceeds 2 pages: try spacing compaction up to maxAllowedCompactionLevel (Level 1 only when font shrink disabled)
+        // Resume exceeds 2 pages: try spacing-only compaction up to maxAllowedCompactionLevel
+        // (Level 1 only when font shrink is disabled; top margins stay locked at 36px).
         for (let lvl = 1; lvl <= maxAllowedCompactionLevel; lvl++) {
-          const candidate = measureAtLevel(lvl);
+          const candidate = measureAtLevel(lvl, false);
           chosenLevel = lvl;
           chosenResult = candidate;
           if (candidate.pageCount <= MAX_RESUME_PAGES) {
+            recoveredFromOverfull = true;
             break;
+          }
+        }
+        // If Level 1 still exceeds 2 pages, try extra section-gap compaction (spacing-only; never shrinks fonts or top margins).
+        if (chosenResult.pageCount > MAX_RESUME_PAGES) {
+          const extraCandidate = measureAtLevel(maxAllowedCompactionLevel, true);
+          if (extraCandidate.pageCount <= MAX_RESUME_PAGES) {
+            chosenLevel = maxAllowedCompactionLevel;
+            chosenExtraCompact = true;
+            chosenResult = extraCandidate;
+            recoveredFromOverfull = true;
           }
         }
       } else if (
@@ -930,7 +1166,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         (result0.lastPageLineCount ?? 99) < 3
       ) {
         for (let lvl = 1; lvl <= MAX_COMPACTION_LEVEL; lvl++) {
-          const candidate = measureAtLevel(lvl);
+          const candidate = measureAtLevel(lvl, false);
           if (candidate.pageCount < result0.pageCount) {
             chosenLevel = lvl;
             chosenResult = candidate;
@@ -939,28 +1175,32 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         }
       }
 
-      // Restore chosen level (at boost 0) and its exact spacers on measure DOM
-      if (scopeEl.getAttribute('data-autofit-level') !== String(chosenLevel)) {
-        chosenResult = measureAtLevel(chosenLevel);
+      // Restore chosen level + extraCompact (at boost 0) and its exact spacers on measure DOM
+      const currentExtraAttr = scopeEl.getAttribute('data-spacing-compact-extra') === 'true';
+      if (
+        scopeEl.getAttribute('data-autofit-level') !== String(chosenLevel) ||
+        currentExtraAttr !== chosenExtraCompact
+      ) {
+        chosenResult = measureAtLevel(chosenLevel, chosenExtraCompact);
       }
 
       const baselineP1BlankPx = chosenResult.pageMetrics?.[0]?.bottomBlankPx ?? 0;
       let chosenBoostPx = 0;
       let boostSkipped = false;
 
-      // Spacing Boost for 2-page resumes (Level 0/1 only; never on 1-page or overfull resumes; skip sidebar/2-col layouts)
+      // Spacing Boost for 2-page resumes (Level 0/1 only; never on 1-page, overfull, or spacing-recovered resumes; skip sidebar/2-col layouts)
       if (isResume && chosenResult.pageCount === 2) {
         const hasFullPageMultiColumn =
           SPACING_BOOST_SKIP_TEMPLATES.has(data.templateId) ||
           Boolean(flowRoot.querySelector('[data-column], .grid-cols-12'));
 
-        if (hasFullPageMultiColumn) {
+        if (hasFullPageMultiColumn || recoveredFromOverfull) {
           boostSkipped = true;
         } else if (baselineP1BlankPx > EXPORT_PAGE_BOTTOM_MARGIN_PX + 2) {
           const baselineSnap = inspectSpacingBoostLayout(flowRoot);
           const baselineP1BottomLimit = Math.max(
-            EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX + 2,
-            baselineSnap.page1BottomPx + 2
+            EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX,
+            baselineSnap.page1BottomPx
           );
           const baselineP2BottomLimit = Math.min(
             EXPORT_A4_HEIGHT_PX - 12,
@@ -1041,18 +1281,57 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       const finalResult = overfull ? clampResumePaginationToTwoPages(chosenResult) : chosenResult;
 
       setAutofitLevel((prev) => (prev === chosenLevel ? prev : chosenLevel));
+      setSpacingCompactExtra((prev) => (prev === chosenExtraCompact ? prev : chosenExtraCompact));
       setSpacingBoostPx((prev) => (prev === chosenBoostPx ? prev : chosenBoostPx));
       setSpacingBoostSkipped((prev) => (prev === boostSkipped ? prev : boostSkipped));
       setPage1BlankBeforeBoostPx((prev) => (prev === baselineP1BlankPx ? prev : baselineP1BlankPx));
       setPage1BlankAfterBoostPx((prev) => (prev === finalP1BlankPx ? prev : finalP1BlankPx));
       setIsOverfull((prev) => (prev === overfull ? prev : overfull));
+      setFitOnePageActive(false);
+      setFitOnePageScale(1);
+      setFitOnePageBodyPx(baseBodyPx);
+      setBaselinePage2Lines(finalResult.pageCount === 2 && !overfull ? p2LinesBaseline : 0);
+      if (fitAutoTurnedOff || !isResume || finalResult.pageCount !== 2 || overfull || p2LinesBaseline > FIT_ONE_PAGE_MAX_PAGE2_LINES) {
+        setFitOnePageEligible(false);
+      }
       setPagination(finalResult);
       onOverfullChange?.(overfull);
       onPageCountChange?.(finalResult.pageCount);
+      if (fitAutoTurnedOff) {
+        emitFitOnePageStatus({
+          eligible: false,
+          active: false,
+          bodyPx: baseBodyPx,
+          fitScale: 1,
+          usedSpacingCompaction: false,
+          baselinePage2Lines: p2LinesBaseline,
+          autoTurnedOff: true,
+        });
+      } else if (!isResume || finalResult.pageCount !== 2 || overfull || p2LinesBaseline > FIT_ONE_PAGE_MAX_PAGE2_LINES) {
+        emitFitOnePageStatus({
+          eligible: false,
+          active: false,
+          bodyPx: baseBodyPx,
+          fitScale: 1,
+          usedSpacingCompaction: false,
+          baselinePage2Lines: finalResult.pageCount === 2 && !overfull ? p2LinesBaseline : 0,
+          autoTurnedOff: false,
+        });
+      }
     } finally {
       isMeasuringRef.current = false;
     }
-  }, [isAutoFitResume, isResume, resumeFontScale, data.templateId, onOverfullChange, onPageCountChange]);
+  }, [
+    isAutoFitResume,
+    isResume,
+    resumeFontScale,
+    baseBodyPx,
+    fitOnePageRequested,
+    data.templateId,
+    onOverfullChange,
+    onPageCountChange,
+    emitFitOnePageStatus,
+  ]);
 
   useLayoutEffect(() => {
     setIsPaginationSettled(false);
@@ -1066,6 +1345,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
     data.customization.lineHeight,
     data.customization.margins,
     data.customization.sectionSpacing,
+    data.customization.fitOnePage,
     data.experience,
     data.education,
     data.skills,
@@ -1079,6 +1359,124 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
     data.personal,
     data.contact,
     runPaginationCalculation,
+  ]);
+
+  // Debounced offscreen floor simulation (runs ONLY when Fit to 1 page is OFF and resume is 2 pages, not overfull, <= 7 lines on page 2)
+  useEffect(() => {
+    const justTurnedOff = prevFitRequestedRef.current && !fitOnePageRequested;
+    prevFitRequestedRef.current = fitOnePageRequested;
+
+    if (!isResume || !isAutoFitResume || fitOnePageRequested) {
+      return;
+    }
+    if (
+      pagination.pageCount !== 2 ||
+      isOverfull ||
+      baselinePage2Lines <= 0 ||
+      baselinePage2Lines > FIT_ONE_PAGE_MAX_PAGE2_LINES
+    ) {
+      setFitOnePageEligible(false);
+      emitFitOnePageStatus({
+        eligible: false,
+        active: false,
+        bodyPx: baseBodyPx,
+        fitScale: 1,
+        usedSpacingCompaction: false,
+        baselinePage2Lines,
+        autoTurnedOff: false,
+      });
+      return;
+    }
+
+    let cancelled = false;
+    const delayMs = justTurnedOff || !hasRunInitialSimRef.current ? 0 : 180;
+    const timer = setTimeout(() => {
+      if (cancelled || isMeasuringRef.current) return;
+      const measureEl = measureRef.current;
+      if (!measureEl) return;
+      if (typeof window !== 'undefined' && measureEl.getBoundingClientRect().width < 10) return;
+      const flowRoot =
+        (measureEl.querySelector('.document-page-sheet') as HTMLElement | null) || measureEl;
+      const scopeEl = measureEl.querySelector(
+        '[data-autofit-scope="true"], [data-sidebar-autofit-scope="true"]'
+      ) as HTMLElement | null;
+      if (!scopeEl) return;
+
+      isMeasuringRef.current = true;
+      const prevLevel = scopeEl.getAttribute('data-autofit-level') ?? '0';
+      const prevExtra = scopeEl.getAttribute('data-spacing-compact-extra');
+      const prevBoost = scopeEl.getAttribute('data-spacing-boost');
+      const prevBoostVal = scopeEl.style.getPropertyValue('--autofit-boost');
+      const prevFitAttr = scopeEl.getAttribute('data-fit-one-page');
+      const prevFitScaleVal = scopeEl.style.getPropertyValue('--resume-fit-scale');
+
+      let fitsAtFloor = false;
+      try {
+        const floorTarget = Math.min(baseBodyPx, FIT_ONE_PAGE_MIN_BODY_PX);
+        const floorScale = baseBodyPx > 0 ? Math.min(1, floorTarget / baseBodyPx) : 1;
+        scopeEl.removeAttribute('data-spacing-boost');
+        scopeEl.style.removeProperty('--autofit-boost');
+        scopeEl.removeAttribute('data-spacing-compact-extra');
+        scopeEl.setAttribute('data-autofit-level', '1');
+        scopeEl.setAttribute('data-fit-one-page', 'true');
+        scopeEl.style.setProperty('--resume-fit-scale', String(Number(floorScale.toFixed(6))));
+        void scopeEl.offsetHeight;
+
+        const effectiveTopMargin = resolveResumeTopMarginPx(flowRoot);
+        const probe = layoutPaginatedDocument(flowRoot, {
+          pageHeight: EXPORT_A4_HEIGHT_PX,
+          topPadding: effectiveTopMargin,
+          bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
+          applySpacers: false,
+          isResume: true,
+        });
+        const bottom = probe.contentBottom ?? probe.naturalHeight ?? probe.totalHeight;
+        fitsAtFloor =
+          probe.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX - 1;
+      } finally {
+        scopeEl.setAttribute('data-autofit-level', prevLevel);
+        if (prevExtra) scopeEl.setAttribute('data-spacing-compact-extra', prevExtra);
+        else scopeEl.removeAttribute('data-spacing-compact-extra');
+        if (prevBoost) scopeEl.setAttribute('data-spacing-boost', prevBoost);
+        else scopeEl.removeAttribute('data-spacing-boost');
+        if (prevBoostVal) scopeEl.style.setProperty('--autofit-boost', prevBoostVal);
+        else scopeEl.style.removeProperty('--autofit-boost');
+        if (prevFitAttr) scopeEl.setAttribute('data-fit-one-page', prevFitAttr);
+        else scopeEl.removeAttribute('data-fit-one-page');
+        if (prevFitScaleVal) scopeEl.style.setProperty('--resume-fit-scale', prevFitScaleVal);
+        else scopeEl.style.removeProperty('--resume-fit-scale');
+        isMeasuringRef.current = false;
+      }
+
+      if (cancelled) return;
+      hasRunInitialSimRef.current = true;
+      setFitOnePageEligible(fitsAtFloor);
+      emitFitOnePageStatus({
+        eligible: fitsAtFloor,
+        active: false,
+        bodyPx: baseBodyPx,
+        fitScale: 1,
+        usedSpacingCompaction: false,
+        baselinePage2Lines,
+        autoTurnedOff: false,
+      });
+    }, delayMs);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    isResume,
+    isAutoFitResume,
+    fitOnePageRequested,
+    pagination.pageCount,
+    pagination.contentBottom,
+    isOverfull,
+    baselinePage2Lines,
+    baseBodyPx,
+    isPaginationSettled,
+    emitFitOnePageStatus,
   ]);
 
   // Recalculate reliably after fonts, images, and resize settle
@@ -1258,13 +1656,18 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       flowRoot.style.height = totalHeightPx;
       flowRoot.style.minHeight = totalHeightPx;
     }
-  }, [pageCount, spacers, autofitLevel, spacingBoostPx, data]);
+  }, [pageCount, spacers, autofitLevel, spacingCompactExtra, spacingBoostPx, fitOnePageActive, fitOnePageScale, data]);
 
   const renderScopedTemplate = () => {
     const boostAttr = spacingBoostPx > 0 ? 'true' : undefined;
-    const boostStyle =
-      spacingBoostPx > 0
-        ? ({ '--autofit-boost': `${spacingBoostPx}px` } as React.CSSProperties)
+    const extraCompactAttr = spacingCompactExtra ? 'true' : undefined;
+    const fitOnePageAttr = fitOnePageActive ? 'true' : undefined;
+    const scopeStyle: React.CSSProperties | undefined =
+      spacingBoostPx > 0 || fitOnePageActive
+        ? ({
+            ...(spacingBoostPx > 0 ? { '--autofit-boost': `${spacingBoostPx}px` } : {}),
+            ...(fitOnePageActive ? { '--resume-fit-scale': String(fitOnePageScale) } : {}),
+          } as React.CSSProperties)
         : undefined;
 
     if (isSingleColumnResume) {
@@ -1273,8 +1676,10 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           data-autofit-scope="true"
           data-autofit-level={String(autofitLevel)}
           data-resume-font-scale={resumeFontScale}
+          data-spacing-compact-extra={extraCompactAttr}
           data-spacing-boost={boostAttr}
-          style={boostStyle}
+          data-fit-one-page={fitOnePageAttr}
+          style={scopeStyle}
         >
           <style>{SINGLE_COLUMN_AUTOFIT_CSS}</style>
           <TemplateComponent data={data} />
@@ -1287,8 +1692,10 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
           data-sidebar-autofit-scope="true"
           data-autofit-level={String(autofitLevel)}
           data-resume-font-scale={resumeFontScale}
+          data-spacing-compact-extra={extraCompactAttr}
           data-spacing-boost={boostAttr}
-          style={boostStyle}
+          data-fit-one-page={fitOnePageAttr}
+          style={scopeStyle}
         >
           <style>{SIDEBAR_AUTOFIT_CSS}</style>
           <TemplateComponent data={data} />
@@ -1318,6 +1725,11 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       data-p1-blank-before-boost={isResume ? page1BlankBeforeBoostPx : 0}
       data-p1-blank-after-boost={isResume ? page1BlankAfterBoostPx : 0}
       data-overfull={isResume && isOverfull ? 'true' : 'false'}
+      data-fit-one-page-active={isResume && fitOnePageActive ? 'true' : 'false'}
+      data-fit-one-page-eligible={isResume && (fitOnePageActive || fitOnePageEligible) ? 'true' : 'false'}
+      data-fit-one-page-body-px={isResume ? fitOnePageBodyPx : 0}
+      data-fit-one-page-scale={isResume ? fitOnePageScale : 1}
+      data-page2-lines={isResume ? baselinePage2Lines : 0}
     >
       {/* Hidden measurement container rendered offscreen at exact 794px A4 width */}
       <div

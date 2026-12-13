@@ -254,8 +254,45 @@ function getVisibleSheets(container: HTMLElement): HTMLElement[] {
   );
 }
 
+function sheetHasVisibleContent(sheet: HTMLElement): boolean {
+  const sRect = sheet.getBoundingClientRect();
+  if (sRect.height <= 0 || sRect.width <= 0) return false;
+  const nodes = Array.from(
+    sheet.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, a, strong, em, img')
+  ) as HTMLElement[];
+  for (const el of nodes) {
+    if (el.closest('[aria-hidden="true"]') || el.closest('.no-export-when-paid')) continue;
+    const tag = (el.tagName || '').toUpperCase();
+    const isImg = tag === 'IMG';
+    const text = (el.textContent || '').trim();
+    if (!isImg && !text) continue;
+    if (!isImg) {
+      const childCount = el.children ? el.children.length : 0;
+      if (childCount > 0) {
+        const hasDirectText = Array.from(el.childNodes).some(
+          (n) => n.nodeType === 3 && (n.textContent || '').trim().length > 0
+        );
+        if (!hasDirectText) continue;
+      }
+    }
+    const r = el.getBoundingClientRect();
+    if (r.height <= 0 || r.width <= 0) continue;
+    if (r.bottom > sRect.top + 1 && r.top < sRect.bottom - 1) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function prepareSheetsForPrint(container: HTMLElement, docType: DocumentData['type']): number {
-  const sheets = getVisibleSheets(container);
+  const allSheets = getVisibleSheets(container);
+  let activeSheets = [...allSheets];
+  while (activeSheets.length > 1 && !sheetHasVisibleContent(activeSheets[activeSheets.length - 1])) {
+    const emptySheet = activeSheets.pop()!;
+    const emptyWrapper = (emptySheet.closest('.group\\/page') as HTMLElement | null) || emptySheet;
+    emptyWrapper.style.display = 'none';
+  }
+  const sheets = activeSheets;
   const count = Math.max(1, sheets.length);
 
   sheets.forEach((sheet, idx) => {

@@ -19,8 +19,8 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
   const { personal, contact, summary, experience, education, skills, projects, certifications, customSections, customization } = sanitizeDocumentTextFields(data);
   const displayLocation = formatResumeLocation(contact);
   const validCertifications = getValidCertifications(certifications);
-  const primaryContactLine = [contact.email, contact.phone].filter(Boolean).join(' | ');
-  const secondaryContactLine = [displayLocation, contact.linkedin, contact.portfolio || contact.website].filter(Boolean).join(' | ');
+  const primaryContactTokens = [contact.email, contact.phone].filter(Boolean) as string[];
+  const secondaryContactTokens = [displayLocation, contact.linkedin, contact.portfolio || contact.website].filter(Boolean) as string[];
 
   return (
     <div
@@ -47,8 +47,26 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
         rightClassName="text-right text-[11px] text-slate-600 no-justify"
         right={
           <>
-            {primaryContactLine && <div>{primaryContactLine}</div>}
-            {secondaryContactLine && <div>{secondaryContactLine}</div>}
+            {primaryContactTokens.length > 0 && (
+              <div>
+                {primaryContactTokens.map((token, idx) => (
+                  <React.Fragment key={idx}>
+                    {idx > 0 && ' | '}
+                    <span className="inline-block whitespace-nowrap">{token}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+            {secondaryContactTokens.length > 0 && (
+              <div>
+                {secondaryContactTokens.map((token, idx) => (
+                  <React.Fragment key={idx}>
+                    {idx > 0 && ' | '}
+                    <span className="inline-block whitespace-nowrap">{token}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
           </>
         }
       />

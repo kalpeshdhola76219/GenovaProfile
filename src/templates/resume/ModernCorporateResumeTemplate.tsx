@@ -63,7 +63,7 @@ export const ModernCorporateResumeTemplate: React.FC<{ data: DocumentData }> = (
 
       <div className="grid grid-cols-12 gap-6">
         {/* Main Column */}
-        <div className="col-span-8 space-y-5">
+        <div data-column="main" className="col-span-8 space-y-5">
           {displayExperience.length > 0 && (
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b-2 border-blue-900 pb-1 mb-3">
@@ -123,7 +123,7 @@ export const ModernCorporateResumeTemplate: React.FC<{ data: DocumentData }> = (
         </div>
 
         {/* Right Sidebar Column */}
-        <div className="col-span-4 space-y-5 no-justify">
+        <div data-column="sidebar" className="col-span-4 space-y-5 no-justify">
           {displayEducation.length > 0 && (
             <div className="avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b-2 border-blue-900 pb-1 mb-2">
@@ -145,13 +145,17 @@ export const ModernCorporateResumeTemplate: React.FC<{ data: DocumentData }> = (
           )}
 
           {displaySkills.length > 0 && (
-            <div className="avoid-break">
+            <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b-2 border-blue-900 pb-1 mb-2">
                 Competencies
               </h2>
-              <div className="flex flex-wrap gap-1.5 no-justify">
+              <div className="flex flex-wrap items-start gap-1.5 no-justify">
                 {displaySkills.map((s) => (
-                  <span key={s.id} className="text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded font-medium">
+                  <span
+                    key={s.id}
+                    data-atomic="true"
+                    className="inline-block text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded font-medium"
+                  >
                     {s.name}
                   </span>
                 ))}

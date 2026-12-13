@@ -266,8 +266,8 @@ export const sampleResumeDocument: DocumentData = {
       startDate: '2022-03',
       endDate: 'Present',
       currentlyWorking: true,
-      description: 'Lead technical architect for global merchant payouts and settlement pipelines.',
-      achievements: '• Re-architected batch settlement engine using Go, Kafka, and Postgres, reducing reconciliation processing latency by 68%.\n• Designed multi-region idempotency layer mitigating duplicate payment anomalies under heavy network partition.\n• Mentored 8 junior and mid-level engineers, establishing code review rubrics and reliability standards.',
+      description: 'Lead technical architect for global merchant payouts and settlement pipelines.\n• Re-architected batch settlement engine using Go, Kafka, and Postgres, reducing reconciliation processing latency by 68%.\n• Designed multi-region idempotency layer mitigating duplicate payment anomalies under heavy network partition.\n• Mentored 8 junior and mid-level engineers, establishing code review rubrics and reliability standards.',
+      achievements: '',
     },
     {
       id: 'exp_2',
@@ -277,8 +277,8 @@ export const sampleResumeDocument: DocumentData = {
       startDate: '2019-06',
       endDate: '2022-02',
       currentlyWorking: false,
-      description: 'Owned mission-critical real-time voice routing APIs handling 15,000 requests per second.',
-      achievements: '• Reduced p99 latency from 180ms to 42ms through intelligent distributed caching and gRPC migration.\n• Led zero-downtime database migration of 40TB customer profile records across AWS regions.',
+      description: 'Owned mission-critical real-time voice routing APIs handling 15,000 requests per second.\n• Reduced p99 latency from 180ms to 42ms through intelligent distributed caching and gRPC migration.\n• Led zero-downtime database migration of 40TB customer profile records across AWS regions.',
+      achievements: '',
     },
     {
       id: 'exp_3',
@@ -288,8 +288,8 @@ export const sampleResumeDocument: DocumentData = {
       startDate: '2017-07',
       endDate: '2019-05',
       currentlyWorking: false,
-      description: 'Engineered real-time collaboration editor components using React, WebSockets, and TypeScript.',
-      achievements: '• Improved browser render performance for large documents by 45% using virtualized tree structures.',
+      description: 'Engineered real-time collaboration editor components using React, WebSockets, and TypeScript.\n• Improved browser render performance for large documents by 45% using virtualized tree structures.',
+      achievements: '',
     },
   ],
   education: [
@@ -432,9 +432,8 @@ export const sampleInternationalResumeDocument: DocumentData = {
       endDate: 'Present',
       currentlyWorking: true,
       description:
-        'Lead technical architect for merchant settlement infrastructure, processing high-volume transactions with 99.999% reliability.',
-      achievements:
-        '• Re-architected batch settlement pipelines, reducing reconciliation latency by 68%.\n• Mentored 8 junior and mid-level engineers, establishing engineering quality rubrics.',
+        'Lead technical architect for merchant settlement infrastructure, processing high-volume transactions with 99.999% reliability.\n• Re-architected batch settlement pipelines, reducing reconciliation latency by 68%.\n• Mentored 8 junior and mid-level engineers, establishing engineering quality rubrics.',
+      achievements: '',
     },
     {
       id: 'int_exp_2',
@@ -445,9 +444,8 @@ export const sampleInternationalResumeDocument: DocumentData = {
       endDate: '2022',
       currentlyWorking: false,
       description:
-        'Engineered mission-critical real-time voice and communication routing APIs handling 15,000+ requests per second.',
-      achievements:
-        '• Reduced p99 API latency from 180ms to 42ms through distributed caching layers.',
+        'Engineered mission-critical real-time voice and communication routing APIs handling 15,000+ requests per second.\n• Reduced p99 API latency from 180ms to 42ms through distributed caching layers.',
+      achievements: '',
     },
   ],
   education: [
@@ -555,9 +553,8 @@ export const sampleModernCorporateResumeDocument: DocumentData = {
       endDate: 'Present',
       currentlyWorking: true,
       description:
-        'Advising Tier-1 financial institutions and technology enterprises on digital commercialization and scalable cloud architectures.',
-      achievements:
-        '• Directed multi-region transformation roadmap delivering 44% latency reduction.\n• Spearheaded high-throughput API gateway migration.',
+        'Advising Tier-1 financial institutions and technology enterprises on digital commercialization and scalable cloud architectures.\n• Directed multi-region transformation roadmap delivering 44% latency reduction.\n• Spearheaded high-throughput API gateway migration.',
+      achievements: '',
     },
     {
       id: 'corp_exp_2',
@@ -568,8 +565,8 @@ export const sampleModernCorporateResumeDocument: DocumentData = {
       endDate: '2021',
       currentlyWorking: false,
       description:
-        'Led technical design and delivery of distributed cloud infrastructure components.',
-      achievements: '• Optimized cloud datastore throughput by 35% with distributed caching.',
+        'Led technical design and delivery of distributed cloud infrastructure components.\n• Optimized cloud datastore throughput by 35% with distributed caching.',
+      achievements: '',
     },
   ],
   education: [
@@ -681,9 +678,8 @@ export const sampleMinimalExecutiveResumeDocument: DocumentData = {
       endDate: 'Present',
       currentlyWorking: true,
       description:
-        'Accountable for $450M global enterprise P&L spanning North America, EMEA, and APAC across 2,400 employees.',
-      achievements:
-        '• Expanded enterprise EBITDA margin from 14% to 26% over a three-year strategic horizon.\n• Closed three strategic accretive acquisitions unlocking $80M in synergistic annual revenues.',
+        'Accountable for $450M global enterprise P&L spanning North America, EMEA, and APAC across 2,400 employees.\n• Expanded enterprise EBITDA margin from 14% to 26% over a three-year strategic horizon.\n• Closed three strategic accretive acquisitions unlocking $80M in synergistic annual revenues.',
+      achievements: '',
     },
     {
       id: 'ph_e2',
@@ -694,9 +690,8 @@ export const sampleMinimalExecutiveResumeDocument: DocumentData = {
       endDate: '2020',
       currentlyWorking: false,
       description:
-        'Directed global supply chain, cloud transformation, and commercial operations across 12 manufacturing facilities.',
-      achievements:
-        '• Restructured operational workflows, mitigating $32M in cost inefficiencies.\n• Spearheaded digital automation initiative modernizing enterprise ERP infrastructure.',
+        'Directed global supply chain, cloud transformation, and commercial operations across 12 manufacturing facilities.\n• Restructured operational workflows, mitigating $32M in cost inefficiencies.\n• Spearheaded digital automation initiative modernizing enterprise ERP infrastructure.',
+      achievements: '',
     },
   ],
   education: [
@@ -785,9 +780,8 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
       endDate: 'Present',
       currentlyWorking: true,
       description:
-        'Oversee global enterprise transformation mandates and cross-border restructuring portfolios.\nDirect high-stakes board-level fiduciary assessments across sovereign and institutional holdings.',
-      achievements:
-        '• Steered $180M+ portfolio integration across 18 regional jurisdictions.\n• Elevated institutional client retention rate to 99.4% through structured operational governance.',
+        '• Oversee global enterprise transformation mandates and cross-border restructuring portfolios.\n• Direct high-stakes board-level fiduciary assessments across sovereign and institutional holdings.\n• Steered $180M+ portfolio integration across 18 regional jurisdictions.\n• Elevated institutional client retention rate to 99.4% through structured operational governance.',
+      achievements: '',
     },
     {
       id: 'm_exp_2',
@@ -798,9 +792,8 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
       endDate: '2021',
       currentlyWorking: false,
       description:
-        'Directed international operational due diligence, technology restructuring, and portfolio scaling for Tier-1 multinational clients.',
-      achievements:
-        '• Accelerated cross-border transaction completion cycle times by 38%.\n• Built an elite 35-person multidisciplinary advisory cohort spanning 4 continental hubs.',
+        'Directed international operational due diligence, technology restructuring, and portfolio scaling for Tier-1 multinational clients.\n• Accelerated cross-border transaction completion cycle times by 38%.\n• Built an elite 35-person multidisciplinary advisory cohort spanning 4 continental hubs.',
+      achievements: '',
     },
     {
       id: 'm_exp_3',
@@ -811,9 +804,8 @@ export const sampleMonacoSovereignResumeDocument: DocumentData = {
       endDate: '2016',
       currentlyWorking: false,
       description:
-        'Led strategic advisory programs for financial institutions scaling pan-Asian operations.',
-      achievements:
-        '• Formulated risk and compliance protocols adopted across 6 regional sovereign entities.',
+        'Led strategic advisory programs for financial institutions scaling pan-Asian operations.\n• Formulated risk and compliance protocols adopted across 6 regional sovereign entities.',
+      achievements: '',
     },
   ],
   projects: [

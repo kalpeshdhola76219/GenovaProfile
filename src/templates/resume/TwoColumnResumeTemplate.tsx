@@ -7,6 +7,7 @@ import {
   formatResumeLocation,
   getValidCertifications,
   joinNonEmpty,
+  renderBreakableEmail,
   ResumeBulletItem,
   ResumeDescriptionBlock,
   ResumeSplitRow,
@@ -17,6 +18,10 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
   const { personal, contact, summary, experience, education, skills, projects, certifications, customSections, customization } = sanitizeDocumentTextFields(data);
   const displayLocation = formatResumeLocation(contact);
   const validCertifications = getValidCertifications(certifications);
+  const maxEmailSegmentLen = contact.email
+    ? Math.max(...contact.email.split(/[@.]/).map((part) => part.length))
+    : 0;
+  const useCompactEmail = maxEmailSegmentLen > 22;
 
   return (
     <div
@@ -45,8 +50,15 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 Contact
               </h2>
               <div className="space-y-1 text-slate-300">
-                {contact.email && <div>{contact.email}</div>}
-                {contact.phone && <div>{contact.phone}</div>}
+                {contact.email && (
+                  <div
+                    data-contact-email="true"
+                    style={useCompactEmail ? { fontSize: '11px' } : undefined}
+                  >
+                    {renderBreakableEmail(contact.email)}
+                  </div>
+                )}
+                {contact.phone && <div className="whitespace-nowrap">{contact.phone}</div>}
                 {displayLocation && <div>📍 {displayLocation}</div>}
                 {contact.linkedin && <div>{contact.linkedin}</div>}
                 {(contact.portfolio || contact.website) && <div>🌐 {contact.portfolio || contact.website}</div>}

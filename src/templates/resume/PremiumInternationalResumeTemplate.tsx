@@ -166,35 +166,54 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                 Professional Experience
               </h2>
               <div className="space-y-4">
-                {experience.map((exp) => (
-                  <div key={exp.id} data-entry="true" className="relative pl-4 border-l-2" style={{ borderColor: primary }}>
-                    <ResumeSplitRow
-                      leftClassName="font-bold text-sm text-slate-900"
-                      left={exp.jobTitle}
-                      rightClassName="text-xs text-slate-500 font-medium"
-                      right={formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' – ')}
-                    />
-                    {joinNonEmpty([exp.company, exp.location], ' • ') && (
-                      <div className="text-xs font-semibold text-slate-600 mb-1">
-                        {joinNonEmpty([exp.company, exp.location], ' • ')}
+                {experience.map((exp) => {
+                  const hasBody = Boolean(
+                    (typeof exp.description === 'string' && exp.description.trim()) ||
+                      (typeof exp.achievements === 'string' && exp.achievements.trim())
+                  );
+                  return (
+                    <div
+                      key={exp.id}
+                      data-entry="true"
+                      data-entry-accent-rail="true"
+                      className="relative"
+                      style={{ '--entry-rail-color': primary } as React.CSSProperties}
+                    >
+                      <div
+                        data-entry-rail-seg="header"
+                        className={`relative pl-[18px]${hasBody ? ' pb-1' : ''}`}
+                      >
+                        <ResumeSplitRow
+                          leftClassName="font-bold text-sm text-slate-900"
+                          left={exp.jobTitle}
+                          rightClassName="text-xs text-slate-500 font-medium"
+                          right={formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' – ')}
+                        />
+                        {joinNonEmpty([exp.company, exp.location], ' • ') && (
+                          <div className="text-xs font-semibold text-slate-600">
+                            {joinNonEmpty([exp.company, exp.location], ' • ')}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <ResumeDescriptionBlock
-                      text={exp.description}
-                      wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                      markerClassName="text-slate-400"
-                      paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
-                    />
-                    {exp.achievements && (
                       <ResumeDescriptionBlock
-                        text={exp.achievements}
-                        wrapperClassName="mt-1 space-y-1 text-xs text-slate-800"
-                        markerClassName="text-slate-500"
-                        paragraphClassName="text-xs text-slate-800 mt-1 whitespace-pre-line leading-relaxed"
+                        text={exp.description}
+                        wrapperClassName={`space-y-1 text-xs text-slate-700${exp.achievements ? ' pb-1' : ''}`}
+                        itemClassName="leading-relaxed relative pl-[18px]"
+                        markerClassName="text-slate-400"
+                        paragraphClassName="text-xs text-slate-700 whitespace-pre-line leading-relaxed relative pl-[18px]"
                       />
-                    )}
-                  </div>
-                ))}
+                      {exp.achievements && (
+                        <ResumeDescriptionBlock
+                          text={exp.achievements}
+                          wrapperClassName="space-y-1 text-xs text-slate-800"
+                          itemClassName="leading-relaxed relative pl-[18px]"
+                          markerClassName="text-slate-500"
+                          paragraphClassName="text-xs text-slate-800 whitespace-pre-line leading-relaxed relative pl-[18px]"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

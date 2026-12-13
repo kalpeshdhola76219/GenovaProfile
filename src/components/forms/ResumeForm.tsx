@@ -124,7 +124,6 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCoun
       endDate: 'Present',
       currentlyWorking: true,
       description: '',
-      achievements: '',
     };
     onChange({ ...data, experience: [newItem, ...data.experience] });
   };
@@ -1122,21 +1121,11 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCoun
                       <label className="font-semibold text-slate-700">Role Description & Responsibilities</label>
                     </div>
                     <textarea
-                      rows={3}
+                      rows={8}
                       value={exp.description || ''}
                       onChange={(e) => updateExperience(exp.id, 'description', e.target.value)}
-                      placeholder="• Spearheaded core initiatives as Lead Engineer..."
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-0.5">Quantifiable Achievements (Optional)</label>
-                    <textarea
-                      rows={2}
-                      value={exp.achievements || ''}
-                      onChange={(e) => updateExperience(exp.id, 'achievements', e.target.value)}
-                      placeholder="• Reduced p99 latency by 68% and optimized cloud compute cost by $140k/yr"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]"
+                      placeholder={"• Led migration of the billing platform to microservices\n• Reduced p99 latency by 68% and cloud cost by $140k/yr\n• Mentored 8 engineers and set code review standards"}
+                      className="w-full min-h-[160px] sm:min-h-[180px] resize-y px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]"
                     />
                   </div>
                 </div>

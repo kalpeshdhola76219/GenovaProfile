@@ -189,15 +189,39 @@ export function replayPaginationSpacers(
  *   - Pass 2: Safety sweep over leaf paragraphs/bullets/tables/grid cells (4 < h <= 220px).
  *   - Computes pageCount, per-page bottom blank space, lastPageLineCount, and exact DOM spacers.
  */
+export function resolveResumeTopMarginPx(root: HTMLElement | null): number {
+  if (!root) return EXPORT_PAGE_TOP_MARGIN_PX;
+  const doc = (root as { ownerDocument?: Document }).ownerDocument;
+  const view = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (view && typeof view.getComputedStyle === 'function') {
+    try {
+      const raw =
+        view.getComputedStyle(root).getPropertyValue('--resume-page-top-margin').trim() ||
+        (doc?.documentElement
+          ? view.getComputedStyle(doc.documentElement).getPropertyValue('--resume-page-top-margin').trim()
+          : '');
+      const parsed = parseFloat(raw);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+      }
+    } catch {
+      // Ignore non-Element mocks
+    }
+  }
+  return EXPORT_PAGE_TOP_MARGIN_PX;
+}
+
 export function layoutPaginatedDocument(
   flowRoot: HTMLElement | null,
   options?: SharedPaginationOptions
 ): DocumentPaginationResult {
   const pageHeight = options?.pageHeight ?? EXPORT_A4_HEIGHT_PX;
-  const topMargin = options?.topPadding ?? EXPORT_PAGE_TOP_MARGIN_PX;
+  const enableResumeEnhancements = options?.isResume ?? true;
+  const topMargin =
+    options?.topPadding ??
+    (enableResumeEnhancements ? resolveResumeTopMarginPx(flowRoot) : EXPORT_PAGE_TOP_MARGIN_PX);
   const bottomMargin = options?.bottomPadding ?? EXPORT_PAGE_BOTTOM_MARGIN_PX;
   const keepSpacers = options?.applySpacers ?? true;
-  const enableResumeEnhancements = options?.isResume ?? true;
 
   if (!flowRoot) {
     return {
@@ -243,6 +267,12 @@ export function layoutPaginatedDocument(
     return total;
   };
 
+  const getExactRelTop = (el: HTMLElement): number => {
+    const rootTop = flowRoot.getBoundingClientRect().top;
+    const r = el.getBoundingClientRect();
+    return (r.top - rootTop) / domScale;
+  };
+
   const getRelRect = (el: HTMLElement) => {
     const rootTop = flowRoot.getBoundingClientRect().top;
     const r = el.getBoundingClientRect();
@@ -259,28 +289,67 @@ export function layoutPaginatedDocument(
     };
   };
 
-  const measureContentBottom = (): number => {
+  const isVisibleLeafElement = (el: HTMLElement): boolean => {
+    if (!el) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'IMG') return true;
+    const text = (el.textContent || '').trim();
+    if (!text) return false;
+    const childCount = el.children ? el.children.length : 0;
+    if (childCount === 0) return true;
+    const childNodes = (el as { childNodes?: ArrayLike<{ nodeType?: number; textContent?: string | null }> }).childNodes;
+    const hasDirectText = childNodes
+      ? Array.from(childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim().length > 0)
+      : false;
+    if (!hasDirectText) return false;
+    if (/^(H1|H2|H3|P|LI|SPAN|TD|TH|A|STRONG|EM|B|I)$/.test(tag)) return true;
+    if (tag === 'DIV') {
+      const children = Array.from(el.children || []) as HTMLElement[];
+      const hasBlockChild = children.some((c) =>
+        /^(DIV|SECTION|ARTICLE|HEADER|FOOTER|MAIN|ASIDE|TABLE|UL|OL)$/.test((c.tagName || '').toUpperCase())
+      );
+      return !hasBlockChild;
+    }
+    return false;
+  };
+
+  const measureLeafMetrics = (): {
+    maxLeafBottom: number;
+    hasMeasuredLeaves: boolean;
+    fallbackScrollHeight: number;
+  } => {
     void flowRoot.offsetHeight;
     const rootTop = flowRoot.getBoundingClientRect().top;
     let maxLeafBottom = 0;
+    let hasMeasuredLeaves = false;
     const allEls =
       typeof flowRoot.querySelectorAll === 'function'
         ? (Array.from(
-            flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, img')
+            flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, a, strong, em, img')
           ) as HTMLElement[])
         : [];
     for (const el of allEls) {
-      const childCount = el.children ? el.children.length : 0;
-      if ((childCount === 0 && (el.textContent || '').trim().length > 0) || el.tagName === 'IMG') {
-        const rawTop = Math.round((el.getBoundingClientRect().top - rootTop) / domScale);
-        const rawBottom = Math.round((el.getBoundingClientRect().bottom - rootTop) / domScale);
-        const shift = mockShifts.length > 0 ? getVirtualShift(rawTop, el) : 0;
-        const b = rawBottom + shift;
-        if (b > maxLeafBottom) maxLeafBottom = b;
-      }
+      if (!isVisibleLeafElement(el)) continue;
+      const r = el.getBoundingClientRect();
+      const rawTop = Math.round((r.top - rootTop) / domScale);
+      const rawBottom = Math.round((r.bottom - rootTop) / domScale);
+      if (rawBottom <= rawTop) continue;
+      const shift = mockShifts.length > 0 ? getVirtualShift(rawTop, el) : 0;
+      const b = rawBottom + shift;
+      hasMeasuredLeaves = true;
+      if (b > maxLeafBottom) maxLeafBottom = b;
     }
     const maxShift = mockShifts.reduce((acc, s) => acc + s.delta, 0);
-    return Math.max(maxLeafBottom, (flowRoot.scrollHeight || flowRoot.offsetHeight || 0) + maxShift);
+    const fallbackScrollHeight = (flowRoot.scrollHeight || flowRoot.offsetHeight || 0) + maxShift;
+    return { maxLeafBottom, hasMeasuredLeaves, fallbackScrollHeight };
+  };
+
+  const measureContentBottom = (): number => {
+    const { maxLeafBottom, hasMeasuredLeaves, fallbackScrollHeight } = measureLeafMetrics();
+    if (hasMeasuredLeaves) {
+      return maxLeafBottom + bottomMargin;
+    }
+    return fallbackScrollHeight;
   };
 
   const allDomNodes =
@@ -344,14 +413,34 @@ export function layoutPaginatedDocument(
     }
   };
 
-  const pushToNextPage = (el: HTMLElement, pageIdx: number) => {
+  const alignElementToTargetTop = (el: HTMLElement, targetTop: number) => {
     const curRect = getRelRect(el);
-    const targetTop = (pageIdx + 1) * pageHeight + topMargin;
     const delta = Math.ceil(targetTop - curRect.top);
     if (delta > 0) {
       const existingMargin = getComputedMarginPx(el, 'marginTop');
-      setElementSpacerMarginTop(el, existingMargin + delta, delta);
+      let appliedMt = existingMargin + delta;
+      setElementSpacerMarginTop(el, appliedMt, delta);
+      // Prevent CSS vertical margin collapsing with preceding sibling/ancestor margin-bottom and
+      // subpixel rounding from shifting the top margin: verify exact rendered top in real DOM and compensate.
+      if (mockShifts.length === 0) {
+        const afterTop = getExactRelTop(el);
+        const shortfall = targetTop - afterTop;
+        if (Math.abs(shortfall) > 0.05 && shortfall >= -40 && shortfall <= 140) {
+          appliedMt = Math.max(0, appliedMt + shortfall);
+          setElementSpacerMarginTop(el, appliedMt);
+          const verifyTop = getExactRelTop(el);
+          const verifyDiff = targetTop - verifyTop;
+          if (Math.abs(verifyDiff) > 0.05 && Math.abs(verifyDiff) <= 40) {
+            setElementSpacerMarginTop(el, Math.max(0, appliedMt + verifyDiff));
+          }
+        }
+      }
     }
+  };
+
+  const pushToNextPage = (el: HTMLElement, pageIdx: number) => {
+    const targetTop = (pageIdx + 1) * pageHeight + topMargin;
+    alignElementToTargetTop(el, targetTop);
   };
 
   // Enforce breakInside: avoid & flexShrink: 0 metadata column invariants on all entries
@@ -669,6 +758,22 @@ export function layoutPaginatedDocument(
 
       const pageIdx = Math.floor(Math.max(0, rect.top) / pageHeight);
       const pageEnd = (pageIdx + 1) * pageHeight - bottomMargin;
+
+      // Page 2+ top-margin zone guard: if a block naturally landed inside [pageStart, pageStart + topMargin)
+      // (without having crossed the previous page's pageEnd), align it to pageStart + topMargin.
+      if (
+        enableResumeEnhancements &&
+        pageIdx >= 1 &&
+        topMargin > 0 &&
+        rect.top >= pageIdx * pageHeight - 1 &&
+        rect.top < pageIdx * pageHeight + topMargin - 1 &&
+        (isHeading || hasAttr('data-entry') || hasAttr('data-atomic') || isMultiColRow || hasClass('avoid-break')) &&
+        !hasStrictAncestor(el, tallMultiColumnRows)
+      ) {
+        alignElementToTargetTop(el, pageIdx * pageHeight + topMargin);
+        pushedElements.add(el);
+        continue;
+      }
 
       // Resume section split between entries:
       // When a non-tiny .avoid-break section wrapper (with an h2 and 2+ [data-entry] children,
@@ -1002,28 +1107,48 @@ export function layoutPaginatedDocument(
     }
   }
 
-  // Helper to measure per-page leaf bottom offsets & last-page line counts
+  // Helper to measure per-page leaf bottom offsets, visible-leaf presence, & last-page line counts
   const measurePageDistribution = (pageTotal: number) => {
     void flowRoot.offsetHeight;
     const rootTopNow = flowRoot.getBoundingClientRect().top;
     const leafEls =
       typeof flowRoot.querySelectorAll === 'function'
         ? (Array.from(
-            flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, img')
+            flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, a, strong, em, img')
           ) as HTMLElement[])
         : [];
 
     const pageBottomMaxArr = Array.from({ length: pageTotal }, () => 0);
+    const pageHasVisibleLeafArr = Array.from({ length: pageTotal }, () => false);
     const lastPageStartY = (pageTotal - 1) * pageHeight;
     const lastPageEndY = pageTotal * pageHeight;
-    const lastPageBands: number[] = [];
-    let extraWrapped = 0;
+    const lastPageBands: Array<{ top: number; weight: number }> = [];
+    const docObjForRange = (flowRoot as { ownerDocument?: Document }).ownerDocument;
+
+    const isSectionHeadingNode = (el: HTMLElement): boolean => {
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag === 'H2' || tag === 'H3') return true;
+      if (typeof el.hasAttribute === 'function') {
+        if (el.hasAttribute('data-heading') || el.hasAttribute('data-section-title')) return true;
+      }
+      if (typeof el.closest === 'function') {
+        const headingAncestor = el.closest('h2, h3, [data-heading], [data-section-title]');
+        if (headingAncestor && flowRoot.contains(headingAncestor)) return true;
+      }
+      return false;
+    };
+
+    const addLastPageLineBand = (bandTop: number, weight: number) => {
+      const existing = lastPageBands.find((b) => Math.abs(b.top - bandTop) <= 8);
+      if (existing) {
+        if (weight > existing.weight) existing.weight = weight;
+      } else {
+        lastPageBands.push({ top: bandTop, weight });
+      }
+    };
 
     for (const node of leafEls) {
-      const childCount = node.children ? node.children.length : 0;
-      const isTextLeaf = childCount === 0 && (node.textContent || '').trim().length > 0;
-      const isImg = node.tagName === 'IMG';
-      if (!isTextLeaf && !isImg) continue;
+      if (!isVisibleLeafElement(node)) continue;
 
       const r = node.getBoundingClientRect();
       const rawTop = Math.round((r.top - rootTopNow) / domScale);
@@ -1040,26 +1165,93 @@ export function layoutPaginatedDocument(
         pageBottomMaxArr[pIdx] = relBottom;
       }
 
+      for (let p = 0; p < pageTotal; p++) {
+        const pStart = p * pageHeight;
+        const pEnd = (p + 1) * pageHeight;
+        if (bottom > pStart + 1 && top < pEnd - 1) {
+          pageHasVisibleLeafArr[p] = true;
+        }
+      }
+
       if (bottom > lastPageStartY + 1 && top < lastPageEndY - 1) {
-        const alreadyInBand = lastPageBands.some((bandTop) => Math.abs(bandTop - top) <= 6);
-        if (!alreadyInBand) {
-          lastPageBands.push(top);
-          if (height > 28) {
-            extraWrapped += Math.max(0, Math.round(height / 18) - 1);
+        const isHeading = isSectionHeadingNode(node);
+        if (isHeading) {
+          addLastPageLineBand(top, 2);
+        } else if (
+          mockShifts.length === 0 &&
+          docObjForRange &&
+          typeof docObjForRange.createRange === 'function' &&
+          node.tagName !== 'IMG'
+        ) {
+          const textLineTops: number[] = [];
+          try {
+            const childNodes = Array.from(node.childNodes);
+            for (const cn of childNodes) {
+              if (cn.nodeType !== 3 || !(cn.textContent || '').trim()) continue;
+              const range = docObjForRange.createRange();
+              range.selectNodeContents(cn);
+              const rects = Array.from(range.getClientRects());
+              for (const cr of rects) {
+                if (cr.width < 0.5 || cr.height < 0.5) continue;
+                const lineTop = Math.round((cr.top - rootTopNow) / domScale);
+                const lineBottom = Math.round((cr.bottom - rootTopNow) / domScale);
+                if (lineBottom > lastPageStartY + 1 && lineTop < lastPageEndY - 1) {
+                  if (!textLineTops.some((t) => Math.abs(t - lineTop) <= 6)) {
+                    textLineTops.push(lineTop);
+                  }
+                }
+              }
+            }
+          } catch {
+            // Fallback below if Range is unavailable
+          }
+          if (textLineTops.length > 0) {
+            for (const lt of textLineTops) {
+              addLastPageLineBand(lt, 1);
+            }
+          } else {
+            const estLines = height > 28 ? Math.max(1, Math.round(height / 20)) : 1;
+            const step = estLines > 1 ? Math.round(height / estLines) : 0;
+            for (let k = 0; k < estLines; k++) {
+              addLastPageLineBand(top + k * step, 1);
+            }
+          }
+        } else {
+          const estLines = height > 28 ? Math.max(1, Math.round(height / 20)) : 1;
+          const step = estLines > 1 ? Math.round(height / estLines) : 0;
+          for (let k = 0; k < estLines; k++) {
+            addLastPageLineBand(top + k * step, 1);
           }
         }
       }
     }
 
-    return { pageBottomMax: pageBottomMaxArr, lastPageLineBands: lastPageBands, extraWrappedLines: extraWrapped };
+    const weightedLastPageLines = lastPageBands.reduce((sum, b) => sum + b.weight, 0);
+
+    return {
+      pageBottomMax: pageBottomMaxArr,
+      pageHasVisibleLeaf: pageHasVisibleLeafArr,
+      lastPageLineBands: lastPageBands,
+      weightedLastPageLines,
+    };
   };
 
   // Post-layout balancing pass (resumes only, non-last pages only, multi-page documents only)
-  const initialMaxBottom = measureContentBottom();
-  const initialTotalPages =
-    initialMaxBottom <= pageHeight
+  const initialLeafMetrics = measureLeafMetrics();
+  let initialTotalPages = initialLeafMetrics.hasMeasuredLeaves
+    ? initialLeafMetrics.maxLeafBottom + bottomMargin <= pageHeight
       ? 1
-      : Math.max(1, Math.ceil((initialMaxBottom + 12) / pageHeight));
+      : Math.max(1, Math.ceil((initialLeafMetrics.maxLeafBottom + bottomMargin) / pageHeight))
+    : initialLeafMetrics.fallbackScrollHeight <= pageHeight
+      ? 1
+      : Math.max(1, Math.ceil((initialLeafMetrics.fallbackScrollHeight + 12) / pageHeight));
+
+  if (initialLeafMetrics.hasMeasuredLeaves && initialTotalPages > 1) {
+    const initialDist = measurePageDistribution(initialTotalPages);
+    while (initialTotalPages > 1 && !initialDist.pageHasVisibleLeaf[initialTotalPages - 1]) {
+      initialTotalPages -= 1;
+    }
+  }
 
   if (enableResumeEnhancements && initialTotalPages > 1 && spacers.length > 0) {
     const MAX_SECTION_GAP_ADD_PX = 14;
@@ -1256,8 +1448,33 @@ export function layoutPaginatedDocument(
 
       const boundaryCurrentMt = getComputedMarginPx(boundaryEl, 'marginTop');
       const boundaryOrigMt = initialPreSpacerMarginMap.get(boundaryEl) ?? 0;
-      const boundaryPrevSib = parentUsesMarginCollapse(boundaryEl) ? getPrevVisibleSibling(boundaryEl) : null;
-      const boundaryCollapseFloor = boundaryPrevSib ? getComputedMarginPx(boundaryPrevSib, 'marginBottom') : 0;
+      const getCollapsingPrevMarginBottom = (node: HTMLElement): number => {
+        let maxPrevMb = 0;
+        let cur: HTMLElement | null = node;
+        while (cur && cur !== scopeRoot && cur !== flowRoot) {
+          if (parentUsesMarginCollapse(cur)) {
+            const prevSib = getPrevVisibleSibling(cur);
+            if (prevSib) {
+              const mb = getComputedMarginPx(prevSib, 'marginBottom');
+              if (mb > maxPrevMb) maxPrevMb = mb;
+              break;
+            }
+          }
+          const par: HTMLElement | null = (cur as { parentElement?: HTMLElement | null }).parentElement ?? null;
+          if (!par || par === scopeRoot || par === flowRoot) break;
+          if (viewWin && typeof viewWin.getComputedStyle === 'function') {
+            try {
+              const pcs = viewWin.getComputedStyle(par);
+              if (parseFloat(pcs.paddingTop) > 0 || parseFloat(pcs.borderTopWidth) > 0) break;
+            } catch {
+              break;
+            }
+          }
+          cur = par;
+        }
+        return maxPrevMb;
+      };
+      const boundaryCollapseFloor = getCollapsingPrevMarginBottom(boundaryEl);
       const effectiveBoundaryFloor = Math.max(boundaryOrigMt, boundaryCollapseFloor);
       const absorbablePx = Math.max(0, boundaryCurrentMt - effectiveBoundaryFloor);
       if (absorbablePx <= 0) continue;
@@ -1365,6 +1582,7 @@ export function layoutPaginatedDocument(
       }
 
       const origBoundaryTop = getRelRect(boundaryEl).top;
+      const exactOrigBoundaryTop = mockShifts.length === 0 ? getExactRelTop(boundaryEl) : origBoundaryTop;
       const appliedHistory: Array<{ el: HTMLElement; appliedPx: number; preMt: number }> = [];
 
       for (const t of targets) {
@@ -1376,10 +1594,17 @@ export function layoutPaginatedDocument(
 
       // Compensate the Page p+1 boundary spacer so Page p+1 (and the last page) stays completely stationary
       const shiftOnBoundary = getRelRect(boundaryEl).top - origBoundaryTop;
-      if (shiftOnBoundary !== 0) {
+      if (shiftOnBoundary !== 0 || (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)) {
         const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
-        const compensatedMt = Math.max(boundaryOrigMt, curBoundaryMt - shiftOnBoundary);
+        let compensatedMt = Math.max(boundaryOrigMt, curBoundaryMt - shiftOnBoundary);
         setElementSpacerMarginTop(boundaryEl, compensatedMt, -shiftOnBoundary);
+        if (mockShifts.length === 0) {
+          const postCompDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
+          if (Math.abs(postCompDiff) > 0.05 && Math.abs(postCompDiff) <= 60) {
+            compensatedMt = Math.max(boundaryOrigMt, compensatedMt + postCompDiff);
+            setElementSpacerMarginTop(boundaryEl, compensatedMt);
+          }
+        }
       }
 
       // Hard safety invariant: verify no content on page p overflowed pageEnd (pageHeight - bottomMargin)
@@ -1397,22 +1622,48 @@ export function layoutPaginatedDocument(
         }
         // Re-align boundaryEl to its exact original top after trimming
         const postTrimShift = getRelRect(boundaryEl).top - origBoundaryTop;
-        if (postTrimShift !== 0) {
+        if (postTrimShift !== 0 || (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)) {
           const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
-          setElementSpacerMarginTop(boundaryEl, Math.max(boundaryOrigMt, curBoundaryMt - postTrimShift));
+          let reAlignedMt = Math.max(boundaryOrigMt, curBoundaryMt - postTrimShift);
+          setElementSpacerMarginTop(boundaryEl, reAlignedMt);
+          if (mockShifts.length === 0) {
+            const postReAlignDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
+            if (Math.abs(postReAlignDiff) > 0.05 && Math.abs(postReAlignDiff) <= 60) {
+              setElementSpacerMarginTop(boundaryEl, Math.max(boundaryOrigMt, reAlignedMt + postReAlignDiff));
+            }
+          }
         }
       }
     }
   }
 
   // Final post-spacer measurements (after both pagination passes and non-last page balancing)
-  const maxBottom = measureContentBottom();
-  const totalPages =
-    maxBottom <= pageHeight
+  const finalLeafMetrics = measureLeafMetrics();
+  const maxBottom = finalLeafMetrics.hasMeasuredLeaves
+    ? finalLeafMetrics.maxLeafBottom
+    : finalLeafMetrics.fallbackScrollHeight;
+  let totalPages = finalLeafMetrics.hasMeasuredLeaves
+    ? finalLeafMetrics.maxLeafBottom + bottomMargin <= pageHeight
       ? 1
-      : Math.max(1, Math.ceil((maxBottom + 12) / pageHeight));
+      : Math.max(1, Math.ceil((finalLeafMetrics.maxLeafBottom + bottomMargin) / pageHeight))
+    : finalLeafMetrics.fallbackScrollHeight <= pageHeight
+      ? 1
+      : Math.max(1, Math.ceil((finalLeafMetrics.fallbackScrollHeight + 12) / pageHeight));
 
-  const { pageBottomMax, lastPageLineBands, extraWrappedLines } = measurePageDistribution(totalPages);
+  let distribution = measurePageDistribution(totalPages);
+  // Safety check: never emit an empty trailing page with zero visible leaf nodes
+  if (finalLeafMetrics.hasMeasuredLeaves && totalPages > 1) {
+    let trimmed = false;
+    while (totalPages > 1 && !distribution.pageHasVisibleLeaf[totalPages - 1]) {
+      totalPages -= 1;
+      trimmed = true;
+    }
+    if (trimmed) {
+      distribution = measurePageDistribution(totalPages);
+    }
+  }
+
+  const { pageBottomMax, lastPageLineBands, weightedLastPageLines } = distribution;
   const lastPageStart = (totalPages - 1) * pageHeight;
 
   const pageMetrics: PageBottomMetric[] = Array.from({ length: totalPages }, (_, idx) => {
@@ -1441,7 +1692,7 @@ export function layoutPaginatedDocument(
 
   const lastPageLineCount =
     lastPageLineBands.length > 0
-      ? lastPageLineBands.length + extraWrappedLines
+      ? weightedLastPageLines
       : Math.max(1, Math.round(Math.max(0, maxBottom - lastPageStart) / 20));
 
   if (!keepSpacers) {

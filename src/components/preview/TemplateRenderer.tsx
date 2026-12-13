@@ -3,7 +3,7 @@ import { DocumentData } from '../../types/document';
 import { getTemplateById, TEMPLATE_REGISTRY } from '../../templates/registry';
 import { sanitizeDocument } from '../../services/storageService';
 import { applyBiodataTheme } from '../../utils/biodataTheme';
-import { PaginatedDocumentPreview } from './PaginatedDocumentPreview';
+import { PaginatedDocumentPreview, FitOnePageStatus } from './PaginatedDocumentPreview';
 import { CoverLetterOnePagePreview } from './CoverLetterOnePagePreview';
 
 interface TemplateRendererProps {
@@ -11,6 +11,7 @@ interface TemplateRendererProps {
   isUnpaidPremium?: boolean;
   onPageCountChange?: (count: number) => void;
   onOverfullChange?: (isOverfull: boolean) => void;
+  onFitOnePageStatusChange?: (status: FitOnePageStatus) => void;
 }
 
 export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
@@ -18,8 +19,12 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   isUnpaidPremium = false,
   onPageCountChange,
   onOverfullChange,
+  onFitOnePageStatusChange,
 }) => {
-  const safeData = applyBiodataTheme(sanitizeDocument(data));
+  const safeData = React.useMemo(
+    () => applyBiodataTheme(sanitizeDocument(data)),
+    [data]
+  );
   let templateMeta = getTemplateById(safeData.templateId);
   if (!templateMeta) {
     templateMeta = TEMPLATE_REGISTRY.find((t) => t.type === safeData.type) || TEMPLATE_REGISTRY[0];
@@ -44,6 +49,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           isUnpaidPremium={isUnpaidPremium}
           onPageCountChange={onPageCountChange}
           onOverfullChange={onOverfullChange}
+          onFitOnePageStatusChange={onFitOnePageStatusChange}
         />
       )}
     </div>

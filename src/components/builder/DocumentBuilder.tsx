@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DocumentData } from '../../types/document';
 import { storageService, sanitizeDocument } from '../../services/storageService';
 import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
@@ -7,6 +7,7 @@ import { sessionService } from '../../services/sessionService';
 import { BiodataForm } from '../forms/BiodataForm';
 import { ResumeForm } from '../forms/ResumeForm';
 import { TemplateRenderer } from '../preview/TemplateRenderer';
+import { FitOnePageStatus } from '../preview/PaginatedDocumentPreview';
 import { PreviewToolbar } from '../preview/PreviewToolbar';
 import { DocumentCustomizer } from '../preview/DocumentCustomizer';
 import { SampleDataButton } from './SampleDataButton';
@@ -33,6 +34,7 @@ import {
   Download,
   Loader2,
   RefreshCw,
+  X,
 } from 'lucide-react';
 
 interface DocumentBuilderProps {
@@ -100,6 +102,17 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [zoom, setZoom] = useState<number>(() => calculateOptimalZoom());
   const [pageCount, setPageCount] = useState<number>(1);
   const [isOverfull, setIsOverfull] = useState<boolean>(false);
+  const [fitOnePageStatus, setFitOnePageStatus] = useState<FitOnePageStatus>({
+    eligible: false,
+    active: false,
+    bodyPx: 13.3,
+    fitScale: 1,
+    usedSpacingCompaction: false,
+    baselinePage2Lines: 0,
+    autoTurnedOff: false,
+  });
+  const [fitAutoOffNotice, setFitAutoOffNotice] = useState<boolean>(false);
+  const fitAutoOffTimerRef = useRef<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [isExportingPNG, setIsExportingPNG] = useState(false);
@@ -214,10 +227,19 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     docRef.current = sanitized;
     setDoc(sanitized);
     setTempTitle(sanitized.title);
+    setFitAutoOffNotice(false);
     invalidatePreparedBlob(false);
     setIsDocumentEditedSinceBuild(false);
     hasAutoBuiltRef.current = false;
   }, [initialDocument.id, initialDocument.templateId, initialDocument.updatedAt]);
+
+  useEffect(() => {
+    return () => {
+      if (fitAutoOffTimerRef.current !== null) {
+        window.clearTimeout(fitAutoOffTimerRef.current);
+      }
+    };
+  }, []);
 
   // Autosave to localStorage on changes (debounced)
   useEffect(() => {
@@ -292,6 +314,62 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     onDocumentChange?.(clean);
   };
 
+  const handleDocumentChangeRef = useRef(handleDocumentChange);
+  handleDocumentChangeRef.current = handleDocumentChange;
+
+  const handleFitOnePageStatusChange = useCallback((status: FitOnePageStatus) => {
+    setFitOnePageStatus((prev) =>
+      prev.eligible === status.eligible &&
+      prev.active === status.active &&
+      prev.bodyPx === status.bodyPx &&
+      prev.fitScale === status.fitScale &&
+      prev.usedSpacingCompaction === status.usedSpacingCompaction &&
+      prev.baselinePage2Lines === status.baselinePage2Lines &&
+      prev.autoTurnedOff === status.autoTurnedOff
+        ? prev
+        : status
+    );
+    if (status.autoTurnedOff && docRef.current.type === 'resume' && docRef.current.customization?.fitOnePage) {
+      const updated: DocumentData = {
+        ...docRef.current,
+        customization: {
+          ...docRef.current.customization,
+          fitOnePage: false,
+        },
+      };
+      handleDocumentChangeRef.current(updated);
+      storageService.saveDocument(docRef.current);
+      setFitAutoOffNotice(true);
+      if (fitAutoOffTimerRef.current !== null) {
+        window.clearTimeout(fitAutoOffTimerRef.current);
+      }
+      fitAutoOffTimerRef.current = window.setTimeout(() => {
+        setFitAutoOffNotice(false);
+        fitAutoOffTimerRef.current = null;
+      }, 7000);
+    }
+  }, []);
+
+  const handleToggleFitOnePage = () => {
+    const current = docRef.current;
+    if (current.type !== 'resume') return;
+    const nextFit = !Boolean(current.customization?.fitOnePage);
+    if (fitAutoOffTimerRef.current !== null) {
+      window.clearTimeout(fitAutoOffTimerRef.current);
+      fitAutoOffTimerRef.current = null;
+    }
+    setFitAutoOffNotice(false);
+    const updated: DocumentData = {
+      ...current,
+      customization: {
+        ...current.customization,
+        fitOnePage: nextFit,
+      },
+    };
+    handleDocumentChange(updated);
+    storageService.saveDocument(docRef.current);
+  };
+
   const handleManualSave = () => {
     setIsSaving(true);
     storageService.saveDocument(doc);
@@ -304,7 +382,18 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const applySampleClearedDocument = () => {
-    const cleared = clearToEmptyDocument(docRef.current);
+    const rawCleared = clearToEmptyDocument(docRef.current);
+    const cleared: DocumentData =
+      rawCleared.type === 'resume' && rawCleared.customization?.fitOnePage
+        ? {
+            ...rawCleared,
+            customization: {
+              ...rawCleared.customization,
+              fitOnePage: false,
+            },
+          }
+        : rawCleared;
+    setFitAutoOffNotice(false);
     setShowRemoveSampleConfirm(false);
     setExportError(null);
     storageService.saveDocument(cleared);
@@ -1117,6 +1206,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               isExportingPNG={effectiveIsExportingPNG}
               onToggleCustomizer={() => setIsCustomizerOpen(!isCustomizerOpen)}
               isCustomizerOpen={isCustomizerOpen}
+              showFitOnePage={
+                doc.type === 'resume' &&
+                (Boolean(doc.customization?.fitOnePage) || fitOnePageStatus.eligible)
+              }
+              fitOnePageActive={Boolean(doc.customization?.fitOnePage) && fitOnePageStatus.active}
+              fitOnePageBodyPx={fitOnePageStatus.bodyPx}
+              onToggleFitOnePage={handleToggleFitOnePage}
             />
             <div className="flex items-center justify-between text-[11px] text-slate-500 px-2 pt-1.5">
               <span>Your document is saved on our secure server. <a href="#privacy" className="text-[#0066FF] underline hover:text-indigo-800 font-medium">See Privacy Policy</a>.</span>
@@ -1136,6 +1232,28 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 onChange={handleDocumentChange}
                 onClose={() => setIsCustomizerOpen(false)}
               />
+            </div>
+          )}
+
+          {/* Auto-off Notice when content grows past 1-page floor */}
+          {doc.type === 'resume' && fitAutoOffNotice && (
+            <div
+              role="status"
+              data-fit-auto-off-notice="true"
+              className="mx-4 mb-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center justify-between gap-2 shadow-xs no-print"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span>Content grew, Fit to 1 page was turned off.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFitAutoOffNotice(false)}
+                className="p-0.5 rounded hover:bg-amber-200/50 text-amber-800 cursor-pointer"
+                aria-label="Dismiss notice"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
@@ -1178,6 +1296,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   isUnpaidPremium={isUnpaidPremium}
                   onPageCountChange={setPageCount}
                   onOverfullChange={setIsOverfull}
+                  onFitOnePageStatusChange={handleFitOnePageStatusChange}
                 />
               </div>
             </div>

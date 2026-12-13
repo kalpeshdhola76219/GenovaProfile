@@ -130,6 +130,54 @@ function normalizeLegacyManglikValue(value: unknown): string {
   return LEGACY_MANGLIK_MAP[trimmed.toLowerCase()] ?? trimmed;
 }
 
+function mergeExperienceAchievements(description: unknown, achievements: unknown): {
+  description: string;
+  achievements: string;
+} {
+  const rawDesc = typeof description === 'string' ? description.trim() : '';
+  const rawAch = typeof achievements === 'string' ? achievements.trim() : '';
+  if (!rawAch) {
+    return {
+      description: typeof description === 'string' ? description : '',
+      achievements: '',
+    };
+  }
+
+  const normalizeLine = (line: string) =>
+    line
+      .trim()
+      .replace(/^[-•*]\s*/, '')
+      .replace(/\s+/g, ' ');
+
+  const existingNormalized = new Set(
+    rawDesc
+      .split('\n')
+      .map(normalizeLine)
+      .filter(Boolean)
+  );
+  const descNormalizedWhole = rawDesc.replace(/\s+/g, ' ');
+
+  const linesToAppend: string[] = [];
+  for (const line of rawAch.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const norm = normalizeLine(trimmed);
+    if (!norm) continue;
+    if (existingNormalized.has(norm) || (descNormalizedWhole && descNormalizedWhole.includes(norm))) {
+      continue;
+    }
+    existingNormalized.add(norm);
+    linesToAppend.push(trimmed);
+  }
+
+  if (linesToAppend.length === 0) {
+    return { description: rawDesc, achievements: '' };
+  }
+
+  const merged = rawDesc ? `${rawDesc}\n${linesToAppend.join('\n')}` : linesToAppend.join('\n');
+  return { description: merged.trim(), achievements: '' };
+}
+
 export const sanitizeDocument = (doc: any): DocumentData => {
   if (!doc) return createEmptyDocument('resume', 'resume-ats-professional');
   const rawTemplateId = doc.templateId || 'resume-ats-professional';
@@ -138,7 +186,9 @@ export const sanitizeDocument = (doc: any): DocumentData => {
       ? normalizeCoverLetterTemplateId(rawTemplateId) || 'coverletter-modern-corporate'
       : rawTemplateId;
   const defaults = createEmptyDocument(doc.type || 'resume', normalizedTemplateId);
-  const isCoverLetter = (doc.type || defaults.type) === 'cover-letter';
+  const resolvedType = doc.type || defaults.type;
+  const isCoverLetter = resolvedType === 'cover-letter';
+  const isResume = resolvedType === 'resume';
   const personal = {
     ...defaults.personal,
     ...(doc.personal || {}),
@@ -174,10 +224,21 @@ export const sanitizeDocument = (doc: any): DocumentData => {
     : defaults.education;
 
   const normalizedExperience = Array.isArray(doc.experience)
-    ? doc.experience.map((exp: any) => ({
-        ...exp,
-        location: typeof exp?.location === 'string' ? exp.location : '',
-      }))
+    ? doc.experience.map((exp: any) => {
+        const baseExp = {
+          ...exp,
+          location: typeof exp?.location === 'string' ? exp.location : '',
+        };
+        if (isResume && typeof exp?.achievements === 'string' && exp.achievements.trim().length > 0) {
+          const merged = mergeExperienceAchievements(exp.description, exp.achievements);
+          return {
+            ...baseExp,
+            description: merged.description,
+            achievements: merged.achievements,
+          };
+        }
+        return baseExp;
+      })
     : defaults.experience;
 
   const normalizedAdditionalMembers = Array.isArray(doc.family?.additionalMembers)
