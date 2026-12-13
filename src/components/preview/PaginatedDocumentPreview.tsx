@@ -70,6 +70,9 @@ const SPACING_BOOST_SKIP_TEMPLATES = new Set<string>([
   'resume-prem-creative-lead',
   'resume-prem-international',
   'resume-modern-corporate',
+  'resume-photo-euro-cv',
+  'resume-photo-executive-sidebar',
+  'resume-photo-creative-portrait',
 ]);
 
 interface SpacingBoostLayoutSnapshot {
@@ -296,6 +299,13 @@ const SINGLE_COLUMN_AUTOFIT_CSS = `
    in opt-in fit-one-page mode left/right margins stay unchanged) */
 [data-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet {
   padding: var(--resume-page-top-margin, 36px) 30px 24px 30px !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"] .document-page-sheet[data-full-bleed-header="true"] {
+  padding: 0 0 24px 0 !important;
+}
+[data-autofit-scope="true"][data-autofit-level="1"]:not([data-fit-one-page="true"]) .document-page-sheet[data-full-bleed-header="true"] > :not([data-header-block="true"]) {
+  padding-left: 30px !important;
+  padding-right: 30px !important;
 }
 [data-autofit-scope="true"][data-autofit-level="1"] .mb-6,
 [data-autofit-scope="true"][data-autofit-level="1"] .mb-5,

@@ -253,43 +253,43 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
               : '13px',
       }}
     >
-      <ResumeHeaderTable
-        className="border-b pb-4 mb-3 border-slate-200"
-        nowrapRight
-        left={
-          <>
-            <h1 className="text-[28px] font-bold tracking-tight text-slate-900 leading-tight">
-              {personal.fullName || 'Full Name'}
-            </h1>
-            <div className="w-10 h-[2px] mt-1.5 mb-1" style={{ backgroundColor: primary }} />
-            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider no-justify">
-              {personal.professionalTitle || 'Software Engineer'}
-            </p>
-          </>
-        }
-        rightClassName="text-right text-xs text-slate-600 space-y-0.5 no-justify"
-        right={
-          (contactLineA || contactLineB || contactLineC) ? (
+      <div className="border-b-2 pb-3 mb-3" style={{ borderColor: primary }}>
+        <ResumeHeaderTable
+          nowrapRight
+          left={
             <>
-              {contactLineA && (
-                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
-                  {contactLineA}
-                </div>
-              )}
-              {contactLineB && (
-                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
-                  {contactLineB}
-                </div>
-              )}
-              {contactLineC && (
-                <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
-                  {contactLineC}
-                </div>
-              )}
+              <h1 className="text-[28px] font-bold tracking-tight text-slate-900 leading-tight">
+                {personal.fullName || 'Full Name'}
+              </h1>
+              <p className="mt-1 text-xs font-semibold text-slate-600 uppercase tracking-wider no-justify">
+                {personal.professionalTitle || 'Software Engineer'}
+              </p>
             </>
-          ) : undefined
-        }
-      />
+          }
+          rightClassName="text-right text-xs text-slate-600 space-y-0.5 no-justify"
+          right={
+            (contactLineA || contactLineB || contactLineC) ? (
+              <>
+                {contactLineA && (
+                  <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                    {contactLineA}
+                  </div>
+                )}
+                {contactLineB && (
+                  <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                    {contactLineB}
+                  </div>
+                )}
+                {contactLineC && (
+                  <div className="no-justify" style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                    {contactLineC}
+                  </div>
+                )}
+              </>
+            ) : undefined
+          }
+        />
+      </div>
 
       {summary && (
         <div className="mt-3 mb-5 avoid-break">

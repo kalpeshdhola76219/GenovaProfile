@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { compressCanvasToDataUrl, compressImageDataUrl } from '../../utils/imageCompression';
 
-export type AspectRatioType = '1:1' | '3:4' | '4:5' | '9:16' | 'free';
+export type AspectRatioType = '1:1' | '112:132' | '3:4' | '4:5' | '9:16' | 'free';
 
 export interface ImageCropModalProps {
   isOpen: boolean;
@@ -24,6 +24,8 @@ export interface ImageCropModalProps {
   onCropComplete: (croppedBase64: string) => void;
   initialAspectRatio?: AspectRatioType;
   title?: string;
+  maxOutputDimension?: number;
+  maxOutputBytes?: number;
 }
 
 export const ImageCropModal: React.FC<ImageCropModalProps> = ({
@@ -33,6 +35,8 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   onCropComplete,
   initialAspectRatio = '1:1',
   title = 'Crop & Adjust Photograph',
+  maxOutputDimension,
+  maxOutputBytes,
 }) => {
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(initialAspectRatio);
   const [isCircleMask, setIsCircleMask] = useState(false);
@@ -87,6 +91,8 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
     switch (aspectRatio) {
       case '1:1':
         return { width: maxW, height: maxW };
+      case '112:132':
+        return { width: Math.round(maxH * (112 / 132)), height: maxH };
       case '3:4':
         return { width: Math.round(maxH * 0.75), height: maxH };
       case '4:5':
@@ -167,11 +173,14 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
         img.src = imageSrc;
       });
 
-      // Target export dimensions (crisp 300DPI equivalent for resumes and biodata)
+      // Target export dimensions (crisp 300DPI equivalent for biodata, or compact 400px long-side when maxOutputDimension is set)
       let targetW = 800;
       let targetH = 800;
 
-      if (aspectRatio === '3:4') {
+      if (aspectRatio === '112:132') {
+        targetW = 679;
+        targetH = 800;
+      } else if (aspectRatio === '3:4') {
         targetW = 675;
         targetH = 900;
       } else if (aspectRatio === '4:5') {
@@ -183,6 +192,15 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
       } else if (aspectRatio === 'free') {
         targetW = 800;
         targetH = 600;
+      }
+
+      if (typeof maxOutputDimension === 'number' && maxOutputDimension > 0) {
+        const longSide = Math.max(targetW, targetH);
+        if (longSide > maxOutputDimension) {
+          const scale = maxOutputDimension / longSide;
+          targetW = Math.max(1, Math.round(targetW * scale));
+          targetH = Math.max(1, Math.round(targetH * scale));
+        }
       }
 
       const canvas = document.createElement('canvas');
@@ -248,7 +266,13 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
       ctx.restore();
 
       // Convert to compressed JPEG base64 well below serverless payload limits
-      const croppedBase64 = compressCanvasToDataUrl(canvas, 450 * 1024, 0.86);
+      const effectiveMaxBytes =
+        typeof maxOutputBytes === 'number' && maxOutputBytes > 0 ? maxOutputBytes : 450 * 1024;
+      const croppedBase64 = compressCanvasToDataUrl(
+        canvas,
+        effectiveMaxBytes,
+        effectiveMaxBytes <= 100 * 1024 ? 0.84 : 0.86
+      );
 
       onCropComplete(croppedBase64);
       onClose();
@@ -256,7 +280,11 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
       console.error('Failed to crop image:', err);
       // Fallback: compress original imageSrc before applying if canvas crop fails
       try {
-        const compressedFallback = await compressImageDataUrl(imageSrc);
+        const compressedFallback = await compressImageDataUrl(imageSrc, {
+          maxWidth: maxOutputDimension || 900,
+          maxHeight: maxOutputDimension || 900,
+          maxBytes: maxOutputBytes || 450 * 1024,
+        });
         onCropComplete(compressedFallback);
       } catch {
         onCropComplete(imageSrc);
@@ -302,6 +330,9 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
           <div className="flex items-center gap-1.5">
             {[
               { id: '1:1', label: '1:1 Square', sub: 'Avatar' },
+              ...(initialAspectRatio === '112:132' || aspectRatio === '112:132'
+                ? [{ id: '112:132', label: '112:132 Header', sub: 'Header' }]
+                : []),
               { id: '3:4', label: '3:4 Portrait', sub: 'Biodata' },
               { id: '4:5', label: '4:5 Formal', sub: 'Resume' },
               { id: '9:16', label: '9:16 Story', sub: 'Card' },

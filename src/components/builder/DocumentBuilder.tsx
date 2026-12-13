@@ -11,7 +11,7 @@ import { FitOnePageStatus } from '../preview/PaginatedDocumentPreview';
 import { PreviewToolbar } from '../preview/PreviewToolbar';
 import { DocumentCustomizer } from '../preview/DocumentCustomizer';
 import { SampleDataButton } from './SampleDataButton';
-import { getTemplateById } from '../../templates/registry';
+import { getTemplateById, templateRequiresPhoto } from '../../templates/registry';
 import { RazorpayCheckoutFlow } from '../payment/RazorpayCheckoutFlow';
 import { isSampleDocumentId, generateUniqueDocumentId } from '../../utils/documentId';
 import {
@@ -124,15 +124,31 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
   const [exportError, setExportError] = useState<{
     message: string;
-    action: 'pdf' | 'png' | 'print' | 'validation';
+    action: 'pdf' | 'png' | 'print' | 'validation' | 'photo-required';
   } | null>(null);
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
   const [showRemoveSampleConfirm, setShowRemoveSampleConfirm] = useState(false);
+  const [focusPhotoSignal, setFocusPhotoSignal] = useState<number>(0);
   const isEmptyDoc = isDocumentEmpty(doc);
   const isSampleDataActive = Boolean(doc.sampleDataActive) && !isEmptyDoc;
 
   const RESUME_OVERFULL_MESSAGE =
     'Overfull: your resume does not fit in 2 pages. Content beyond page 2 is not shown. Please shorten your summary, bullets or skills.';
+  const PHOTO_REQUIRED_MESSAGE = 'Please add your photo for this template';
+
+  const isMissingRequiredPhoto = (targetDoc: DocumentData): boolean =>
+    targetDoc.type === 'resume' &&
+    templateRequiresPhoto(targetDoc.templateId) &&
+    !Boolean(targetDoc.personal?.profilePhoto?.trim());
+
+  const triggerMissingPhotoPrompt = () => {
+    setMobileView('form');
+    setFocusPhotoSignal((s) => s + 1);
+    setExportError({
+      message: PHOTO_REQUIRED_MESSAGE,
+      action: 'photo-required',
+    });
+  };
 
   // Razorpay Direct Checkout Modal State & Pending Action
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -188,6 +204,12 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       return prev;
     });
   }, [doc.type, isOverfull]);
+
+  useEffect(() => {
+    if (!isMissingRequiredPhoto(doc)) {
+      setExportError((prev) => (prev?.action === 'photo-required' ? null : prev));
+    }
+  }, [doc.type, doc.templateId, doc.personal?.profilePhoto]);
 
   // Responsive Fit to Screen handler
   const handleFitToScreen = () => {
@@ -305,7 +327,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       const { sampleDataActive: _cleared, ...withoutFlag } = clean;
       clean = withoutFlag;
       storageService.saveDocument(clean);
-    } else if (clean.id !== docRef.current.id) {
+    } else if (
+      clean.id !== docRef.current.id ||
+      clean.personal?.profilePhoto !== docRef.current.personal?.profilePhoto
+    ) {
       storageService.saveDocument(clean);
     }
     invalidatePreparedBlob(true);
@@ -419,6 +444,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   // Direct export execution
   const executeExportPDF = async () => {
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -474,6 +503,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const executeExportPNG = async () => {
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -545,6 +578,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const isUnpaidPremium = (currentTemplate?.priceINR ?? 0) > 0 && !isDocumentPaid;
 
   const executeExportPrint = () => {
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -587,6 +624,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   // Background build triggered once when paid=true, using the exact same readiness pipeline as manual download
   const runBackgroundBuild = async (type: 'pdf' | 'png', docOverride?: DocumentData) => {
+    const initialActiveDoc = docOverride || docRef.current;
+    if (isMissingRequiredPhoto(initialActiveDoc)) {
+      setPreparedBlob(null);
+      setHasBackgroundBuildFailed(true);
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setPreparedBlob(null);
       setHasBackgroundBuildFailed(true);
@@ -701,6 +745,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             });
             return;
           }
+        } else if (serverResult.photoRequired) {
+          setPreparedBlob(null);
+          setHasBackgroundBuildFailed(true);
+          triggerMissingPhotoPrompt();
+          return;
         } else {
           blob = serverResult.blob || (await exportService.generatePdfBlob('document-preview-root'));
         }
@@ -769,6 +818,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       });
       return;
     }
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -801,6 +854,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       });
       return;
     }
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
+      return;
+    }
     if (isResumeOverfullBlocked()) {
       setExportError({
         message: RESUME_OVERFULL_MESSAGE,
@@ -830,6 +887,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         message: EMPTY_DOC_VALIDATION_MESSAGE,
         action: 'validation',
       });
+      return;
+    }
+    if (isMissingRequiredPhoto(docRef.current)) {
+      triggerMissingPhotoPrompt();
       return;
     }
     if (isResumeOverfullBlocked()) {
@@ -1175,7 +1236,12 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             {doc.type === 'biodata' ? (
               <BiodataForm data={doc} onChange={handleDocumentChange} />
             ) : (
-              <ResumeForm data={doc} onChange={handleDocumentChange} pageCount={pageCount} />
+              <ResumeForm
+                data={doc}
+                onChange={handleDocumentChange}
+                pageCount={pageCount}
+                focusPhotoSignal={focusPhotoSignal}
+              />
             )}
           </div>
         </div>
@@ -1314,10 +1380,27 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             <AlertCircle className="w-5 h-5 text-rose-300 shrink-0 mt-0.5" />
             <div className="space-y-2 flex-1">
               <div className="font-bold text-sm">
-                {exportError.action === 'validation' ? 'Required Details Missing' : 'Export Notice'}
+                {exportError.action === 'validation'
+                  ? 'Required Details Missing'
+                  : exportError.action === 'photo-required'
+                    ? 'Profile Photo Required'
+                    : 'Export Notice'}
               </div>
               <p className="text-xs text-rose-100 leading-relaxed">{exportError.message}</p>
               <div className="flex items-center gap-2 pt-1">
+                {exportError.action === 'photo-required' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileView('form');
+                      setFocusPhotoSignal((s) => s + 1);
+                      setExportError(null);
+                    }}
+                    className="px-3 py-1 bg-white text-rose-950 font-bold text-xs rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                  >
+                    Add Photo
+                  </button>
+                )}
                 {exportError.action === 'pdf' && !isResumeOverfullBlocked() && (
                   <button
                     type="button"

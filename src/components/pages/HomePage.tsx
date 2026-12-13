@@ -553,10 +553,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {t.description}
                   </p>
                   <div className="text-[11px] pt-2 border-t border-slate-100 flex items-center justify-between font-semibold">
-                    <span className={`capitalize ${getTypeBadgeStyle(t.type)}`}>
-                      {t.type === 'biodata' ? 'Matrimonial Profile' : t.type.replace('-', ' ')}
-                    </span>
-                    <span className="text-brand group-hover:underline">Customize &rarr;</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`capitalize ${getTypeBadgeStyle(t.type)}`}>
+                        {t.type === 'biodata' ? 'Matrimonial Profile' : t.type.replace('-', ' ')}
+                      </span>
+                      {t.type === 'resume' && t.supportsPhoto && (
+                        <span className="shrink-0 text-[10px] font-semibold text-brand bg-brand/10 border border-brand/20 px-1.5 py-0.5 rounded-md">
+                          With photo
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-brand group-hover:underline shrink-0">Customize &rarr;</span>
                   </div>
                 </div>
               </motion.div>

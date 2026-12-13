@@ -282,7 +282,8 @@ resumeTemplates.forEach((t, index) => {
   );
 
   // Verify personal name and experience entries
-  assert.ok(html.includes('Rahul Deshmukh'), `Template ${t.id} missing personal name`);
+  const plainText = html.replace(/<[^>]+>/g, '');
+  assert.ok(plainText.includes('Rahul Deshmukh'), `Template ${t.id} missing personal name`);
   assert.ok(html.includes('Apex Global Financial Services'), `Template ${t.id} missing experience 1`);
   assert.ok(html.includes('Tata Consultancy Services'), `Template ${t.id} missing experience 2`);
   assert.ok(html.includes('Jamnalal Bajaj Institute'), `Template ${t.id} missing education`);
@@ -583,7 +584,7 @@ console.log('\nTest 6: Unified Export Pagination Rules (>580px Bullet Split, Com
 // 7. Test Single-Column Auto-Fit Scope, Skills Deduplication, Compact Skills Atomic Protection & 5+ Page Hint
 console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block Protection');
 {
-  const expected17 = [
+  const expected18 = [
     'resume-ats-professional',
     'resume-ats-basic',
     'resume-ats',
@@ -600,20 +601,24 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
     'resume-prem-tech-lead',
     'resume-prem-consultant',
     'resume-executive-premium',
+    'resume-photo-clean-header',
+    'resume-photo-creative-portrait',
   ];
-  const sidebar5 = [
+  const sidebar7 = [
     'resume-two-column',
     'resume-monaco-sovereign',
     'resume-prem-creative-lead',
     'resume-prem-international',
     'resume-creative',
+    'resume-photo-euro-cv',
+    'resume-photo-executive-sidebar',
   ];
 
-  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 16, 'Auto-fit scope must contain exactly 16 single-column templates');
-  for (const id of expected17) {
+  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 18, 'Auto-fit scope must contain exactly 18 single-column templates');
+  for (const id of expected18) {
     assert.ok(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Expected ${id} in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
   }
-  for (const id of sidebar5) {
+  for (const id of sidebar7) {
     assert.ok(!SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Sidebar template ${id} must NOT be in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
   }
 
@@ -715,15 +720,17 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
 // 8. Test Sidebar/Column Templates, Shared Preview/PDF Engine Wiring, and Spacer Replay Parity
 console.log('Test 8: Unified Preview/PDF Pagination Parity & Spacer Replay Verification');
 {
-  const sidebar5 = [
+  const sidebar7 = [
     'resume-two-column',
     'resume-monaco-sovereign',
     'resume-prem-creative-lead',
     'resume-prem-international',
     'resume-creative',
+    'resume-photo-euro-cv',
+    'resume-photo-executive-sidebar',
   ];
-  assert.strictEqual(SIDEBAR_COLUMN_TEMPLATES.size, 5, 'Sidebar auto-fit scope must contain exactly 5 templates');
-  for (const id of sidebar5) {
+  assert.strictEqual(SIDEBAR_COLUMN_TEMPLATES.size, 7, 'Sidebar auto-fit scope must contain exactly 7 templates');
+  for (const id of sidebar7) {
     assert.ok(SIDEBAR_COLUMN_TEMPLATES.has(id), `Expected ${id} in SIDEBAR_COLUMN_TEMPLATES`);
     assert.ok(!SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `${id} must not overlap SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
   }
@@ -742,19 +749,21 @@ console.log('Test 8: Unified Preview/PDF Pagination Parity & Spacer Replay Verif
     'Sidebar skill deduplication must remove duplicate skills case-insensitively'
   );
 
-  // Verify markup contracts across all 5 sidebar templates
-  const fourSplitCol = [
+  // Verify markup contracts across all 7 sidebar templates
+  const sixSplitCol = [
     'resume-two-column',
     'resume-monaco-sovereign',
     'resume-prem-creative-lead',
     'resume-prem-international',
+    'resume-photo-euro-cv',
+    'resume-photo-executive-sidebar',
   ];
-  for (const id of sidebar5) {
+  for (const id of sidebar7) {
     const reg = TEMPLATE_REGISTRY.find((t) => t.id === id);
     assert.ok(reg, `Template ${id} must exist in registry`);
     const html = renderToStaticMarkup(React.createElement(reg.component, { data: createMockResumeWithTargetBullet(id) }));
     assert.ok(html.includes('data-header-block="true"'), `${id} must mark its header block`);
-    if (fourSplitCol.includes(id)) {
+    if (sixSplitCol.includes(id)) {
       assert.ok(html.includes('data-column="main"'), `${id} must mark data-column="main"`);
       assert.ok(html.includes('data-column="sidebar"'), `${id} must mark data-column="sidebar"`);
       assert.ok(html.includes('data-col-viewport="main"'), `${id} must render [data-col-viewport="main"]`);

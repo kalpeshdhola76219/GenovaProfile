@@ -9,6 +9,9 @@ interface PhotoUploaderProps {
   onRemovePhoto: () => void;
   label?: string;
   aspectRatio?: AspectRatioType;
+  maxOutputDimension?: number;
+  maxOutputBytes?: number;
+  sampleAvatars?: Array<{ name: string; url: string }>;
 }
 
 const SAMPLE_AVATARS = [
@@ -36,7 +39,11 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
   onRemovePhoto,
   label = 'Profile Photo',
   aspectRatio = '1:1',
+  maxOutputDimension,
+  maxOutputBytes,
+  sampleAvatars,
 }) => {
+  const effectiveSamples = sampleAvatars ?? SAMPLE_AVATARS;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [originalImageSrc, setOriginalImageSrc] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -237,12 +244,26 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
               Or pick sample avatar (can be cropped too):
             </span>
             <div className="flex items-center justify-center sm:justify-start gap-2">
-              {SAMPLE_AVATARS.map((av, idx) => (
+              {effectiveSamples.map((av, idx) => (
                 <button
                   key={idx}
                   type="button"
                   title={`${av.name} (Click to use, or click Crop)`}
-                  onClick={() => {
+                  onClick={async () => {
+                    if (maxOutputDimension || maxOutputBytes) {
+                      try {
+                        const compressed = await compressImageDataUrl(av.url, {
+                          maxWidth: maxOutputDimension || 400,
+                          maxHeight: maxOutputDimension || 400,
+                          maxBytes: maxOutputBytes || 95 * 1024,
+                          initialQuality: 0.84,
+                        });
+                        onPhotoChange(compressed);
+                        return;
+                      } catch {
+                        // Fall through to raw data URL if already compact
+                      }
+                    }
                     onPhotoChange(av.url);
                   }}
                   className={`w-7 h-7 rounded-full overflow-hidden border-2 transition-transform hover:scale-110 cursor-pointer ${
@@ -289,6 +310,8 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
         }}
         initialAspectRatio={aspectRatio}
         title={`Crop & Adjust ${label}`}
+        maxOutputDimension={maxOutputDimension}
+        maxOutputBytes={maxOutputBytes}
       />
     </div>
   );

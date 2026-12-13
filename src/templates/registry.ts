@@ -68,6 +68,10 @@ import { PremiumTechLeadResumeTemplate } from './resume/PremiumTechLeadResumeTem
 import { ProfessionalResumeTemplate } from './resume/ProfessionalResumeTemplate';
 import { TwoColumnResumeTemplate } from './resume/TwoColumnResumeTemplate';
 import { ResumeATSTemplate } from './resume/ResumeATSTemplate';
+import { CleanHeaderPhotoResumeTemplate } from './resume/CleanHeaderPhotoResumeTemplate';
+import { EuroCVResumeTemplate } from './resume/EuroCVResumeTemplate';
+import { ExecutiveSidebarResumeTemplate } from './resume/ExecutiveSidebarResumeTemplate';
+import { CreativePortraitResumeTemplate } from './resume/CreativePortraitResumeTemplate';
 
 // --- COVER LETTER IMPORTS (10 Unique Components) ---
 import { ATSFriendlyCoverLetterTemplate } from './coverletter/ATSFriendlyCoverLetterTemplate';
@@ -136,6 +140,14 @@ function resolveComponent(id: string, type: DocumentType): React.ComponentType<{
         return ClassicResumeTemplate;
       case 'resume-ats':
         return ResumeATSTemplate;
+      case 'resume-photo-clean-header':
+        return CleanHeaderPhotoResumeTemplate;
+      case 'resume-photo-euro-cv':
+        return EuroCVResumeTemplate;
+      case 'resume-photo-executive-sidebar':
+        return ExecutiveSidebarResumeTemplate;
+      case 'resume-photo-creative-portrait':
+        return CreativePortraitResumeTemplate;
       default:
         return ATSProfessionalResumeTemplate;
     }
@@ -278,9 +290,10 @@ export function templateSupportsPhoto(templateId?: string, documentType?: Docume
     return false;
   }
 
-  // Resumes: Profile photos are not required across all resume templates
+  // Resumes: Only explicit photo resume templates in the catalog support photos
   if (documentType === 'resume' || templateId.startsWith('resume-')) {
-    return false;
+    const entry = (catalogJson as Record<string, any>)[templateId];
+    return Boolean(entry && entry.supportsPhoto === true);
   }
 
   // Biodatas: All standard Indian matrimonial biodatas support photos
@@ -289,6 +302,12 @@ export function templateSupportsPhoto(templateId?: string, documentType?: Docume
   }
 
   return false;
+}
+
+export function templateRequiresPhoto(templateId?: string): boolean {
+  if (!templateId) return false;
+  const entry = (catalogJson as Record<string, any>)[templateId];
+  return Boolean(entry && entry.photoRequired === true);
 }
 
 export const TEMPLATE_REGISTRY: RegisteredTemplate[] = Object.entries(catalogJson).map(
@@ -309,7 +328,14 @@ export const TEMPLATE_REGISTRY: RegisteredTemplate[] = Object.entries(catalogJso
       priceINR: meta.priceINR ?? 0,
       currency: meta.currency || 'INR',
       isATS: meta.isATS ?? (docType === 'resume'),
-      supportsPhoto: isResume || isCoverLetter ? false : (meta.supportsPhoto !== undefined ? Boolean(meta.supportsPhoto) : templateSupportsPhoto(id, docType)),
+      supportsPhoto: isCoverLetter
+        ? false
+        : isResume
+          ? Boolean(meta.supportsPhoto)
+          : meta.supportsPhoto !== undefined
+            ? Boolean(meta.supportsPhoto)
+            : templateSupportsPhoto(id, docType),
+      photoRequired: Boolean(meta.photoRequired),
       layout: meta.layout || (docType === 'biodata' ? 'luxury-frame' : 'single'),
       industry: meta.industry || [],
       tags: meta.tags || [category, docType],

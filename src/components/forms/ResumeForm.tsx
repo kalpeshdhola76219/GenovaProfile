@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   DocumentData,
   EducationItem,
@@ -27,6 +27,21 @@ import {
   countResumeChars,
   sliceResumeField,
 } from '../../templates/resume/resumeLimits';
+import { PhotoUploader } from '../common/PhotoUploader';
+import { AspectRatioType } from '../common/ImageCropModal';
+import { templateSupportsPhoto } from '../../templates/registry';
+import { DEFAULT_MALE_AVATAR, DEFAULT_FEMALE_AVATAR } from '../../data/sampleData';
+
+const RESUME_SAMPLE_AVATARS = [
+  { name: 'Sample Portrait 1', url: DEFAULT_MALE_AVATAR },
+  { name: 'Sample Portrait 2', url: DEFAULT_FEMALE_AVATAR },
+];
+
+function getResumePhotoAspectRatio(templateId?: string): AspectRatioType {
+  if (templateId === 'resume-photo-clean-header') return '112:132';
+  if (templateId === 'resume-photo-euro-cv') return '3:4';
+  return '1:1';
+}
 
 function enforceLimitOnChange(
   rawValue: string,
@@ -82,9 +97,15 @@ interface ResumeFormProps {
   data: DocumentData;
   onChange: (updated: DocumentData) => void;
   pageCount?: number;
+  focusPhotoSignal?: number;
 }
 
-export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCount }) => {
+export const ResumeForm: React.FC<ResumeFormProps> = ({
+  data,
+  onChange,
+  pageCount,
+  focusPhotoSignal = 0,
+}) => {
   const [activeTab, setActiveTab] = useState<
     'personal' | 'metrics' | 'summary' | 'experience' | 'education' | 'skills' | 'projects' | 'credentials' | 'custom'
   >('personal');
@@ -92,6 +113,17 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCoun
   const [skillInput, setSkillInput] = useState('');
   const [skillCategory] = useState<'technical' | 'soft' | 'language' | 'tool'>('technical');
   const [suggestedSkills, setSuggestedSkills] = useState<string[]>([]);
+  const photoSectionRef = useRef<HTMLDivElement>(null);
+  const showPhotoField = templateSupportsPhoto(data.templateId, 'resume');
+
+  useEffect(() => {
+    if (!focusPhotoSignal || !showPhotoField) return;
+    setActiveTab('personal');
+    const raf = requestAnimationFrame(() => {
+      photoSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusPhotoSignal, showPhotoField]);
 
   const showNotification = (msg: string) => {
     setNotification(msg);
@@ -521,6 +553,24 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, pageCoun
 
       {activeTab === 'personal' && (
         <div className="space-y-4">
+          {showPhotoField && (
+            <div
+              ref={photoSectionRef}
+              data-resume-photo-uploader="true"
+              className="min-w-0"
+            >
+              <PhotoUploader
+                currentPhoto={data.personal.profilePhoto}
+                onPhotoChange={(photoBase64) => updatePersonal('profilePhoto', photoBase64)}
+                onRemovePhoto={() => updatePersonal('profilePhoto', '')}
+                label="Profile Photo (required for this template)"
+                aspectRatio={getResumePhotoAspectRatio(data.templateId)}
+                maxOutputDimension={400}
+                maxOutputBytes={95 * 1024}
+                sampleAvatars={RESUME_SAMPLE_AVATARS}
+              />
+            </div>
+          )}
           {isMonacoSovereign && (
             <div className="p-3 bg-gradient-to-r from-amber-50 to-orange-50/40 border border-amber-200/90 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <div className="flex items-center gap-2">

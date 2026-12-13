@@ -321,6 +321,7 @@ export interface TemplateMetadata {
   currency?: string;
   isATS?: boolean;
   supportsPhoto: boolean;
+  photoRequired?: boolean;
   layout: 'single' | 'two-column' | 'header-accent' | 'luxury-frame' | 'minimal-split';
   industry?: string[];
   tags?: string[];

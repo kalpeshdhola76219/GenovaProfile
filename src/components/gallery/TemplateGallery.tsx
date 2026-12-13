@@ -498,6 +498,11 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   >
                     {template.name}
                   </h3>
+                  {template.type === 'resume' && template.supportsPhoto && (
+                    <span className="ml-2 shrink-0 text-[10px] font-semibold text-brand bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md">
+                      With photo
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                   {getTemplateSubtitle(template)}

@@ -1354,7 +1354,14 @@ export const exportService = {
 
   fetchServerPdfBlob: async (
     options?: ServerPdfExportOptions
-  ): Promise<{ blob?: Blob; paymentRequired?: boolean; reason?: string; fallback?: boolean }> => {
+  ): Promise<{
+    blob?: Blob;
+    paymentRequired?: boolean;
+    photoRequired?: boolean;
+    error?: string;
+    reason?: string;
+    fallback?: boolean;
+  }> => {
     if (!options?.documentId || !options?.templateId || !options?.doc) {
       return { fallback: true };
     }
@@ -1393,6 +1400,23 @@ export const exportService = {
           // Ignore invalid JSON body on 402
         }
         return { paymentRequired: true, reason };
+      }
+
+      if (response.status === 400) {
+        try {
+          const data = await response.json();
+          if (data?.code === 'PHOTO_REQUIRED' || data?.error === 'photo_required') {
+            return {
+              photoRequired: true,
+              error:
+                typeof data?.message === 'string' && data.message.trim()
+                  ? data.message.trim()
+                  : 'Please add your photo for this template',
+            };
+          }
+        } catch {
+          // Ignore invalid JSON body on 400
+        }
       }
 
       const contentType = (response.headers.get('content-type') || '').toLowerCase();
@@ -1449,6 +1473,12 @@ export const exportService = {
           paymentRequired: true,
           reason: serverResult.reason,
           error: 'Payment is required to download this template.',
+        };
+      }
+      if (serverResult.photoRequired) {
+        return {
+          success: false,
+          error: serverResult.error || 'Please add your photo for this template',
         };
       }
       if (serverResult.blob) {

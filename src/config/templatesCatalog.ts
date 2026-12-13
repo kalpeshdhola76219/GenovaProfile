@@ -8,6 +8,8 @@ export interface AuthoritativeTemplate {
   priceINR: number;
   currency: 'INR';
   isActive: boolean;
+  supportsPhoto?: boolean;
+  photoRequired?: boolean;
 }
 
 export const TEMPLATE_PRICE_REGISTRY: Record<string, AuthoritativeTemplate> = catalogJson as Record<

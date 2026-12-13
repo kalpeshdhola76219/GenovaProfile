@@ -544,7 +544,7 @@ app.get('/api/payment/config', (_req, res) => {
     environment: RAZORPAY_ENVIRONMENT,
     keyId: isRazorpayConfigured ? RAZORPAY_KEY_ID : undefined,
     currency: 'INR',
-    prices: [0, 40, 50, 60, 80, 100],
+    prices: [0, 40, 50, 60, 80, 90, 100],
   });
 });
 

@@ -9,8 +9,10 @@ import {
   sampleModernCorporateResumeDocument,
   sampleMonacoSovereignResumeDocument,
   sampleResumeDocument,
+  DEFAULT_MALE_AVATAR,
 } from '../data/sampleData';
 import { sanitizeDocument } from '../services/storageService';
+import catalogJson from '../config/templatesCatalog.json';
 
 const COVER_LETTER_DEFAULT_ONLY_KEYS = new Set([
   'coverLetterType',
@@ -244,15 +246,31 @@ function getContentFingerprint(doc: DocumentData): string {
   });
 }
 
-function getSampleBaselinesForType(type: DocumentType): DocumentData[] {
+function getSampleBaselinesForType(type: DocumentType, templateId?: string): DocumentData[] {
   if (type === 'resume') {
-    return [
+    const baseList = [
       sampleResumeDocument,
       sampleInternationalResumeDocument,
       sampleModernCorporateResumeDocument,
       sampleMonacoSovereignResumeDocument,
       sampleMinimalExecutiveResumeDocument,
     ];
+    if (
+      templateId &&
+      Boolean((catalogJson as Record<string, { supportsPhoto?: boolean }>)[templateId]?.supportsPhoto)
+    ) {
+      return [
+        ...baseList,
+        ...baseList.map((b) => ({
+          ...b,
+          personal: {
+            ...b.personal,
+            profilePhoto: DEFAULT_MALE_AVATAR,
+          },
+        })),
+      ];
+    }
+    return baseList;
   }
   if (type === 'cover-letter') {
     return [sampleCoverLetterDocument];
@@ -268,6 +286,6 @@ function getSampleBaselinesForType(type: DocumentType): DocumentData[] {
 export function hasUserEditedSampleData(doc: DocumentData): boolean {
   if (!doc.sampleDataActive) return false;
   const currentFp = getContentFingerprint(doc);
-  const baselines = getSampleBaselinesForType(doc.type);
+  const baselines = getSampleBaselinesForType(doc.type, doc.templateId);
   return !baselines.some((base) => getContentFingerprint({ ...base, type: doc.type }) === currentFp);
 }

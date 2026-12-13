@@ -1,6 +1,6 @@
 import React from 'react';
 import { DocumentData } from '../../types/document';
-import { getTemplatesByType, templateSupportsPhoto } from '../../templates/registry';
+import { getTemplatesByType, templateRequiresPhoto, templateSupportsPhoto } from '../../templates/registry';
 import { applyBiodataTheme } from '../../utils/biodataTheme';
 import { Check, SlidersHorizontal } from 'lucide-react';
 
@@ -176,7 +176,7 @@ export const DocumentCustomizer: React.FC<DocumentCustomizerProps> = ({ data, on
         </div>
       </div>
 
-      {templateSupportsPhoto(data.templateId, data.type) && (
+      {templateSupportsPhoto(data.templateId, data.type) && !templateRequiresPhoto(data.templateId) && (
         <div className="flex items-center justify-between pt-2 border-t border-slate-200/80">
           <div>
             <span className="font-semibold text-slate-800 block">Display Profile Photo</span>

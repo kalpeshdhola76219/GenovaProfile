@@ -42,6 +42,8 @@ export const SINGLE_COLUMN_AUTO_FIT_TEMPLATES = new Set<string>([
   'resume-prem-tech-lead',
   'resume-prem-consultant',
   'resume-executive-premium',
+  'resume-photo-clean-header',
+  'resume-photo-creative-portrait',
 ]);
 
 export const SIDEBAR_COLUMN_TEMPLATES = new Set<string>([
@@ -50,6 +52,8 @@ export const SIDEBAR_COLUMN_TEMPLATES = new Set<string>([
   'resume-prem-creative-lead',
   'resume-prem-international',
   'resume-creative',
+  'resume-photo-euro-cv',
+  'resume-photo-executive-sidebar',
 ]);
 
 function deduplicateSkillsList(data: DocumentData): DocumentData {

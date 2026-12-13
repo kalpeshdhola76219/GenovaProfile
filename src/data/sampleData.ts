@@ -1,4 +1,5 @@
 import { DocumentData, DocumentType } from '../types/document';
+import catalogJson from '../config/templatesCatalog.json';
 
 export const DEFAULT_MALE_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 240'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23e2e8f0'/%3E%3Cstop offset='100%25' stop-color='%23cbd5e1'/%3E%3C/linearGradient%3E%3ClinearGradient id='skin' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23fed7aa'/%3E%3Cstop offset='100%25' stop-color='%23fdba74'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23bg)'/%3E%3Cpath d='M30 240 C30 160, 60 145, 100 145 C140 145, 170 160, 170 240 Z' fill='%231e293b'/%3E%3Cpath d='M85 145 L100 170 L115 145 Z' fill='%23ffffff'/%3E%3Ccircle cx='100' cy='85' r='42' fill='url(%23skin)'/%3E%3Cpath d='M62 70 C60 40, 140 40, 138 70 C130 50, 70 50, 62 70 Z' fill='%230f172a'/%3E%3Ccircle cx='87' cy='85' r='3.5' fill='%230f172a'/%3E%3Ccircle cx='113' cy='85' r='3.5' fill='%230f172a'/%3E%3Cpath d='M92 105 Q100 112 108 105' stroke='%23ea580c' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E";
 
@@ -1002,7 +1003,7 @@ export function getSampleDataForType(type: DocumentType, templateId: string): Do
   } else {
     base = sampleBiodataDocument;
   }
-  return {
+  const cloned: DocumentData = {
     ...JSON.parse(JSON.stringify(base)),
     id: 'doc_' + Date.now(),
     type,
@@ -1010,4 +1011,14 @@ export function getSampleDataForType(type: DocumentType, templateId: string): Do
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+  if (
+    type === 'resume' &&
+    Boolean((catalogJson as Record<string, { supportsPhoto?: boolean }>)[templateId]?.supportsPhoto)
+  ) {
+    cloned.personal = {
+      ...cloned.personal,
+      profilePhoto: DEFAULT_MALE_AVATAR,
+    };
+  }
+  return cloned;
 }

@@ -21,6 +21,8 @@ interface CatalogTemplateItem {
   priceINR: number;
   currency: 'INR';
   isActive: boolean;
+  supportsPhoto?: boolean;
+  photoRequired?: boolean;
 }
 
 const TEMPLATE_CATALOG: Record<string, CatalogTemplateItem> = templatesCatalogJson as Record<
@@ -359,6 +361,25 @@ export async function handleExportPdfRequest(req: Request, res: Response): Promi
     }
 
     serverDecidedPaid = true;
+  }
+
+  // 3b. Mandatory profile photo check for photoRequired templates (never affects other templates)
+  if (templateInfo.photoRequired === true) {
+    const personal =
+      doc && typeof doc.personal === 'object' && doc.personal !== null && !Array.isArray(doc.personal)
+        ? (doc.personal as Record<string, unknown>)
+        : undefined;
+    const rawPhoto = typeof personal?.profilePhoto === 'string' ? personal.profilePhoto.trim() : '';
+    if (!rawPhoto) {
+      res.status(400).json({
+        success: false,
+        error: 'photo_required',
+        code: 'PHOTO_REQUIRED',
+        message: 'Please add your photo for this template',
+        templateId: canonicalTemplateId,
+      });
+      return;
+    }
   }
 
   // Build safe document payload for print route: strip any client payment flags & lock templateId
