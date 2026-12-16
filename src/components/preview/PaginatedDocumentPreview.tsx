@@ -8,6 +8,7 @@ import {
   EXPORT_A4_HEIGHT_PX,
   EXPORT_PAGE_TOP_MARGIN_PX,
   EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  resolvePageBottomMarginPx,
   resolveResumeTopMarginPx,
   SINGLE_COLUMN_AUTO_FIT_TEMPLATES,
   SIDEBAR_COLUMN_TEMPLATES,
@@ -18,8 +19,8 @@ import { sanitizeDocumentTextFields } from '../../utils/textSanitizer';
 import { RESUME_FONT_SIZE_SCALE, resolveResumeFontSizeKey } from '../../templates/resume/resumeTemplateUtils';
 import { OnePageFit } from './OnePageFit';
 
-export const FIT_ONE_PAGE_MAX_PAGE2_LINES = 7;
-export const FIT_ONE_PAGE_MIN_BODY_PX = 12;
+export const FIT_ONE_PAGE_MAX_PAGE2_LINES = 30;
+export const FIT_ONE_PAGE_MIN_BODY_PX = 11.5;
 export const FIT_ONE_PAGE_FONT_STEP_PX = 0.25;
 
 export interface FitOnePageStatus {
@@ -60,7 +61,7 @@ const GUJARATI_CHAR_REGEX = /[\u0A80-\u0AFF]/;
 
 export const RESUME_FONT_SHRINK_ENABLED = false;
 const MAX_COMPACTION_LEVEL = 4;
-const MAX_SPACING_BOOST_PX = 14;
+const MAX_SPACING_BOOST_PX = 0;
 const ONE_PAGE_PDF_SAFE_BOTTOM_PX = 1112;
 const MAX_RESUME_PAGES = 2;
 
@@ -82,7 +83,10 @@ interface SpacingBoostLayoutSnapshot {
   page2BottomPx: number;
 }
 
-function inspectSpacingBoostLayout(flowRoot: HTMLElement): SpacingBoostLayoutSnapshot {
+function inspectSpacingBoostLayout(
+  flowRoot: HTMLElement,
+  bottomMarginPx: number = EXPORT_PAGE_BOTTOM_MARGIN_PX
+): SpacingBoostLayoutSnapshot {
   void flowRoot.offsetHeight;
   const rootRect = flowRoot.getBoundingClientRect();
   const layoutWidth = flowRoot.offsetWidth || flowRoot.clientWidth;
@@ -103,7 +107,7 @@ function inspectSpacingBoostLayout(flowRoot: HTMLElement): SpacingBoostLayoutSna
   allDomNodes.forEach((n, idx) => domIndexMap.set(n, idx));
 
   const pageHeight = EXPORT_A4_HEIGHT_PX;
-  const page1SafeBottom = pageHeight - EXPORT_PAGE_BOTTOM_MARGIN_PX;
+  const page1SafeBottom = pageHeight - bottomMarginPx;
 
   // 1. Identify exact Page 2 first semantic block (heading / entry / split bullet / paragraph)
   const blockNodes = Array.from(
@@ -890,13 +894,15 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
       const effectiveTopMargin = isResume
         ? resolveResumeTopMarginPx(flowRoot)
         : EXPORT_PAGE_TOP_MARGIN_PX;
+      const effectiveBottomMargin = resolvePageBottomMarginPx(data.type);
 
       const measureShared = (): DocumentPaginationResult =>
         layoutPaginatedDocument(flowRoot, {
           pageHeight: EXPORT_A4_HEIGHT_PX,
           topPadding: effectiveTopMargin,
-          bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
+          bottomPadding: effectiveBottomMargin,
           applySpacers: true,
+          documentType: data.type,
           isResume,
         });
 
@@ -933,7 +939,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
 
       const isCleanOnePageFit = (res: DocumentPaginationResult): boolean => {
         const bottom = res.contentBottom ?? res.naturalHeight ?? res.totalHeight;
-        return res.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX - 1;
+        return res.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - effectiveBottomMargin - 1;
       };
 
       // Always reset boost, extra spacing compaction, and fit-one-page before measuring baseline pagination
@@ -1216,16 +1222,16 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
 
         if (hasFullPageMultiColumn || recoveredFromOverfull) {
           boostSkipped = true;
-        } else if (baselineP1BlankPx > EXPORT_PAGE_BOTTOM_MARGIN_PX + 2) {
-          const baselineSnap = inspectSpacingBoostLayout(flowRoot);
+        } else if (baselineP1BlankPx > effectiveBottomMargin + 2) {
+          const baselineSnap = inspectSpacingBoostLayout(flowRoot, effectiveBottomMargin);
           const baselineP1BottomLimit = Math.max(
-            EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX,
+            EXPORT_A4_HEIGHT_PX - effectiveBottomMargin,
             baselineSnap.page1BottomPx
           );
           const baselineP2BottomLimit = Math.min(
             EXPORT_A4_HEIGHT_PX - 12,
             Math.max(
-              EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX + 2,
+              EXPORT_A4_HEIGHT_PX - effectiveBottomMargin + 2,
               baselineSnap.page2BottomPx + 2
             )
           );
@@ -1246,7 +1252,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
             while (lo <= hi) {
               const mid = Math.floor((lo + hi) / 2);
               const candidate = measureAtBoost(mid);
-              const candSnap = inspectSpacingBoostLayout(flowRoot);
+              const candSnap = inspectSpacingBoostLayout(flowRoot, effectiveBottomMargin);
               const candBottom =
                 candidate.contentBottom ?? candidate.naturalHeight ?? candidate.totalHeight;
               const candP1Blank = candidate.pageMetrics?.[0]?.bottomBlankPx ?? baselineP1BlankPx;
@@ -1381,7 +1387,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
     runPaginationCalculation,
   ]);
 
-  // Debounced offscreen floor simulation (runs ONLY when Fit to 1 page is OFF and resume is 2 pages, not overfull, <= 7 lines on page 2)
+  // Debounced offscreen floor simulation (runs ONLY when Fit to 1 page is OFF and resume is 2 pages, not overfull, <= 30 lines on page 2)
   useEffect(() => {
     const justTurnedOff = prevFitRequestedRef.current && !fitOnePageRequested;
     prevFitRequestedRef.current = fitOnePageRequested;
@@ -1443,16 +1449,18 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
         void scopeEl.offsetHeight;
 
         const effectiveTopMargin = resolveResumeTopMarginPx(flowRoot);
+        const effectiveBottomMargin = resolvePageBottomMarginPx(data.type);
         const probe = layoutPaginatedDocument(flowRoot, {
           pageHeight: EXPORT_A4_HEIGHT_PX,
           topPadding: effectiveTopMargin,
-          bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
+          bottomPadding: effectiveBottomMargin,
           applySpacers: false,
+          documentType: data.type,
           isResume: true,
         });
         const bottom = probe.contentBottom ?? probe.naturalHeight ?? probe.totalHeight;
         fitsAtFloor =
-          probe.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX - 1;
+          probe.pageCount === 1 && bottom <= EXPORT_A4_HEIGHT_PX - effectiveBottomMargin - 1;
       } finally {
         scopeEl.setAttribute('data-autofit-level', prevLevel);
         if (prevExtra) scopeEl.setAttribute('data-spacing-compact-extra', prevExtra);
@@ -1805,6 +1813,7 @@ const MultiPagePaginatedDocumentPreview: React.FC<PaginatedDocumentPreviewProps>
                 className="document-page-sheet a4-page-sheet bg-white shadow-xl hover:shadow-2xl transition-all border border-slate-200/80 rounded-xs relative print:shadow-none print:border-none"
                 data-document-page={idx + 1}
                 data-page-index={idx}
+                data-document-type={data.type}
                 style={{
                   width: `${EXPORT_A4_WIDTH_PX}px`,
                   height: `${EXPORT_A4_HEIGHT_PX}px`,

@@ -32,11 +32,10 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
   const navy = customization.primaryColor || '#172554'; // Deep Oxford Navy
   const fontClass = getStaticFontClass(customization.fontFamily, 'cormorant');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'cormorant');
-  const baseFontSize = customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13px]';
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] p-10 bg-white text-stone-900 shadow-sm ${baseFontSize}`}
+      className="document-page-sheet min-h-[1123px] p-10 bg-white text-stone-900 shadow-sm"
       style={{ fontFamily: FONT_FAMILY_CSS_MAP.sans }}
     >
       <div className="text-center pb-5 mb-5 border-b-2" style={{ borderColor: navy }}>
@@ -77,16 +76,16 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
                 <ResumeSplitRow
                   wrapRight
                   leftClassName="font-bold text-sm text-slate-900"
-                  left={<>{exp.company}{exp.company && exp.jobTitle ? ' • ' : ''}{exp.jobTitle && <span className="font-semibold text-slate-700">{exp.jobTitle}</span>}</>}
+                  left={<>{exp.company}{exp.company && exp.jobTitle ? ' • ' : ''}{exp.jobTitle && <span className="font-semibold text-[#111111]">{exp.jobTitle}</span>}</>}
                   rightClassName="text-xs text-slate-500 font-medium"
                   right={joinNonEmpty([exp.location, formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' – ')], ' | ')}
                 />
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 {exp.achievements && (
                   <div className="text-xs text-slate-800 mt-1.5 pl-4 border-l-2 border-slate-300 space-y-1">
@@ -159,7 +158,7 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
                     />
                   )}
                   {description && (
-                    <p className="text-slate-700 mt-0.5 leading-relaxed">{description}</p>
+                    <p className="text-[#111111] mt-0.5 leading-relaxed">{description}</p>
                   )}
                   {technologies && (
                     <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
@@ -195,7 +194,7 @@ export const PremiumConsultantResumeTemplate: React.FC<{ data: DocumentData }> =
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-1 mb-2">
                 Certifications & Affiliations
               </h2>
-              <div className="space-y-1 text-xs text-slate-700">
+              <div className="space-y-1 text-xs text-[#111111]">
                 {validCertifications.map((c) => (
                   <div key={c.id} data-entry="true">
                     {c.name && <strong>{c.name}</strong>}

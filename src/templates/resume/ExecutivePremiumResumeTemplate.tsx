@@ -36,7 +36,6 @@ export const ExecutivePremiumResumeTemplate: React.FC<{ data: DocumentData }> = 
       className="document-page-sheet p-8 font-cormorant text-stone-900 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.cormorant,
-        fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
       <ResumeHeaderTable

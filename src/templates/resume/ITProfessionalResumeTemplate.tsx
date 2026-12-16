@@ -27,7 +27,6 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
       className="document-page-sheet p-8 font-jetbrains text-slate-900 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jetbrains,
-        fontSize: customization.fontSize === 'sm' ? '11px' : customization.fontSize === 'lg' ? '14px' : '12px',
       }}
     >
       <ResumeHeaderTable
@@ -109,13 +108,13 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700 pl-2 border-l-2 border-indigo-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed pl-2 border-l-2 border-indigo-400"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111] pl-2 border-l-2 border-indigo-400"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed pl-2 border-l-2 border-indigo-400"
                 />
               </div>
             ))}
@@ -139,7 +138,7 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
                   right={proj.link}
                 />
                 {proj.technologies && <div className="text-[11px] text-slate-500">[{proj.technologies}]</div>}
-                <p className="text-slate-700 mt-0.5">{proj.description}</p>
+                <p className="text-[#111111] mt-0.5">{proj.description}</p>
               </div>
             ))}
           </div>
@@ -175,7 +174,7 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
               <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-200 pb-0.5 mb-1 font-sans">
                 // Certifications
               </h2>
-              <div className="text-xs space-y-1 text-slate-700" style={BULLET_LIST_STYLE}>
+              <div className="text-xs space-y-1 text-[#111111]" style={BULLET_LIST_STYLE}>
                 {validCertifications.map((c) => (
                   <ResumeBulletItem key={c.id}>
                     {joinNonEmpty([c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate], ' • ')}
@@ -191,13 +190,13 @@ export const ITProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({
         <div key={sec.id} className="mb-2 avoid-break">
           <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-200 pb-0.5 mb-1 font-sans">// {sec.title}</h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}><span className="font-bold text-slate-900">{it.key}:</span> {it.value}</div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

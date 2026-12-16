@@ -12,6 +12,12 @@ import type { DocumentData } from '../src/types/document';
 import { db } from '../server/db';
 import { handleExportPdfRequest, closeSharedPdfBrowser } from '../server/pdfExporter';
 import { getTemplatePriceINR } from '../src/config/templatesCatalog';
+import {
+  EXPORT_A4_HEIGHT_PX,
+  EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX,
+} from '../src/services/paginationEngine';
+
+const RESUME_PAGE_BOTTOM_LIMIT = EXPORT_A4_HEIGHT_PX - EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX;
 
 console.log('=== Resume Section Split & Non-Last Page Gap Balancing Test Suite ===\n');
 
@@ -20,7 +26,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PARITY_TEMPLATES: Array<{ id: string; label: string }> = [
   { id: 'resume-ats-professional', label: 'ATS Professional' },
   { id: 'resume-finance', label: 'Finance Professional' },
-  { id: 'resume-classic', label: 'Classic' },
   { id: 'resume-executive', label: 'Executive' },
   { id: 'resume-prem-consultant', label: 'Global Strategy Consultant' },
   { id: 'resume-clean', label: 'Clean Grid' },
@@ -128,7 +133,7 @@ function buildConsultantSectionSplitResume(templateId = 'resume-prem-consultant'
         technologies: 'Python, Snowflake, Tableau',
         link: '',
         description:
-          'Built customer-level margin waterfall analytics identifying discounting leakage across 3,400 enterprise contracts and automating executive rebate governance.',
+          'Built customer-level margin waterfall analytics identifying discounting leakage across 3,400 enterprise contracts, automating executive rebate governance, and standardizing quarterly price-realization reviews across all regional commercial teams.',
       },
     ],
     skills: [
@@ -300,7 +305,7 @@ async function inspectBuilderPreviewWithBeforeAfter(
     const beforeRes = engine.layoutPaginatedDocument(measureFlow, {
       pageHeight: 1123,
       topPadding: 36,
-      bottomPadding: 40,
+      bottomPadding: engine.EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX,
       applySpacers: true,
       isResume: false,
     });
@@ -384,8 +389,9 @@ async function inspectBuilderPreviewWithBeforeAfter(
         const afterRes = engine.layoutPaginatedDocument(measureFlow, {
           pageHeight: 1123,
           topPadding: 36,
-          bottomPadding: 40,
+          bottomPadding: engine.EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX,
           applySpacers: true,
+          documentType: 'resume',
           isResume: true,
         });
         jobs[1].spacers = afterRes.spacers || [];
@@ -614,11 +620,11 @@ async function main(): Promise<void> {
         2,
         `Fixture must reproduce whole section moving to P2 before fix (got P${beforeKceHeading.page})`
       );
-      // Legacy pre-fix blank >= 180px assertion is invalid under the 13.3px default font + 2-page spacing boost
-      // (the larger default body size and spacing boost already fill Page 1 cleanly); assert the new post-boost P1 blank invariant instead.
+      // Without automatic spacing stretch, splitting Key Client Engagements between Entry 1 and Entry 2
+      // must still strictly reduce Page 1 blank compared to moving the whole section to Page 2.
       assert.ok(
-        after.bottomBlanks[0] <= 100,
-        `Expected P1 blank <= 100px after 13.3px default font + spacing boost (got ${after.bottomBlanks[0]}px)`
+        after.bottomBlanks[0] < before.bottomBlanks[0],
+        `Expected section split to shrink P1 blank vs whole-section push (before=${before.bottomBlanks[0]}px, after=${after.bottomBlanks[0]}px)`
       );
 
       // Verify AFTER fix: heading + entry 1 stay on P1, entry 2 moves to P2, no orphan heading, no overflow
@@ -639,14 +645,14 @@ async function main(): Promise<void> {
         `Second Key Client Engagement entry must move to P2 (got P${afterProj2.page})`
       );
       // With tighter 2px bullet / 6px education gaps, 2-page spacing boost fills Page 1 up to
-      // PaginatedDocumentPreview's baselineP1BottomLimit (EXPORT_A4_HEIGHT_PX - EXPORT_PAGE_BOTTOM_MARGIN_PX + 2 = 1085px).
+      // PaginatedDocumentPreview's baselineP1BottomLimit (EXPORT_A4_HEIGHT_PX - EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX + 2 = 1101px).
       assert.ok(
-        afterProj1.bottom <= 1123 - 40 + 2,
-        `First entry on P1 must not overflow bottom margin + 2px boost tolerance (bottom=${afterProj1.bottom}px > 1085px)`
+        afterProj1.bottom <= RESUME_PAGE_BOTTOM_LIMIT + 2,
+        `First entry on P1 must not overflow bottom margin + 2px boost tolerance (bottom=${afterProj1.bottom}px > ${RESUME_PAGE_BOTTOM_LIMIT + 2}px)`
       );
       assert.ok(
-        after.contentBottomOffsets[0] <= 1123 - 40 + 2,
-        `P1 content bottom must not overflow 40px bottom margin + 2px boost tolerance (got ${after.contentBottomOffsets[0]}px)`
+        after.contentBottomOffsets[0] <= RESUME_PAGE_BOTTOM_LIMIT + 2,
+        `P1 content bottom must not overflow ${EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX}px bottom margin + 2px boost tolerance (got ${after.contentBottomOffsets[0]}px)`
       );
 
       console.log('✓ TEST (a) Global Strategy Consultant Section Split Between Entries:');
@@ -676,32 +682,32 @@ async function main(): Promise<void> {
       assert.strictEqual(certAfter.page, 2, 'Certifications 2-col row must stay on P2');
       assert.strictEqual(compAfter.top, certAfter.top, '2-col row columns must stay aligned');
 
-      // Non-last page gap must shrink while respecting caps and bottom margin; last page untouched
+      // On 2-page resumes with a large Page 1 leftover blank (>70px), subtle equal Page 1 heading-only
+      // balance (+1..6px max per heading, 0px on entries/bullets) gently trims the blank without
+      // aggressive stretching, keeping bottom margin and Page 2 completely intact.
       assert.strictEqual(before.pageCount, 2, 'Leftover gap case must be 2 pages before');
       assert.strictEqual(after.pageCount, 2, 'Leftover gap case must remain 2 pages after');
       assert.ok(
         after.bottomBlanks[0] < before.bottomBlanks[0],
-        `P1 leftover blank must shrink (before=${before.bottomBlanks[0]}px, after=${after.bottomBlanks[0]}px)`
-      );
-      const shrunkBy = before.bottomBlanks[0] - after.bottomBlanks[0];
-      const maxAllowedBy70Pct = Math.floor((before.bottomBlanks[0] - 40) * 0.7);
-      assert.ok(
-        shrunkBy <= maxAllowedBy70Pct + 2,
-        `Gap reduction (${shrunkBy}px) must not exceed 70% of excess blank (${maxAllowedBy70Pct}px)`
+        `P1 heading-only balance should gently reduce large leftover blank (before=${before.bottomBlanks[0]}px, after=${after.bottomBlanks[0]}px)`
       );
       assert.ok(
-        after.contentBottomOffsets[0] <= 1123 - 40,
-        `P1 content must not overflow bottom margin (contentBottom=${after.contentBottomOffsets[0]}px > 1083px)`
+        before.bottomBlanks[0] - after.bottomBlanks[0] <= 30,
+        `P1 heading-only balance must stay subtle (delta=${before.bottomBlanks[0] - after.bottomBlanks[0]}px > 30px)`
+      );
+      assert.ok(
+        after.contentBottomOffsets[0] <= RESUME_PAGE_BOTTOM_LIMIT,
+        `P1 content must not overflow bottom margin (contentBottom=${after.contentBottomOffsets[0]}px > ${RESUME_PAGE_BOTTOM_LIMIT}px)`
       );
       assert.ok(
         Math.abs(after.bottomBlanks[1] - before.bottomBlanks[1]) <= 2,
         `Last page must remain untouched (before=${before.bottomBlanks[1]}px, after=${after.bottomBlanks[1]}px)`
       );
 
-      console.log('\n✓ TEST (b) Leftover Gap Balancing (Non-Last Page Only):');
+      console.log('\n✓ TEST (b) Leftover Gap Subtle Heading-Only Balance (Page 1 Multi-Page Only):');
       console.log(`    Pages: before=${before.pageCount}, after=${after.pageCount}`);
       console.log(`    2-col row (Competencies | Certifications): P${compAfter.page} (aligned y=${compAfter.top}px)`);
-      console.log(`    Bottom blank px per page: before=[${before.bottomBlanks.join(', ')}], after=[${after.bottomBlanks.join(', ')}] (shrunk P1 by ${shrunkBy}px)`);
+      console.log(`    Bottom blank px per page: before=[${before.bottomBlanks.join(', ')}], after=[${after.bottomBlanks.join(', ')}]`);
     }
 
     // -----------------------------------------------------------------------
@@ -769,8 +775,8 @@ async function main(): Promise<void> {
       }
       for (let p = 0; p < previewSnap.pageCount - 1; p++) {
         assert.ok(
-          previewSnap.contentBottomOffsets[p] <= 1123 - 40,
-          `[${tpl.id}] Non-last page ${p + 1} overflowed bottom margin (${previewSnap.contentBottomOffsets[p]}px > 1083px)`
+          previewSnap.contentBottomOffsets[p] <= RESUME_PAGE_BOTTOM_LIMIT,
+          `[${tpl.id}] Non-last page ${p + 1} overflowed bottom margin (${previewSnap.contentBottomOffsets[p]}px > ${RESUME_PAGE_BOTTOM_LIMIT}px)`
         );
       }
 

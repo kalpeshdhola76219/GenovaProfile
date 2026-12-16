@@ -282,7 +282,7 @@ function buildBorderlineCormorantResume(): DocumentData {
     ...base,
     id: uid,
     title: 'Late Font Borderline Resume',
-    templateId: 'resume-classic',
+    templateId: 'resume-executive',
     customization: {
       ...base.customization,
       fontFamily: 'cormorant',

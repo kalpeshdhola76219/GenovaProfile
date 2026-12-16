@@ -41,12 +41,10 @@ export const PremiumTechLeadResumeTemplate: React.FC<{ data: DocumentData }> = (
 
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'jakarta');
-  const baseFontSize =
-    customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[14.5px]' : 'text-[13px]';
 
   return (
     <div
-      className={`document-page-sheet p-9 bg-white text-slate-900 min-h-[1123px] shadow-sm ${baseFontSize}`}
+      className="document-page-sheet p-9 bg-white text-slate-900 min-h-[1123px] shadow-sm"
       style={{ fontFamily: FONT_FAMILY_CSS_MAP.jakarta }}
     >
       {/* Header */}
@@ -128,9 +126,9 @@ export const PremiumTechLeadResumeTemplate: React.FC<{ data: DocumentData }> = (
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 {exp.achievements && (
                   <div className="text-xs text-slate-800 mt-1 pl-3 border-l-2 border-indigo-400 whitespace-pre-line leading-relaxed">
@@ -168,8 +166,7 @@ export const PremiumTechLeadResumeTemplate: React.FC<{ data: DocumentData }> = (
                   {name && <div className="font-bold text-slate-900 font-mono">{name}</div>}
                   {displayLink && (
                     <div
-                      className="text-[10px] text-slate-500 mt-0.5 no-justify"
-                      style={{ whiteSpace: 'nowrap', overflow: 'visible' }}
+                      className="text-[10px] text-slate-500 mt-0.5 no-justify [overflow-wrap:anywhere]"
                     >
                       {displayLink}
                     </div>
@@ -253,7 +250,7 @@ export const PremiumTechLeadResumeTemplate: React.FC<{ data: DocumentData }> = (
                   ))}
                 </div>
               ) : (
-                sec.content && <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+                sec.content && <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">{sec.content}</p>
               )}
             </div>
           ))}

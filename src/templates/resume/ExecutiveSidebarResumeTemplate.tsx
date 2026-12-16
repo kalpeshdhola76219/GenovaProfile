@@ -42,12 +42,6 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
   const sidebarBg = customization.primaryColor || '#0f1f3d';
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'jakarta');
-  const baseFontSize =
-    customization.fontSize === 'sm'
-      ? 'text-[12px]'
-      : customization.fontSize === 'lg'
-        ? 'text-[15px]'
-        : 'text-[13px]';
 
   const displayLocation = formatResumeLocation(contact);
   const displayLinkedin = formatDisplayUrl(contact.linkedin);
@@ -60,7 +54,7 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] flex bg-white text-slate-800 ${fontClass} ${baseFontSize}`}
+      className={`document-page-sheet min-h-[1123px] flex bg-white text-slate-800 ${fontClass}`}
       style={{
         fontFamily: fontFamilyCss,
         background: `linear-gradient(to right, ${sidebarBg} 0px, ${sidebarBg} 270px, #ffffff 270px, #ffffff 100%)`,
@@ -185,7 +179,7 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
                 >
                   Profile
                 </h2>
-                <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
+                <p className="text-xs leading-relaxed text-[#111111]">{summary}</p>
               </div>
             )}
 
@@ -226,14 +220,14 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
                         <ResumeDescriptionBlock
                           text={exp.description}
                           preserveBlankLines={true}
-                          wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                          paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                          wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                          paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                         />
                         {exp.achievements && (
                           <ResumeDescriptionBlock
                             text={exp.achievements}
-                            wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                            paragraphClassName="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed"
+                            wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                            paragraphClassName="text-xs text-[#111111] mt-0.5 whitespace-pre-line leading-relaxed"
                           />
                         )}
                       </div>
@@ -269,7 +263,7 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
                             {link && <span className="text-slate-500 font-mono">{link}</span>}
                           </div>
                         )}
-                        {desc && <p className="text-slate-700 mt-0.5 leading-relaxed">{desc}</p>}
+                        {desc && <p className="text-[#111111] mt-0.5 leading-relaxed">{desc}</p>}
                       </div>
                     );
                   })}
@@ -318,7 +312,7 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
                   {sec.title}
                 </h2>
                 {sec.items && sec.items.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-700 no-justify">
+                  <div className="grid grid-cols-2 gap-1.5 text-xs text-[#111111] no-justify">
                     {sec.items.map((it) => (
                       <div key={it.id}>
                         <span className="font-bold text-slate-900">{it.key}:</span> {it.value}
@@ -326,7 +320,7 @@ export const ExecutiveSidebarResumeTemplate: React.FC<{ data: DocumentData }> = 
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                  <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">
                     {sec.content}
                   </p>
                 )}

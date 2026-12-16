@@ -130,10 +130,10 @@ resumeTemplates.forEach((t, i) => {
   console.log(`  ${i + 1}. [${t.id}] ${t.name} (${t.category})`);
 });
 
-assert.strictEqual(resumeTemplates.length, 25, 'Expected exactly 25 resume templates in registry');
+assert.strictEqual(resumeTemplates.length, 24, 'Expected exactly 24 resume templates in registry');
 
 console.log('\n----------------------------------------------------------------');
-console.log('EXECUTING COMPREHENSIVE VERIFICATION FOR ALL 25 TEMPLATES');
+console.log('EXECUTING COMPREHENSIVE VERIFICATION FOR ALL 24 TEMPLATES');
 console.log('----------------------------------------------------------------\n');
 
 let passCount = 0;

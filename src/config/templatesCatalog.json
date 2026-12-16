@@ -745,16 +745,6 @@
     "isActive": true,
     "supportsPhoto": false
   },
-  "resume-classic": {
-    "id": "resume-classic",
-    "name": "Classic Serif",
-    "documentType": "resume",
-    "category": "Classic",
-    "priceINR": 0,
-    "currency": "INR",
-    "isActive": true,
-    "supportsPhoto": false
-  },
   "resume-photo-clean-header": {
     "id": "resume-photo-clean-header",
     "name": "Clean Header Photo",

@@ -26,7 +26,6 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
       className="document-page-sheet min-h-[1123px] p-8 font-jakarta text-slate-800 bg-white"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       <div className="text-center pb-4 border-b border-slate-200 mb-5">
@@ -50,7 +49,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
           <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-900 pb-0.5 mb-1.5">
             Career Objective
           </h2>
-          <p className="text-xs text-slate-700 leading-relaxed">{summary}</p>
+          <p className="text-xs text-[#111111] leading-relaxed">{summary}</p>
         </div>
       )}
 
@@ -93,7 +92,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
                   right={p.link}
                 />
                 {p.technologies && <div className="text-[11px] text-slate-500 italic">Tools: {p.technologies}</div>}
-                <p className="text-slate-700 mt-0.5">{p.description}</p>
+                <p className="text-[#111111] mt-0.5">{p.description}</p>
               </div>
             ))}
           </div>
@@ -134,8 +133,8 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
@@ -153,7 +152,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
           <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-900 pb-0.5 mb-1">
             Certifications & Honors
           </h2>
-          <div className="text-xs text-slate-700 space-y-0.5" style={BULLET_LIST_STYLE}>
+          <div className="text-xs text-[#111111] space-y-0.5" style={BULLET_LIST_STYLE}>
             {validCertifications.map((c) => (
               <ResumeBulletItem key={c.id}>
                 {joinNonEmpty([c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate], ' • ')}
@@ -167,7 +166,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
         <div key={sec.id} className="mb-2 avoid-break">
           <h2 className="text-xs font-bold uppercase tracking-wider text-blue-900 border-b border-blue-900 pb-0.5 mb-1">{sec.title}</h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}>
                   <span className="font-semibold text-slate-900">{it.key}:</span> {it.value}
@@ -175,7 +174,7 @@ export const FreshGraduateResumeTemplate: React.FC<{ data: DocumentData }> = ({ 
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

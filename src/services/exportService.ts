@@ -7,7 +7,8 @@ import {
   EXPORT_A4_WIDTH_PX,
   EXPORT_A4_HEIGHT_PX,
   EXPORT_PAGE_TOP_MARGIN_PX,
-  EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  resolvePageBottomMarginPx,
+  resolveResumeTopMarginPx,
   layoutPaginatedDocument,
 } from './paginationEngine';
 import { sessionService } from './sessionService';
@@ -864,7 +865,8 @@ function layoutClonedMultiPageSheet(
   clonedRoot: HTMLElement,
   flowRoot: HTMLElement,
   clonedDoc: Document,
-  safeBgColor: string
+  safeBgColor: string,
+  documentType?: string | null
 ): number {
   normalizeWindowDevicePixelRatio(clonedDoc.defaultView);
 
@@ -937,11 +939,25 @@ function layoutClonedMultiPageSheet(
   // Force reflow at exact 794px desktop A4 width
   void flowRoot.offsetHeight;
 
+  const resolvedDocumentType =
+    documentType ||
+    clonedRoot.getAttribute('data-document-type') ||
+    flowRoot.getAttribute('data-document-type') ||
+    clonedRoot.closest?.('[data-document-type]')?.getAttribute('data-document-type') ||
+    undefined;
+  const isResumeDoc = resolvedDocumentType === 'resume';
+  const effectiveTopMargin = isResumeDoc
+    ? resolveResumeTopMarginPx(flowRoot)
+    : EXPORT_PAGE_TOP_MARGIN_PX;
+  const effectiveBottomMargin = resolvePageBottomMarginPx(resolvedDocumentType);
+
   const { pageCount: totalPages } = layoutPaginatedDocument(flowRoot, {
     pageHeight: EXPORT_A4_HEIGHT_PX,
-    topPadding: EXPORT_PAGE_TOP_MARGIN_PX,
-    bottomPadding: EXPORT_PAGE_BOTTOM_MARGIN_PX,
+    topPadding: effectiveTopMargin,
+    bottomPadding: effectiveBottomMargin,
     applySpacers: true,
+    documentType: resolvedDocumentType,
+    isResume: isResumeDoc,
   });
   const finalHeightPx = totalPages * EXPORT_A4_HEIGHT_PX;
 
@@ -1147,7 +1163,18 @@ export async function generatePdfBlob(
           normalizeWindowDevicePixelRatio(clonedDoc.defaultView);
           sanitizeClonedDocumentForExport(clonedDoc, clonedElement, firstSheet);
           const templateSheet = (clonedElement.querySelector('.document-page-sheet') as HTMLElement | null) || clonedElement;
-          resolvedTotalPages = layoutClonedMultiPageSheet(clonedElement, templateSheet, clonedDoc, safeBgColor);
+          const sheetDocType =
+            firstSheet.getAttribute('data-document-type') ||
+            firstSheet.closest?.('[data-document-type]')?.getAttribute('data-document-type') ||
+            initialRoot.getAttribute('data-document-type') ||
+            null;
+          resolvedTotalPages = layoutClonedMultiPageSheet(
+            clonedElement,
+            templateSheet,
+            clonedDoc,
+            safeBgColor,
+            sheetDocType
+          );
         },
       })
     );

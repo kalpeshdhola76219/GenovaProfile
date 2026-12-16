@@ -25,7 +25,6 @@ export const ATSBasicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
       className="document-page-sheet min-h-[1123px] p-10 font-sans text-black bg-white leading-normal"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.sans,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       {/* ATS Header: Center Aligned, Pure Text, Standard Contact */}
@@ -73,8 +72,8 @@ export const ATSBasicResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}

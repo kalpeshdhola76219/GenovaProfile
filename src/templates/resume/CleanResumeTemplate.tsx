@@ -245,12 +245,6 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
       className="document-page-sheet p-8 font-jakarta text-slate-800 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize:
-          customization?.fontSize === 'sm'
-            ? '12px'
-            : customization?.fontSize === 'lg'
-              ? '15px'
-              : '13px',
       }}
     >
       <div className="border-b-2 pb-3 mb-3" style={{ borderColor: primary }}>
@@ -293,7 +287,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
 
       {summary && (
         <div className="mt-3 mb-5 avoid-break">
-          <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
+          <p className="text-xs leading-relaxed text-[#111111]">{summary}</p>
         </div>
       )}
 
@@ -318,15 +312,15 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-0.5 whitespace-pre-line leading-relaxed"
                 />
               </div>
             ))}
@@ -342,7 +336,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
           >
             Education
           </h2>
-          <div data-entry-list="education" className="text-xs text-slate-700">
+          <div data-entry-list="education" className="text-xs text-[#111111]">
             {education.map((e) => {
               const degree = e.degree ? sanitizeText(e.degree).trim() : '';
               const institute = e.institute ? sanitizeText(e.institute).trim() : '';
@@ -385,7 +379,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
             Skills
           </h2>
           {groupedSkills ? (
-            <div className="space-y-1 text-xs text-slate-700 leading-relaxed no-justify">
+            <div className="space-y-1 text-xs text-[#111111] leading-relaxed no-justify">
               {groupedSkills.map((group) => (
                 <div key={group.category} className="no-justify">
                   <span className="font-semibold text-slate-900">{group.category}:</span>{' '}
@@ -394,7 +388,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 leading-relaxed no-justify">
+            <p className="text-xs text-[#111111] leading-relaxed no-justify">
               {dedupedSkillNames.join(' • ')}
             </p>
           )}
@@ -419,7 +413,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
                   rightClassName="font-normal text-slate-600"
                   right={p.link}
                 />
-                {p.description && <p className="text-slate-700">{p.description}</p>}
+                {p.description && <p className="text-[#111111]">{p.description}</p>}
               </div>
             ))}
           </div>
@@ -434,7 +428,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
           >
             Certifications
           </h2>
-          <div className="text-xs text-slate-700 space-y-0.5" style={BULLET_LIST_STYLE}>
+          <div className="text-xs text-[#111111] space-y-0.5" style={BULLET_LIST_STYLE}>
             {validCertifications.map((c) => (
               <ResumeBulletItem key={c.id} markerClassName="text-slate-400">
                 {joinNonEmpty(
@@ -459,7 +453,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
             {sec.title}
           </h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="space-y-1 text-xs text-slate-700">
+            <div className="space-y-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}>
                   <span className="font-bold text-slate-900">{it.key}:</span> {it.value}
@@ -467,7 +461,7 @@ export const CleanResumeTemplate: React.FC<{ data: DocumentData }> = ({ data }) 
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

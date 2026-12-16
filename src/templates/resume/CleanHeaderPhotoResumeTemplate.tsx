@@ -43,12 +43,6 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
   const primary = customization.primaryColor || '#1e3a8a';
   const fontClass = getStaticFontClass(customization.fontFamily, 'inter');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'inter');
-  const baseFontSize =
-    customization.fontSize === 'sm'
-      ? 'text-[12px]'
-      : customization.fontSize === 'lg'
-        ? 'text-[15px]'
-        : 'text-[13px]';
 
   const displayLocation = formatResumeLocation(contact);
   const validCertifications = getValidCertifications(certifications);
@@ -64,7 +58,7 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] pt-9 px-8 pb-10 bg-white text-slate-800 ${fontClass} ${baseFontSize}`}
+      className={`document-page-sheet min-h-[1123px] pt-9 px-8 pb-10 bg-white text-slate-800 ${fontClass}`}
       style={{ fontFamily: fontFamilyCss }}
     >
       {/* Header: Left name/title/contact, Right 112x132 rounded-square photo, full-width 2px primary bottom border */}
@@ -151,7 +145,7 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
           >
             Professional Summary
           </h2>
-          <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
+          <p className="text-xs leading-relaxed text-[#111111]">{summary}</p>
         </div>
       )}
 
@@ -184,14 +178,14 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
                   <ResumeDescriptionBlock
                     text={exp.description}
                     preserveBlankLines={true}
-                    wrapperClassName="mt-1 space-y-0.5 text-xs text-slate-700"
-                    paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                    wrapperClassName="mt-1 space-y-0.5 text-xs text-[#111111]"
+                    paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                   />
                   {exp.achievements && (
                     <ResumeDescriptionBlock
                       text={exp.achievements}
-                      wrapperClassName="mt-1 space-y-0.5 text-xs text-slate-700"
-                      paragraphClassName="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed"
+                      wrapperClassName="mt-1 space-y-0.5 text-xs text-[#111111]"
+                      paragraphClassName="text-xs text-[#111111] mt-0.5 whitespace-pre-line leading-relaxed"
                     />
                   )}
                 </div>
@@ -287,10 +281,10 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
                   />
                   {tech && (
                     <div className="text-[11px] font-medium text-slate-600 mt-0.5 no-justify">
-                      <span className="font-semibold text-slate-700">Technologies:</span> {tech}
+                      <span className="font-semibold text-[#111111]">Technologies:</span> {tech}
                     </div>
                   )}
-                  {desc && <p className="text-slate-700 mt-0.5 leading-relaxed">{desc}</p>}
+                  {desc && <p className="text-[#111111] mt-0.5 leading-relaxed">{desc}</p>}
                 </div>
               );
             })}
@@ -337,7 +331,7 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
             {sec.title}
           </h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-700 no-justify">
+            <div className="grid grid-cols-2 gap-1.5 text-xs text-[#111111] no-justify">
               {sec.items.map((it) => (
                 <div key={it.id}>
                   <span className="font-bold text-slate-900">{it.key}:</span> {it.value}
@@ -345,7 +339,7 @@ export const CleanHeaderPhotoResumeTemplate: React.FC<{ data: DocumentData }> = 
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">{sec.content}</p>
           )}
         </div>
       ))}

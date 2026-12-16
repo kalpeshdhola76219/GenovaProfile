@@ -38,7 +38,6 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
       style={{
         backgroundColor: paperColor,
         fontFamily: FONT_FAMILY_CSS_MAP.sans,
-        fontSize: customization?.fontSize === 'sm' ? '13px' : customization?.fontSize === 'lg' ? '15px' : '14px',
         lineHeight: '1.5',
       }}
     >
@@ -48,7 +47,7 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
           {personal.fullName || 'YOUR NAME'}
         </h1>
         {personal.professionalTitle && (
-          <p className="text-sm font-semibold text-slate-700 mt-0.5 no-justify">{personal.professionalTitle}</p>
+          <p className="text-sm font-semibold text-[#111111] mt-0.5 no-justify">{personal.professionalTitle}</p>
         )}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-2 no-justify" style={CONTACT_ROW_STYLE}>
           {contact?.email && (
@@ -99,7 +98,7 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
           >
             Professional Summary
           </h2>
-          <p className="text-xs text-slate-700 text-justify leading-relaxed">{summary}</p>
+          <p className="text-xs text-[#111111] text-justify leading-relaxed">{summary}</p>
         </section>
       )}
 
@@ -130,12 +129,12 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 {exp.achievements && (
-                  <p className="text-xs text-slate-700 mt-0.5 leading-relaxed font-medium">
+                  <p className="text-xs text-[#111111] mt-0.5 leading-relaxed font-medium">
                     Key Achievement: {exp.achievements}
                   </p>
                 )}
@@ -227,7 +226,7 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
                 {proj.technologies && (
                   <p className="text-[11px] text-slate-500 font-medium no-justify">Tech: {proj.technologies}</p>
                 )}
-                {proj.description && <p className="text-slate-700 mt-0.5 leading-snug">{proj.description}</p>}
+                {proj.description && <p className="text-[#111111] mt-0.5 leading-snug">{proj.description}</p>}
               </div>
             ))}
           </div>
@@ -284,7 +283,7 @@ export const ResumeATSTemplate: React.FC<{ data: DocumentData }> = ({ data }) =>
                   ))}
                 </div>
               ) : (
-                sec.content && <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{sec.content}</p>
+                sec.content && <p className="text-xs text-[#111111] leading-relaxed whitespace-pre-line">{sec.content}</p>
               )}
             </section>
           ))}

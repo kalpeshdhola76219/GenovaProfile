@@ -42,7 +42,6 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
       className="document-page-sheet p-8 font-jakarta text-slate-800 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       {/* Creative Header */}
@@ -68,7 +67,7 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
 
       {summary && (
         <div className="mb-5 avoid-break">
-          <p className="text-xs leading-relaxed text-slate-700 bg-orange-50/50 p-3 rounded-xl border border-orange-100">{summary}</p>
+          <p className="text-xs leading-relaxed text-[#111111] bg-orange-50/50 p-3 rounded-xl border border-orange-100">{summary}</p>
         </div>
       )}
 
@@ -91,8 +90,8 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
@@ -125,8 +124,7 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
                   {name && <div className="font-bold text-slate-900">{name}</div>}
                   {displayLink && (
                     <div
-                      className="text-[10px] text-slate-500 mt-0.5 no-justify"
-                      style={{ whiteSpace: 'nowrap', overflow: 'visible' }}
+                      className="text-[10px] text-slate-500 mt-0.5 no-justify [overflow-wrap:anywhere]"
                     >
                       {displayLink}
                     </div>
@@ -208,13 +206,13 @@ export const CreativeResumeTemplate: React.FC<{ data: DocumentData }> = ({ data 
         <div key={sec.id} className="mb-2 avoid-break">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1">{sec.title}</h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}><span className="font-bold">{it.key}:</span> {it.value}</div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

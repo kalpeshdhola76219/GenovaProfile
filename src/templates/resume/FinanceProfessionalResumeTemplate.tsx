@@ -184,12 +184,6 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
       className="document-page-sheet p-8 font-jakarta text-slate-900 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize:
-          customization?.fontSize === 'sm'
-            ? '12px'
-            : customization?.fontSize === 'lg'
-              ? '15px'
-              : '13px',
       }}
     >
       <ResumeHeaderTable
@@ -203,7 +197,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
               {personal.fullName || 'FULL NAME'}
             </h1>
             <p
-              className="text-xs font-bold tracking-wider uppercase mt-0.5 no-justify"
+              className="text-xs font-bold tracking-wide uppercase mt-0.5 no-justify"
               style={{ color: accent }}
             >
               {personal.professionalTitle || 'Finance & Investment Analyst / Quant'}
@@ -280,13 +274,13 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
                   <ResumeDescriptionBlock
                     text={exp.description}
                     preserveBlankLines={true}
-                    wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                    paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                    wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                    paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                   />
                   <ResumeDescriptionBlock
                     text={exp.achievements}
-                    wrapperClassName="mt-0.5 space-y-1 text-xs text-slate-700 pl-2 border-l border-slate-300"
-                    paragraphClassName="text-xs text-slate-700 mt-0.5 whitespace-pre-line leading-relaxed pl-2 border-l border-slate-300"
+                    wrapperClassName="mt-0.5 space-y-1 text-xs text-[#111111] pl-2 border-l border-slate-300"
+                    paragraphClassName="text-xs text-[#111111] mt-0.5 whitespace-pre-line leading-relaxed pl-2 border-l border-slate-300"
                   />
                 </div>
               );
@@ -327,7 +321,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
                       right={displayLink || undefined}
                     />
                   )}
-                  {description && <p className="text-slate-700 mt-0.5 leading-relaxed">{description}</p>}
+                  {description && <p className="text-[#111111] mt-0.5 leading-relaxed">{description}</p>}
                   {technologies && (
                     <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                       <span className="font-semibold">Technologies:</span> {technologies}
@@ -363,7 +357,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
                         <div>
                           {degree && <span className="font-bold text-slate-900">{degree}</span>}
                           {degree && institute ? <span className="text-slate-600"> — </span> : null}
-                          {institute && <span className="font-normal text-slate-700">{institute}</span>}
+                          {institute && <span className="font-normal text-[#111111]">{institute}</span>}
                         </div>
                       )}
                       {metaLine && <div className="text-slate-500 font-mono text-[11px]">{metaLine}</div>}
@@ -425,7 +419,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
             {sec.title}
           </h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}>
                   <span className="font-semibold text-slate-900">{it.key}:</span> {it.value}
@@ -433,7 +427,7 @@ export const FinanceProfessionalResumeTemplate: React.FC<{ data: DocumentData }>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

@@ -94,7 +94,7 @@ export const GenovaDocLogo: React.FC<GenovaDocLogoProps> = ({
                 theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              Resumes • Biodata • Cover Letters
+              Resumes • Cover Letters • Matrimonial
             </span>
           </div>
         )}

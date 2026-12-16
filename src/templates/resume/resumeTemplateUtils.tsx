@@ -21,11 +21,11 @@ export interface ResumeFontSizeTokens {
 }
 
 /**
- * Central resume typography scale shared across all 21 resume templates,
+ * Central resume typography scale shared across all 24 resume templates,
  * live preview, gallery previews, and /print-export PDF generation.
- * - 'sm': compact (matches prior 'base': 12px/9pt body, 11px secondary, 24px/18pt name)
- * - 'base': new default (13.3px/10pt body, 12px/9pt secondary, 26.7px/20pt name)
- * - 'lg': large (14.6px/11pt body, 13.3px/10pt secondary, 29.3px/22pt name)
+ * - 'sm': compact (12px body, 11px secondary, 10px micro, 12px h2)
+ * - 'base': 10pt default (13.3px body, 12px secondary, 11px micro, 13.3px h2, 24px name)
+ * - 'lg': large (14.5px body, 13px secondary, 12px micro, 14.5px h2)
  */
 export const RESUME_FONT_SIZE_SCALE: Record<ResumeFontSizeKey, ResumeFontSizeTokens> = {
   sm: {
@@ -33,39 +33,39 @@ export const RESUME_FONT_SIZE_SCALE: Record<ResumeFontSizeKey, ResumeFontSizeTok
     secondary: '11px',
     micro: '10px',
     subtitle: '14px',
-    baseLead: '16px',
+    baseLead: '15.5px',
     h2: '12px',
-    nameXl: '20px',
-    name2xl: '24px',
-    name28: '28px',
-    name3xl: '30px',
-    name4xl: '36px',
+    nameXl: '18.5px',
+    name2xl: '22px',
+    name28: '26px',
+    name3xl: '28px',
+    name4xl: '33px',
   },
   base: {
     body: '13.3px',
     secondary: '12px',
     micro: '11px',
     subtitle: '15.5px',
-    baseLead: '17.5px',
+    baseLead: '17px',
     h2: '13.3px',
-    nameXl: '22.2px',
-    name2xl: '26.7px',
-    name28: '31px',
-    name3xl: '32px',
-    name4xl: '38px',
+    nameXl: '20px',
+    name2xl: '24px',
+    name28: '28px',
+    name3xl: '30px',
+    name4xl: '36px',
   },
   lg: {
-    body: '14.6px',
-    secondary: '13.3px',
+    body: '14.5px',
+    secondary: '13px',
     micro: '12px',
-    subtitle: '17px',
-    baseLead: '19px',
-    h2: '14.6px',
-    nameXl: '24.5px',
-    name2xl: '29.3px',
-    name28: '34px',
-    name3xl: '35px',
-    name4xl: '40px',
+    subtitle: '16.5px',
+    baseLead: '18px',
+    h2: '14.5px',
+    nameXl: '22px',
+    name2xl: '26px',
+    name28: '30px',
+    name3xl: '33px',
+    name4xl: '39px',
   },
 };
 
@@ -222,13 +222,13 @@ export const BULLET_ITEM_STYLE: React.CSSProperties = {
   display: 'flex',
   alignItems: 'flex-start',
   columnGap: '8px',
-  lineHeight: '1.5',
+  lineHeight: '1.625',
 };
 
 export const BULLET_MARKER_STYLE: React.CSSProperties = {
   flexShrink: 0,
   userSelect: 'none',
-  lineHeight: '1.5',
+  lineHeight: '1.625',
 };
 
 export const BULLET_TEXT_STYLE: React.CSSProperties = {

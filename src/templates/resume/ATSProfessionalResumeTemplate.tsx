@@ -36,7 +36,6 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
       className="document-page-sheet min-h-[1123px] p-9 font-jakarta text-slate-900 bg-white"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       {/* Header */}
@@ -47,7 +46,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
               <h1 className="text-2xl font-black tracking-tight" style={{ color: primary }}>
                 {personal.fullName || 'FULL NAME'}
               </h1>
-              <p className="text-sm font-semibold text-slate-700 mt-0.5 no-justify">
+              <p className="text-sm font-semibold text-[#111111] mt-0.5 no-justify">
                 {personal.professionalTitle || 'Software Engineer / Professional'}
               </p>
             </>
@@ -76,7 +75,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
           <h2 className="text-xs font-black uppercase tracking-wider mb-1.5 pb-0.5 border-b border-slate-200" style={{ color: primary }}>
             Professional Summary
           </h2>
-          <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
+          <p className="text-xs leading-relaxed text-[#111111]">{summary}</p>
         </div>
       )}
 
@@ -92,7 +91,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
                 <ResumeSplitRow
                   className="text-xs"
                   leftClassName="font-bold text-slate-900"
-                  left={<>{exp.jobTitle}{exp.jobTitle && exp.company ? <> &bull; </> : ''}{exp.company && <span className="font-medium text-slate-700">{exp.company}</span>}</>}
+                  left={<>{exp.jobTitle}{exp.jobTitle && exp.company ? <> &bull; </> : ''}{exp.company && <span className="font-medium text-[#111111]">{exp.company}</span>}</>}
                   rightClassName="text-slate-500 font-mono text-[11px]"
                   right={formatDateRange(exp.startDate, exp.endDate, exp.currentlyWorking, ' – ')}
                 />
@@ -100,13 +99,13 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 <ResumeDescriptionBlock
                   text={exp.achievements}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
               </div>
             ))}
@@ -161,7 +160,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
                           <span className="text-slate-400"> &bull; </span>
                         )}
                         {hasInstitute && (
-                          <span className={`text-slate-700 ${!hasDegree ? 'font-bold text-slate-900' : 'font-medium'}`}>
+                          <span className={!hasDegree ? 'font-bold text-slate-900' : 'font-medium text-[#111111]'}>
                             {edu.institute}
                           </span>
                         )}
@@ -208,7 +207,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
                   right={proj.link}
                 />
                 {proj.technologies && <div className="text-[11px] text-slate-500 italic">Stack: {proj.technologies}</div>}
-                <p className="text-slate-700 mt-0.5">{proj.description}</p>
+                <p className="text-[#111111] mt-0.5">{proj.description}</p>
               </div>
             ))}
           </div>
@@ -221,7 +220,7 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
           <h2 className="text-xs font-black uppercase tracking-wider mb-1.5 pb-0.5 border-b border-slate-200" style={{ color: primary }}>
             Certifications & Recognition
           </h2>
-          <div className="text-xs space-y-1 text-slate-700">
+          <div className="text-xs space-y-1 text-[#111111]">
             {validCertifications.map((c) => (
               <ResumeBulletItem key={c.id} markerClassName="text-slate-500">
                 {c.name && <strong className="text-slate-900">{c.name}</strong>}
@@ -243,12 +242,12 @@ export const ATSProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = (
             <div className="grid grid-cols-2 gap-1 text-xs">
               {sec.items.map((it) => (
                 <div key={it.id}>
-                  <span className="font-semibold text-slate-700">{it.key}:</span> {it.value}
+                  <span className="font-semibold text-[#111111]">{it.key}:</span> {it.value}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

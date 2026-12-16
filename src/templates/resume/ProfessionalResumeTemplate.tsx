@@ -25,7 +25,6 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
       className="document-page-sheet p-9 font-jakarta text-slate-800 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       {/* Header Accent Line */}
@@ -60,7 +59,7 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1">
             Summary
           </h2>
-          <p className="text-xs text-slate-700 leading-relaxed">{summary}</p>
+          <p className="text-xs text-[#111111] leading-relaxed">{summary}</p>
         </div>
       )}
 
@@ -88,9 +87,9 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                   markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 {exp.achievements && (
                   <div className="text-xs text-slate-600 mt-1 whitespace-pre-line leading-relaxed">
@@ -134,7 +133,7 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
                 Skills
               </h2>
-              <p className="text-xs text-slate-700 leading-relaxed no-justify">
+              <p className="text-xs text-[#111111] leading-relaxed no-justify">
                 {joinNonEmpty(skills.map((s) => s.name), ' • ')}
               </p>
             </div>
@@ -169,7 +168,7 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-1">
             Certifications
           </h2>
-          <div className="text-xs space-y-1 text-slate-700">
+          <div className="text-xs space-y-1 text-[#111111]">
             {validCertifications.map((c) => (
               <ResumeBulletItem key={c.id} markerClassName="text-slate-400">
                 {joinNonEmpty([c.name ? `${c.name}${c.issuer ? ` (${c.issuer})` : ''}` : c.issuer, c.issueDate], ' • ')}
@@ -183,13 +182,13 @@ export const ProfessionalResumeTemplate: React.FC<{ data: DocumentData }> = ({ d
         <div key={sec.id} className="mb-3 avoid-break">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-1">{sec.title}</h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}><span className="font-bold text-slate-900">{it.key}:</span> {it.value}</div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line">{sec.content}</p>
           )}
         </div>
       ))}

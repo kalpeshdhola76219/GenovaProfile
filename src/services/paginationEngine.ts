@@ -13,6 +13,13 @@ export const EXPORT_A4_WIDTH_PX = 794;
 export const EXPORT_A4_HEIGHT_PX = 1123;
 export const EXPORT_PAGE_TOP_MARGIN_PX = 36;
 export const EXPORT_PAGE_BOTTOM_MARGIN_PX = 40;
+export const EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX = 24;
+
+export function resolvePageBottomMarginPx(documentType?: string | null): number {
+  return documentType === 'resume'
+    ? EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX
+    : EXPORT_PAGE_BOTTOM_MARGIN_PX;
+}
 
 export const A4_DIMENSIONS = {
   widthPx: EXPORT_A4_WIDTH_PX,
@@ -37,7 +44,6 @@ export const SINGLE_COLUMN_AUTO_FIT_TEMPLATES = new Set<string>([
   'resume-finance',
   'resume-fresh-graduate',
   'resume-it',
-  'resume-classic',
   'resume-prem-minimal-executive',
   'resume-prem-tech-lead',
   'resume-prem-consultant',
@@ -134,6 +140,8 @@ export interface SharedPaginationOptions {
   minPageHeight?: number;
   /** Keep applied marginTop spacers on flowRoot (default true). Set false to restore after measurement. */
   applySpacers?: boolean;
+  /** Explicit document type ('resume' | 'biodata' | 'cover-letter' | ...) used to resolve document-specific margins. */
+  documentType?: DocumentData['type'] | string;
   /** Enable resume-only section splitting between entries and non-last page gap balancing (default true). */
   isResume?: boolean;
 }
@@ -208,7 +216,8 @@ export function replayPaginationSpacers(
  * Shared Export + Preview Pagination Algorithm.
  * Executes the exact multi-page pagination pass used by PDF/PNG export:
  *   - Page height: 1123px (A4 @ 96 DPI at 794px width)
- *   - Page 2+ top margin: 36px, page bottom margin: 40px
+ *   - Page 2+ top margin: 36px (resume templates may override via --resume-page-top-margin),
+ *     page bottom margin: 24px for resumes, 40px default for non-resume documents
  *   - Pass 1: Scans headings, [data-entry] items, compact .avoid-break blocks, and compact .space-y-* items.
  *             Splits [data-entry] experience entries between bullets when they have 4 or more bullets (any height),
  *             keeping header + first 2 bullets together on the starting page and preventing single-bullet tail widows
@@ -244,11 +253,20 @@ export function layoutPaginatedDocument(
   options?: SharedPaginationOptions
 ): DocumentPaginationResult {
   const pageHeight = options?.pageHeight ?? EXPORT_A4_HEIGHT_PX;
-  const enableResumeEnhancements = options?.isResume ?? true;
+  const enableResumeEnhancements =
+    options?.isResume ??
+    (options?.documentType !== undefined ? options.documentType === 'resume' : true);
   const topMargin =
     options?.topPadding ??
     (enableResumeEnhancements ? resolveResumeTopMarginPx(flowRoot) : EXPORT_PAGE_TOP_MARGIN_PX);
-  const bottomMargin = options?.bottomPadding ?? EXPORT_PAGE_BOTTOM_MARGIN_PX;
+  const bottomMargin =
+    options?.bottomPadding !== undefined
+      ? options.bottomPadding
+      : options?.documentType !== undefined
+        ? resolvePageBottomMarginPx(options.documentType)
+        : options?.isResume === true
+          ? EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX
+          : EXPORT_PAGE_BOTTOM_MARGIN_PX;
   const keepSpacers = options?.applySpacers ?? true;
 
   if (!flowRoot) {
@@ -424,8 +442,15 @@ export function layoutPaginatedDocument(
     void flowRoot.offsetHeight;
     const rawAfterTop = Math.round((el.getBoundingClientRect().top - flowRoot.getBoundingClientRect().top) / domScale);
 
-    // Detect static mock DOM (where inline style.marginTop does not trigger browser reflow)
-    if (virtualDelta !== undefined && virtualDelta !== 0 && Math.abs(rawAfterTop - rawBeforeTop) < 1) {
+    // Detect static mock DOM (where inline style.marginTop does not trigger browser reflow).
+    // Never mistake real-browser CSS vertical margin collapsing (where marginTop <= prev marginBottom)
+    // for a static mock DOM, otherwise alignElementToTargetTop skips margin-collapse compensation.
+    const isRealDomElement =
+      Boolean(
+        (flowRoot as { nodeType?: number }).nodeType === 1 &&
+          (flowRoot as { ownerDocument?: Document }).ownerDocument?.defaultView
+      );
+    if (!isRealDomElement && virtualDelta !== undefined && virtualDelta !== 0 && Math.abs(rawAfterTop - rawBeforeTop) < 1) {
       mockShifts.push({ origTop: rawBeforeTop, delta: virtualDelta, el });
     }
 
@@ -542,7 +567,7 @@ export function layoutPaginatedDocument(
   }
 
   const totalNaturalHeight = measureContentBottom();
-  if (totalNaturalHeight > pageHeight) {
+  const runCorePaginationPasses = () => {
     const pushedElements = new Set<HTMLElement>();
     const atomicMultiColumnRows = new Set<HTMLElement>();
     const tallMultiColumnRows = new Set<HTMLElement>();
@@ -864,7 +889,7 @@ export function layoutPaginatedDocument(
         !hasAttr('data-entry') &&
         !hasAttr('data-atomic') &&
         !hasStrictAncestor(el, multiColumnRowSet) &&
-        rect.height > 110 &&
+        rect.height > 60 &&
         effectiveRectBottom > pageEnd
       ) {
         const sectionHeading =
@@ -969,6 +994,15 @@ export function layoutPaginatedDocument(
         // Check whether the heading itself crosses pageEnd or would be orphaned from its immediate next item
         let orphaned = rect.bottom > pageEnd;
         if (!orphaned) {
+          const headingParent = (el as { parentElement?: HTMLElement | null }).parentElement ?? null;
+          const isScopedSectionParent =
+            Boolean(headingParent) &&
+            headingParent !== flowRoot &&
+            !hasElAttr(headingParent as HTMLElement, 'data-column') &&
+            !hasElClass(headingParent as HTMLElement, 'document-page-sheet') &&
+            typeof headingParent!.contains === 'function';
+
+          let checkedSectionCandidate = false;
           for (let j = i + 1; j < blocks.length; j++) {
             const candidate = blocks[j];
             if (
@@ -977,19 +1011,35 @@ export function layoutPaginatedDocument(
             ) {
               continue;
             }
-            // Skip non-explicit container wrappers (e.g. nested .space-y-* wrappers) to inspect the actual first entry
+            // Never cross out of this heading's owning section wrapper into an unrelated sibling section
+            if (isScopedSectionParent && !headingParent!.contains(candidate)) {
+              break;
+            }
+            // Another heading is never the body item of this heading
+            if (
+              /^(H1|H2|H3)$/.test(candidate.tagName) ||
+              hasElAttr(candidate, 'data-heading') ||
+              hasElAttr(candidate, 'data-section-title')
+            ) {
+              break;
+            }
+            // Skip non-explicit container wrappers (e.g. nested .space-y-* wrappers) to inspect the actual first entry/item
             if (
               !multiColumnRowSet.has(candidate) &&
               !hasElAttr(candidate, 'data-entry') &&
               !hasElAttr(candidate, 'data-atomic') &&
+              !hasElAttr(candidate, 'data-bullet') &&
               !hasElClass(candidate, 'avoid-break') &&
               typeof candidate.querySelector === 'function' &&
-              candidate.querySelector('[data-entry]')
+              (candidate.querySelector('[data-entry]') ||
+                (typeof candidate.querySelectorAll === 'function' &&
+                  candidate.querySelectorAll('[data-bullet], li').length >= 2))
             ) {
               continue;
             }
             const cRect = getRelRect(candidate);
             if (cRect.top >= rect.bottom - 2 && cRect.top - rect.bottom <= 70) {
+              checkedSectionCandidate = true;
               if (multiColumnRowSet.has(candidate)) {
                 if (cRect.height <= 320) {
                   if (cRect.bottom > pageEnd && cRect.height < pageHeight - 120) {
@@ -1018,6 +1068,37 @@ export function layoutPaginatedDocument(
                 orphaned = true;
               }
               break;
+            }
+          }
+
+          // Fallback for sections whose body items are not matched by blockSelector
+          // (e.g. .space-y-0.5 bullet lists, <p> paragraphs, or flex-wrap skill chips inside the same section).
+          if (!checkedSectionCandidate && isScopedSectionParent) {
+            const nextSib = (el as { nextElementSibling?: HTMLElement | null }).nextElementSibling ?? null;
+            if (nextSib && headingParent!.contains(nextSib)) {
+              const nsRect = getRelRect(nextSib);
+              if (nsRect.height >= 6 && nsRect.top >= rect.bottom - 2 && nsRect.top - rect.bottom <= 70) {
+                const parentHasAvoid = hasElClass(headingParent as HTMLElement, 'avoid-break');
+                const sibHasAvoid = hasElClass(nextSib, 'avoid-break');
+                const sibBullets =
+                  typeof nextSib.querySelectorAll === 'function'
+                    ? (Array.from(nextSib.querySelectorAll('[data-bullet], li')) as HTMLElement[])
+                    : [];
+                if (!parentHasAvoid && !sibHasAvoid && sibBullets.length >= 4) {
+                  if (getRelRect(sibBullets[1]).bottom > pageEnd) {
+                    orphaned = true;
+                  }
+                } else if (!parentHasAvoid && !sibHasAvoid && sibBullets.length >= 1) {
+                  if (getRelRect(sibBullets[0]).bottom > pageEnd) {
+                    orphaned = true;
+                  }
+                } else if (
+                  getEffectiveVisualBottom(nextSib, nsRect.bottom) > pageEnd &&
+                  nsRect.height < pageHeight - 120
+                ) {
+                  orphaned = true;
+                }
+              }
             }
           }
         }
@@ -1131,11 +1212,18 @@ export function layoutPaginatedDocument(
                 (typeof prevParent.contains === 'function' && prevParent.contains(el));
               const hasEntryBetween = blocks
                 .slice(k + 1, i)
-                .some(
-                  (mid) =>
-                    !(typeof prev.contains === 'function' && prev.contains(mid)) &&
-                    (hasElAttr(mid, 'data-entry') || multiColumnRowSet.has(mid))
-                );
+                .some((mid) => {
+                  if (typeof prev.contains === 'function' && prev.contains(mid)) return false;
+                  if (typeof mid.contains === 'function' && mid.contains(el)) return false;
+                  if (hasElAttr(mid, 'data-entry') || multiColumnRowSet.has(mid)) return true;
+                  const midRect = getRelRect(mid);
+                  return (
+                    midRect.height >= 6 &&
+                    midRect.top >= pRect.bottom - 2 &&
+                    midRect.bottom <= rect.top + 2 &&
+                    (!prevParent || (typeof prevParent.contains === 'function' && prevParent.contains(mid)))
+                  );
+                });
               if (sameParentSection && !hasEntryBetween && rect.top - pRect.bottom < 50 && pRect.top > pageIdx * pageHeight + 120) {
                 precedingHeading = prev;
               }
@@ -1308,6 +1396,10 @@ export function layoutPaginatedDocument(
         }
       }
     }
+  };
+
+  if (totalNaturalHeight > pageHeight) {
+    runCorePaginationPasses();
   }
 
   // Helper to measure per-page leaf bottom offsets, visible-leaf presence, & last-page line counts
@@ -1457,8 +1549,15 @@ export function layoutPaginatedDocument(
   }
 
   if (enableResumeEnhancements && initialTotalPages > 1 && spacers.length > 0) {
-    const MAX_SECTION_GAP_ADD_PX = 14;
-    const MAX_ENTRY_GAP_ADD_PX = 6;
+    const MAX_PULL_UP_REDUCE_PER_SECTION_PX = 4;
+    const MAX_TOTAL_PULL_UP_REDUCE_PX = 20;
+    const MIN_PULL_UP_SECTION_GAP_PX = 12;
+    const SMART_PULL_UP_MIN_BLANK_PX = 60;
+    const SMART_PULL_UP_MIN_GAIN_PX = 20;
+
+    const MAX_SECTION_GAP_ADD_PX = 6;
+    const MAX_ENTRY_GAP_ADD_PX = 0;
+    const MIN_BALANCE_BLANK_PX = 70;
     const MAX_BLANK_FILL_RATIO = 0.7;
 
     const docObj = (flowRoot as { ownerDocument?: Document }).ownerDocument;
@@ -1470,44 +1569,6 @@ export function layoutPaginatedDocument(
         if (col && flowRoot.contains(col)) return col;
       }
       return null;
-    };
-
-    const isInsideMultiColumnGrid = (el: HTMLElement, rootScope: HTMLElement): boolean => {
-      let cur = (el as { parentElement?: HTMLElement | null }).parentElement ?? null;
-      while (cur && cur !== rootScope && cur !== flowRoot) {
-        const classes =
-          cur.classList && typeof cur.classList[Symbol.iterator] === 'function'
-            ? Array.from(cur.classList)
-            : typeof cur.className === 'string'
-              ? cur.className.trim().split(/\s+/)
-              : [];
-        if (
-          !classes.includes('grid-cols-12') &&
-          !classes.includes('grid-cols-1') &&
-          classes.some((c) => /^grid-cols-[2-9]$/.test(c))
-        ) {
-          return true;
-        }
-        if (viewWin && typeof viewWin.getComputedStyle === 'function') {
-          try {
-            const cs = viewWin.getComputedStyle(cur);
-            if (cs.display === 'grid' || cs.display === 'inline-grid') {
-              const tracks = (cs.gridTemplateColumns || '')
-                .trim()
-                .replace(/\([^)]*\)/g, 'x')
-                .split(/\s+/)
-                .filter(Boolean);
-              if (tracks.length >= 2 && !classes.includes('grid-cols-12')) {
-                return true;
-              }
-            }
-          } catch {
-            // Ignore mocks
-          }
-        }
-        cur = (cur as { parentElement?: HTMLElement | null }).parentElement ?? null;
-      }
-      return false;
     };
 
     const getTopLevelSections = (container: HTMLElement): HTMLElement[] => {
@@ -1541,6 +1602,25 @@ export function layoutPaginatedDocument(
         sib = (sib as { previousElementSibling?: HTMLElement | null }).previousElementSibling ?? null;
       }
       return null;
+    };
+
+    const sectionStartsWithHeading = (sec: HTMLElement): boolean => {
+      const tag = (sec.tagName || '').toUpperCase();
+      if (tag === 'H2' || tag === 'H3') return true;
+      if (
+        typeof sec.hasAttribute === 'function' &&
+        (sec.hasAttribute('data-heading') || sec.hasAttribute('data-section-title'))
+      ) {
+        return true;
+      }
+      if (typeof sec.querySelector !== 'function') return false;
+      const firstHeading = sec.querySelector(
+        'h2, h3, [data-heading], [data-section-title]'
+      ) as HTMLElement | null;
+      if (!firstHeading) return false;
+      const secRect = getRelRect(sec);
+      const hRect = getRelRect(firstHeading);
+      return hRect.height >= 4 && hRect.top - secRect.top <= 28;
     };
 
     const parentUsesMarginCollapse = (el: HTMLElement): boolean => {
@@ -1593,13 +1673,11 @@ export function layoutPaginatedDocument(
       const pageLimit = (pIdx + 1) * pageHeight;
       const nodes =
         typeof scope.querySelectorAll === 'function'
-          ? (Array.from(scope.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, img')) as HTMLElement[])
+          ? (Array.from(scope.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, a, strong, em, img')) as HTMLElement[])
           : [];
       let maxRelBottom = 0;
       for (const node of nodes) {
-        const childCount = node.children ? node.children.length : 0;
-        const isLeaf = (childCount === 0 && (node.textContent || '').trim().length > 0) || node.tagName === 'IMG';
-        if (!isLeaf) continue;
+        if (!isVisibleLeafElement(node)) continue;
         const r = node.getBoundingClientRect();
         const rawTop = Math.round((r.top - rootTopNow) / domScale);
         const rawBottom = Math.round((r.bottom - rootTopNow) / domScale);
@@ -1615,13 +1693,10 @@ export function layoutPaginatedDocument(
       return maxRelBottom;
     };
 
-    // Process each non-last page (0 .. initialTotalPages - 2)
-    for (let p = 0; p < initialTotalPages - 1; p++) {
-      const pageStart = p * pageHeight;
-      const pageEnd = (p + 1) * pageHeight - bottomMargin;
-      const nextPageStart = (p + 1) * pageHeight;
-
-      // Find the earliest pushed boundary element sitting at the top of page p + 1
+    const findPageBoundaryElement = (
+      pIdx: number
+    ): { el: HTMLElement | null; domIdx: number } => {
+      const nextPageStart = (pIdx + 1) * pageHeight;
       let boundaryEl: HTMLElement | null = null;
       let boundaryDomIdx = Infinity;
       for (const sp of spacers) {
@@ -1635,204 +1710,381 @@ export function layoutPaginatedDocument(
           }
         }
       }
-      if (!boundaryEl) continue;
+      return { el: boundaryEl, domIdx: boundaryDomIdx };
+    };
 
-      const boundaryCol = isInsideColumn(boundaryEl);
-      const scopeRoot = boundaryCol || flowRoot;
+    // PHASE 1 — Smart Pull-Up (multi-page single-column resumes only, Page 1 section-heading gaps only):
+    // When Page 1 has a noticeable leftover blank (>= 60px) because the first block pushed to Page 2
+    // missed pageEnd by a small margin, gently tighten ONLY Page 1 section-heading gaps (1..4px max each,
+    // floor 12px, never touching fonts/entries/bullets/margins) so that block pulls cleanly onto Page 1.
+    // Reverts 100% if pull-up does not cleanly succeed. Never runs on 1-page-only resumes.
+    const isFullPageMultiColumn =
+      typeof flowRoot.querySelector === 'function' &&
+      Boolean(flowRoot.querySelector('[data-column], .grid-cols-12'));
 
-      const contentBottomOffset = measureColumnPageBottom(scopeRoot, p);
-      if (contentBottomOffset <= 0) continue;
+    if (mockShifts.length === 0 && !isFullPageMultiColumn) {
+      const p0End = pageHeight - bottomMargin;
+      const { el: p0BoundaryEl } = findPageBoundaryElement(0);
+      const p0BaselineBottom = measureColumnPageBottom(flowRoot, 0);
+      const p0BaselineBlank = Math.max(0, pageHeight - p0BaselineBottom);
+      const topSections = getTopLevelSections(flowRoot);
+      const isSectionStartBoundary =
+        p0BoundaryEl !== null &&
+        (sectionStartsWithHeading(p0BoundaryEl) || topSections.includes(p0BoundaryEl));
 
-      const bottomBlankPx = Math.max(0, pageHeight - contentBottomOffset);
-      if (bottomBlankPx <= 40) continue;
+      if (
+        p0BoundaryEl &&
+        isSectionStartBoundary &&
+        p0BaselineBottom > 0 &&
+        p0BaselineBlank >= SMART_PULL_UP_MIN_BLANK_PX
+      ) {
+        const pullUpGaps: Array<{
+          prevSec: HTMLElement;
+          sec: HTMLElement;
+          prevMb: number;
+          naturalSecMt: number;
+          naturalGap: number;
+          maxReduce: number;
+        }> = [];
 
-      const excessBlankPx = Math.max(0, pageEnd - contentBottomOffset);
-      if (excessBlankPx <= 0) continue;
+        let prevVisibleSec: HTMLElement | null = null;
+        for (const sec of topSections) {
+          const sRect = getRelRect(sec);
+          if (sRect.height < 6) continue;
 
-      const boundaryCurrentMt = getComputedMarginPx(boundaryEl, 'marginTop');
-      const boundaryOrigMt = initialPreSpacerMarginMap.get(boundaryEl) ?? 0;
-      const getCollapsingPrevMarginBottom = (node: HTMLElement): number => {
-        let maxPrevMb = 0;
-        let cur: HTMLElement | null = node;
-        while (cur && cur !== scopeRoot && cur !== flowRoot) {
-          if (parentUsesMarginCollapse(cur)) {
-            const prevSib = getPrevVisibleSibling(cur);
-            if (prevSib) {
-              const mb = getComputedMarginPx(prevSib, 'marginBottom');
-              if (mb > maxPrevMb) maxPrevMb = mb;
+          const containsBoundary =
+            sec === p0BoundaryEl ||
+            (typeof sec.contains === 'function' && sec.contains(p0BoundaryEl));
+
+          if (prevVisibleSec) {
+            const prevRect = getRelRect(prevVisibleSec);
+            const prevOnPage1 = prevRect.top >= 0 && prevRect.top < p0End;
+            const secOnPage1 = sRect.top >= 0 && sRect.top < p0End;
+
+            if (prevOnPage1 && (secOnPage1 || containsBoundary) && sectionStartsWithHeading(sec)) {
+              const prevMb = getComputedMarginPx(prevVisibleSec, 'marginBottom');
+              const naturalSecMt =
+                sec === p0BoundaryEl
+                  ? (initialPreSpacerMarginMap.get(sec) ?? 0)
+                  : getComputedMarginPx(sec, 'marginTop');
+              const naturalGap = Math.max(prevMb, naturalSecMt);
+              const maxReduce = Math.min(
+                MAX_PULL_UP_REDUCE_PER_SECTION_PX,
+                Math.max(0, Math.floor(naturalGap - MIN_PULL_UP_SECTION_GAP_PX))
+              );
+              if (maxReduce >= 1) {
+                pullUpGaps.push({
+                  prevSec: prevVisibleSec,
+                  sec,
+                  prevMb,
+                  naturalSecMt,
+                  naturalGap,
+                  maxReduce,
+                });
+              }
+            }
+          }
+
+          if (containsBoundary) break;
+          if (sRect.top >= p0End) break;
+          prevVisibleSec = sec;
+        }
+
+        if (pullUpGaps.length > 0) {
+          const resetAllForRetry = () => {
+            resetPaginationSpacers(flowRoot);
+            spacers.length = 0;
+            initialPreSpacerMarginMap.clear();
+            spacerElementMap.clear();
+          };
+
+          const hasPage1SafetyViolation = (): boolean => {
+            void flowRoot.offsetHeight;
+            const rootTopNow = flowRoot.getBoundingClientRect().top;
+            const leafNodes = Array.from(
+              flowRoot.querySelectorAll('h1, h2, h3, p, div, li, span, td, th, a, strong, em, img')
+            ) as HTMLElement[];
+            const p1Leaves: Array<{ el: HTMLElement; top: number; bottom: number }> = [];
+            for (const leaf of leafNodes) {
+              if (!isVisibleLeafElement(leaf)) continue;
+              const lr = leaf.getBoundingClientRect();
+              const lTop = Math.round((lr.top - rootTopNow) / domScale);
+              const lBottom = Math.round((lr.bottom - rootTopNow) / domScale);
+              if (lBottom <= lTop) continue;
+              // No leaf straddling page 1 -> page 2 boundary
+              if (lTop < pageHeight - 2 && lBottom > pageHeight + 2) return true;
+              if (lTop >= 0 && lTop < pageHeight) {
+                p1Leaves.push({ el: leaf, top: lTop, bottom: lBottom });
+              }
+            }
+
+            // No orphan or overflowing headings on Page 1
+            const headings = Array.from(
+              flowRoot.querySelectorAll('h2, h3, [data-heading], [data-section-title]')
+            ) as HTMLElement[];
+            for (const h of headings) {
+              if ((h.textContent || '').trim().length === 0) continue;
+              const hr = getRelRect(h);
+              if (hr.height < 6 || hr.top < 0 || hr.top >= pageHeight) continue;
+              if (hr.bottom > p0End + 1) return true;
+              const hasFollower = p1Leaves.some(
+                (leaf) =>
+                  leaf.el !== h &&
+                  !h.contains(leaf.el) &&
+                  leaf.top >= hr.bottom - 4 &&
+                  leaf.bottom <= p0End + 1
+              );
+              if (!hasFollower) return true;
+            }
+
+            // No atomic entry straddling Page 1 -> Page 2 boundary
+            const entries = Array.from(flowRoot.querySelectorAll('[data-entry]')) as HTMLElement[];
+            for (const entry of entries) {
+              const er = getRelRect(entry);
+              if (er.height < 6) continue;
+              const bulletCount = entry.querySelectorAll('[data-bullet], li').length;
+              const isAtomic = entry.classList.contains('avoid-break') || bulletCount < 4;
+              if (!isAtomic) continue;
+              const effBottom = getEffectiveVisualBottom(entry, er.bottom);
+              if (er.top < pageHeight - 2 && effBottom > pageHeight + 2) return true;
+            }
+
+            // No compact multi-column grid (<= 320px) straddling Page 1 -> Page 2 boundary
+            const grids = Array.from(flowRoot.querySelectorAll('.grid')) as HTMLElement[];
+            for (const g of grids) {
+              const cls = Array.from(g.classList);
+              if (cls.includes('grid-cols-12') || cls.includes('grid-cols-1')) continue;
+              if (!cls.some((c) => /^grid-cols-[2-9]$/.test(c))) continue;
+              const gr = getRelRect(g);
+              if (gr.height < 6 || gr.height > 320) continue;
+              if (gr.top < pageHeight - 2 && gr.bottom > pageHeight + 2) return true;
+            }
+
+            return false;
+          };
+
+          let pullUpSucceeded = false;
+
+          for (let step = 1; step <= MAX_PULL_UP_REDUCE_PER_SECTION_PX; step++) {
+            resetAllForRetry();
+
+            let cumulativeReduce = 0;
+            for (const g of pullUpGaps) {
+              const remainingCap = MAX_TOTAL_PULL_UP_REDUCE_PX - cumulativeReduce;
+              if (remainingCap <= 0) break;
+              const reduce = Math.min(step, g.maxReduce, remainingCap);
+              if (reduce <= 0) continue;
+              const targetGap = g.naturalGap - reduce;
+              if (g.prevMb > targetGap) {
+                setElementSpacerMarginBottom(g.prevSec, targetGap);
+              }
+              if (g.naturalSecMt > targetGap) {
+                setElementSpacerMarginTop(g.sec, targetGap);
+              }
+              cumulativeReduce += reduce;
+            }
+
+            if (measureContentBottom() > pageHeight) {
+              runCorePaginationPasses();
+            }
+
+            const trialMetrics = measureLeafMetrics();
+            let trialTotalPages = trialMetrics.hasMeasuredLeaves
+              ? trialMetrics.maxLeafBottom + bottomMargin <= pageHeight
+                ? 1
+                : Math.max(1, Math.ceil((trialMetrics.maxLeafBottom + bottomMargin) / pageHeight))
+              : trialMetrics.fallbackScrollHeight <= pageHeight
+                ? 1
+                : Math.max(1, Math.ceil((trialMetrics.fallbackScrollHeight + 12) / pageHeight));
+            if (trialMetrics.hasMeasuredLeaves && trialTotalPages > 1) {
+              const trialDist = measurePageDistribution(trialTotalPages);
+              while (trialTotalPages > 1 && !trialDist.pageHasVisibleLeaf[trialTotalPages - 1]) {
+                trialTotalPages -= 1;
+              }
+            }
+
+            const bRect = getRelRect(p0BoundaryEl);
+            const bEffBottom = getEffectiveVisualBottom(p0BoundaryEl, bRect.bottom);
+            const trialP0Bottom = measureColumnPageBottom(flowRoot, 0);
+            const trialP0Blank = Math.max(0, pageHeight - trialP0Bottom);
+
+            const pulledCleanly =
+              bRect.top >= 0 &&
+              bRect.top < p0End &&
+              bEffBottom <= p0End &&
+              trialP0Bottom <= p0End &&
+              trialP0Blank <= p0BaselineBlank - SMART_PULL_UP_MIN_GAIN_PX &&
+              trialTotalPages <= initialTotalPages &&
+              !hasPage1SafetyViolation();
+
+            if (pulledCleanly) {
+              pullUpSucceeded = true;
+              initialTotalPages = trialTotalPages;
               break;
             }
           }
-          const par: HTMLElement | null = (cur as { parentElement?: HTMLElement | null }).parentElement ?? null;
-          if (!par || par === scopeRoot || par === flowRoot) break;
-          if (viewWin && typeof viewWin.getComputedStyle === 'function') {
-            try {
-              const pcs = viewWin.getComputedStyle(par);
-              if (parseFloat(pcs.paddingTop) > 0 || parseFloat(pcs.borderTopWidth) > 0) break;
-            } catch {
-              break;
+
+          if (!pullUpSucceeded) {
+            resetAllForRetry();
+            runCorePaginationPasses();
+          }
+        }
+      }
+    }
+
+    // PHASE 2 — Subtle Equal Section-Heading Balance (multi-page resumes only, Page 1 only):
+    // Runs ONLY when the document is still multi-page (never on 1-page resumes) and Page 1 still has
+    // > 70px leftover bottom blank because the next block on Page 2 is too tall to pull up.
+    // Adds an equal +1..6px max ONLY above Page 1 section headings (MAX_ENTRY_GAP_ADD_PX = 0; never
+    // touches entries, bullets, small text, fonts, or Page 2).
+    if (initialTotalPages > 1 && spacers.length > 0 && MAX_SECTION_GAP_ADD_PX > 0) {
+      const p = 0;
+      const pageStart = p * pageHeight;
+      const pageEnd = (p + 1) * pageHeight - bottomMargin;
+      const { el: boundaryEl, domIdx: boundaryDomIdx } = findPageBoundaryElement(p);
+
+      if (boundaryEl) {
+        const boundaryCol = isInsideColumn(boundaryEl);
+        const scopeRoot = boundaryCol || flowRoot;
+
+        const contentBottomOffset = measureColumnPageBottom(scopeRoot, p);
+        const bottomBlankPx = contentBottomOffset > 0 ? Math.max(0, pageHeight - contentBottomOffset) : 0;
+        const excessBlankPx = contentBottomOffset > 0 ? Math.max(0, pageEnd - pageStart - contentBottomOffset) : 0;
+
+        if (contentBottomOffset > 0 && bottomBlankPx > MIN_BALANCE_BLANK_PX && excessBlankPx > 0) {
+          const boundaryCurrentMt = getComputedMarginPx(boundaryEl, 'marginTop');
+          const boundaryOrigMt = initialPreSpacerMarginMap.get(boundaryEl) ?? 0;
+          const getCollapsingPrevMarginBottom = (node: HTMLElement): number => {
+            let maxPrevMb = 0;
+            let cur: HTMLElement | null = node;
+            while (cur && cur !== scopeRoot && cur !== flowRoot) {
+              if (parentUsesMarginCollapse(cur)) {
+                const prevSib = getPrevVisibleSibling(cur);
+                if (prevSib) {
+                  const mb = getComputedMarginPx(prevSib, 'marginBottom');
+                  if (mb > maxPrevMb) maxPrevMb = mb;
+                  break;
+                }
+              }
+              const par: HTMLElement | null = (cur as { parentElement?: HTMLElement | null }).parentElement ?? null;
+              if (!par || par === scopeRoot || par === flowRoot) break;
+              if (viewWin && typeof viewWin.getComputedStyle === 'function') {
+                try {
+                  const pcs = viewWin.getComputedStyle(par);
+                  if (parseFloat(pcs.paddingTop) > 0 || parseFloat(pcs.borderTopWidth) > 0) break;
+                } catch {
+                  break;
+                }
+              }
+              cur = par;
             }
-          }
-          cur = par;
-        }
-        return maxPrevMb;
-      };
-      const boundaryCollapseFloor = getCollapsingPrevMarginBottom(boundaryEl);
-      const effectiveBoundaryFloor = Math.max(boundaryOrigMt, boundaryCollapseFloor);
-      const absorbablePx = Math.max(0, boundaryCurrentMt - effectiveBoundaryFloor);
-      if (absorbablePx <= 0) continue;
+            return maxPrevMb;
+          };
+          const boundaryCollapseFloor = getCollapsingPrevMarginBottom(boundaryEl);
+          const effectiveBoundaryFloor = Math.max(boundaryOrigMt, boundaryCollapseFloor);
+          const absorbablePx = Math.max(0, boundaryCurrentMt - effectiveBoundaryFloor);
 
-      // Never distribute more than 70% of the blank or overflow bottomMargin or exhaust boundary spacer
-      const budget = Math.min(
-        Math.floor(excessBlankPx * MAX_BLANK_FILL_RATIO),
-        Math.floor(bottomBlankPx * MAX_BLANK_FILL_RATIO),
-        Math.floor(absorbablePx)
-      );
-      if (budget <= 0) continue;
+          const budget = Math.min(
+            Math.floor(excessBlankPx * MAX_BLANK_FILL_RATIO),
+            Math.floor(bottomBlankPx * MAX_BLANK_FILL_RATIO),
+            Math.floor(absorbablePx)
+          );
 
-      // Collect top-level section gap targets and between-entry gap targets strictly on page p before boundaryEl
-      const targets: Array<{ el: HTMLElement; cap: number; kind: 'section' | 'entry'; add: number }> = [];
-      const targetSet = new Set<HTMLElement>();
+          if (budget > 0) {
+            // Collect ONLY Page 1 top-level section-heading targets strictly before boundaryEl
+            const targets: Array<{ el: HTMLElement; cap: number; kind: 'section' | 'entry'; add: number }> = [];
+            const topSections = getTopLevelSections(scopeRoot);
+            let seenVisibleSectionOnPage = false;
 
-      const topSections = getTopLevelSections(scopeRoot);
-      let seenVisibleSectionOnPage = false;
-      for (const sec of topSections) {
-        const sIdx = domIndexMap.get(sec);
-        if (sIdx === undefined || sIdx >= boundaryDomIdx) continue;
-        const sRect = getRelRect(sec);
-        if (sRect.height < 6) continue;
-        if (sRect.top < pageStart || sRect.top >= pageEnd) continue;
+            for (const sec of topSections) {
+              const sIdx = domIndexMap.get(sec);
+              if (sIdx === undefined || sIdx >= boundaryDomIdx) continue;
+              if (sec === boundaryEl || (typeof sec.contains === 'function' && sec.contains(boundaryEl))) {
+                continue;
+              }
+              const sRect = getRelRect(sec);
+              if (sRect.height < 6) continue;
+              if (sRect.top < pageStart || sRect.top >= pageEnd) continue;
 
-        if (!seenVisibleSectionOnPage) {
-          // Never push down the very first block at the top of the page
-          seenVisibleSectionOnPage = true;
-          continue;
-        }
-        if (typeof sec.hasAttribute === 'function' && sec.hasAttribute('data-pagination-spacer')) {
-          continue;
-        }
-        targets.push({ el: sec, cap: MAX_SECTION_GAP_ADD_PX, kind: 'section', add: 0 });
-        targetSet.add(sec);
-      }
-
-      // Collect between-entry gap targets on page p (2nd+ [data-entry] sibling inside the same parent)
-      const allScopeEntries =
-        typeof scopeRoot.querySelectorAll === 'function'
-          ? (Array.from(scopeRoot.querySelectorAll('[data-entry]')) as HTMLElement[])
-          : [];
-      const seenEntryParentsOnPage = new Set<HTMLElement>();
-      for (const entry of allScopeEntries) {
-        const eIdx = domIndexMap.get(entry);
-        if (eIdx === undefined || eIdx >= boundaryDomIdx) continue;
-        if (targetSet.has(entry)) continue;
-        if (isInsideMultiColumnGrid(entry, scopeRoot)) continue;
-        const eRect = getRelRect(entry);
-        if (eRect.height < 6) continue;
-        if (eRect.top < pageStart || eRect.top >= pageEnd) continue;
-
-        const parent = (entry as { parentElement?: HTMLElement | null }).parentElement ?? null;
-        if (!parent) continue;
-        if (typeof parent.getAttribute === 'function' && parent.getAttribute('data-entry-list') === 'education') {
-          continue;
-        }
-        if (!seenEntryParentsOnPage.has(parent)) {
-          // First entry in this section on this page: gap above it belongs to the heading, not between entries
-          seenEntryParentsOnPage.add(parent);
-          continue;
-        }
-        if (typeof entry.hasAttribute === 'function' && entry.hasAttribute('data-pagination-spacer')) {
-          continue;
-        }
-        targets.push({ el: entry, cap: MAX_ENTRY_GAP_ADD_PX, kind: 'entry', add: 0 });
-        targetSet.add(entry);
-      }
-
-      const totalCap = targets.reduce((sum, t) => sum + t.cap, 0);
-      if (totalCap <= 0) continue;
-
-      const targetTotalAdd = Math.min(budget, totalCap);
-      if (targetTotalAdd <= 0) continue;
-
-      // Distribute targetTotalAdd across targets respecting +14px/section and +6px/entry caps
-      if (targetTotalAdd >= totalCap) {
-        for (const t of targets) t.add = t.cap;
-      } else {
-        const ratio = targetTotalAdd / totalCap;
-        let allocated = 0;
-        for (const t of targets) {
-          const share = Math.min(t.cap, Math.floor(t.cap * ratio));
-          t.add = share;
-          allocated += share;
-        }
-        let remainder = targetTotalAdd - allocated;
-        // Distribute integer remainder round-robin (sections first, then entries)
-        const orderedForRem = [
-          ...targets.filter((t) => t.kind === 'section'),
-          ...targets.filter((t) => t.kind === 'entry'),
-        ];
-        while (remainder > 0) {
-          let progressed = false;
-          for (const t of orderedForRem) {
-            if (remainder <= 0) break;
-            if (t.add < t.cap) {
-              t.add += 1;
-              remainder -= 1;
-              progressed = true;
+              if (!seenVisibleSectionOnPage) {
+                // Never push down the very first block (header) at the top of Page 1
+                seenVisibleSectionOnPage = true;
+                continue;
+              }
+              if (typeof sec.hasAttribute === 'function' && sec.hasAttribute('data-pagination-spacer')) {
+                continue;
+              }
+              if (!sectionStartsWithHeading(sec)) {
+                continue;
+              }
+              targets.push({ el: sec, cap: MAX_SECTION_GAP_ADD_PX, kind: 'section', add: 0 });
             }
-          }
-          if (!progressed) break;
-        }
-      }
 
-      const origBoundaryTop = getRelRect(boundaryEl).top;
-      const exactOrigBoundaryTop = mockShifts.length === 0 ? getExactRelTop(boundaryEl) : origBoundaryTop;
-      const appliedHistory: Array<{ el: HTMLElement; appliedPx: number; preMt: number }> = [];
+            // Equal heading gap addition across all Page 1 heading targets (capped at +6px; MAX_ENTRY_GAP_ADD_PX = 0)
+            if (targets.length > 0 && MAX_ENTRY_GAP_ADD_PX === 0) {
+              const equalAdd = Math.min(MAX_SECTION_GAP_ADD_PX, Math.floor(budget / targets.length));
+              if (equalAdd > 0) {
+                for (const t of targets) t.add = equalAdd;
 
-      for (const t of targets) {
-        if (t.add <= 0) continue;
-        const preMt = getComputedMarginPx(t.el, 'marginTop');
-        const moved = applyVisualGapAddition(t.el, t.add);
-        appliedHistory.push({ el: t.el, appliedPx: moved, preMt });
-      }
+                const origBoundaryTop = getRelRect(boundaryEl).top;
+                const exactOrigBoundaryTop = mockShifts.length === 0 ? getExactRelTop(boundaryEl) : origBoundaryTop;
+                const appliedHistory: Array<{ el: HTMLElement; appliedPx: number; preMt: number }> = [];
 
-      // Compensate the Page p+1 boundary spacer so Page p+1 (and the last page) stays completely stationary
-      const shiftOnBoundary = getRelRect(boundaryEl).top - origBoundaryTop;
-      if (shiftOnBoundary !== 0 || (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)) {
-        const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
-        let compensatedMt = Math.max(boundaryOrigMt, curBoundaryMt - shiftOnBoundary);
-        setElementSpacerMarginTop(boundaryEl, compensatedMt, -shiftOnBoundary);
-        if (mockShifts.length === 0) {
-          const postCompDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
-          if (Math.abs(postCompDiff) > 0.05 && Math.abs(postCompDiff) <= 60) {
-            compensatedMt = Math.max(boundaryOrigMt, compensatedMt + postCompDiff);
-            setElementSpacerMarginTop(boundaryEl, compensatedMt);
-          }
-        }
-      }
+                for (const t of targets) {
+                  if (t.add <= 0) continue;
+                  const preMt = getComputedMarginPx(t.el, 'marginTop');
+                  const moved = applyVisualGapAddition(t.el, t.add);
+                  appliedHistory.push({ el: t.el, appliedPx: moved, preMt });
+                }
 
-      // Hard safety invariant: verify no content on page p overflowed pageEnd (pageHeight - bottomMargin)
-      const postBalanceBottom = measureColumnPageBottom(scopeRoot, p);
-      if (postBalanceBottom > pageEnd - pageStart && appliedHistory.length > 0) {
-        let excess = postBalanceBottom - (pageEnd - pageStart);
-        for (let hi = appliedHistory.length - 1; hi >= 0 && excess > 0; hi--) {
-          const item = appliedHistory[hi];
-          const curMt = getComputedMarginPx(item.el, 'marginTop');
-          const trim = Math.min(excess, Math.max(0, curMt - item.preMt));
-          if (trim > 0) {
-            setElementSpacerMarginTop(item.el, curMt - trim);
-            excess -= trim;
-          }
-        }
-        // Re-align boundaryEl to its exact original top after trimming
-        const postTrimShift = getRelRect(boundaryEl).top - origBoundaryTop;
-        if (postTrimShift !== 0 || (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)) {
-          const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
-          let reAlignedMt = Math.max(boundaryOrigMt, curBoundaryMt - postTrimShift);
-          setElementSpacerMarginTop(boundaryEl, reAlignedMt);
-          if (mockShifts.length === 0) {
-            const postReAlignDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
-            if (Math.abs(postReAlignDiff) > 0.05 && Math.abs(postReAlignDiff) <= 60) {
-              setElementSpacerMarginTop(boundaryEl, Math.max(boundaryOrigMt, reAlignedMt + postReAlignDiff));
+                // Compensate Page 2 boundary spacer so Page 2 stays completely stationary at 36px top margin
+                const shiftOnBoundary = getRelRect(boundaryEl).top - origBoundaryTop;
+                if (
+                  shiftOnBoundary !== 0 ||
+                  (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)
+                ) {
+                  const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
+                  let compensatedMt = Math.max(boundaryOrigMt, curBoundaryMt - shiftOnBoundary);
+                  setElementSpacerMarginTop(boundaryEl, compensatedMt, -shiftOnBoundary);
+                  if (mockShifts.length === 0) {
+                    const postCompDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
+                    if (Math.abs(postCompDiff) > 0.05 && Math.abs(postCompDiff) <= 60) {
+                      compensatedMt = Math.max(boundaryOrigMt, compensatedMt + postCompDiff);
+                      setElementSpacerMarginTop(boundaryEl, compensatedMt);
+                    }
+                  }
+                }
+
+                // Hard safety invariant: verify no content on Page 1 overflowed pageEnd (1099px)
+                const postBalanceBottom = measureColumnPageBottom(scopeRoot, p);
+                if (postBalanceBottom > pageEnd - pageStart && appliedHistory.length > 0) {
+                  let excess = postBalanceBottom - (pageEnd - pageStart);
+                  for (let hi = appliedHistory.length - 1; hi >= 0 && excess > 0; hi--) {
+                    const item = appliedHistory[hi];
+                    const curMt = getComputedMarginPx(item.el, 'marginTop');
+                    const trim = Math.min(excess, Math.max(0, curMt - item.preMt));
+                    if (trim > 0) {
+                      setElementSpacerMarginTop(item.el, curMt - trim);
+                      excess -= trim;
+                    }
+                  }
+                  const postTrimShift = getRelRect(boundaryEl).top - origBoundaryTop;
+                  if (
+                    postTrimShift !== 0 ||
+                    (mockShifts.length === 0 && Math.abs(getExactRelTop(boundaryEl) - exactOrigBoundaryTop) > 0.05)
+                  ) {
+                    const curBoundaryMt = getComputedMarginPx(boundaryEl, 'marginTop');
+                    let reAlignedMt = Math.max(boundaryOrigMt, curBoundaryMt - postTrimShift);
+                    setElementSpacerMarginTop(boundaryEl, reAlignedMt);
+                    if (mockShifts.length === 0) {
+                      const postReAlignDiff = exactOrigBoundaryTop - getExactRelTop(boundaryEl);
+                      if (Math.abs(postReAlignDiff) > 0.05 && Math.abs(postReAlignDiff) <= 60) {
+                        setElementSpacerMarginTop(boundaryEl, Math.max(boundaryOrigMt, reAlignedMt + postReAlignDiff));
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

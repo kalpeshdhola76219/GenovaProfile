@@ -30,7 +30,6 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
   const primary = customization.primaryColor || '#1e3a8a';
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'jakarta');
-  const baseFontSize = customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13px]';
 
   const displayFullName = personal.fullName || '';
   const displayTitle = personal.professionalTitle || '';
@@ -42,7 +41,7 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] bg-white text-slate-800 shadow-sm flex flex-col ${baseFontSize}`}
+      className="document-page-sheet min-h-[1123px] bg-white text-slate-800 shadow-sm flex flex-col"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
         background: 'linear-gradient(to right, #f8fafc 0%, #f8fafc 33.333333%, #ffffff 33.333333%, #ffffff 100%)',
@@ -93,11 +92,11 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                   <ResumeSplitRow
                     key={s.id}
                     wrapRight
-                    leftClassName="font-medium text-slate-700"
+                    leftClassName="font-medium text-[#111111]"
                     left={s.name}
                     rightClassName="text-[10px] text-slate-400 capitalize"
                     right={s.level || 'Expert'}
-                    rightWidth="68px"
+                    rightWidth="72px"
                   />
                 ))}
               </div>
@@ -156,7 +155,7 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
                 Executive Profile
               </h2>
-              <p className="text-xs text-slate-700 leading-relaxed">{displaySummary}</p>
+              <p className="text-xs text-[#111111] leading-relaxed">{displaySummary}</p>
             </div>
           )}
 
@@ -198,10 +197,10 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                       <ResumeDescriptionBlock
                         text={exp.description}
                         preserveBlankLines={true}
-                        wrapperClassName={`space-y-1 text-xs text-slate-700${exp.achievements ? ' pb-1' : ''}`}
+                        wrapperClassName={`space-y-1 text-xs text-[#111111]${exp.achievements ? ' pb-1' : ''}`}
                         itemClassName="leading-relaxed relative pl-[18px]"
                         markerClassName="text-slate-400"
-                        paragraphClassName="text-xs text-slate-700 whitespace-pre-line leading-relaxed relative pl-[18px]"
+                        paragraphClassName="text-xs text-[#111111] whitespace-pre-line leading-relaxed relative pl-[18px]"
                       />
                       {exp.achievements && (
                         <ResumeDescriptionBlock
@@ -269,7 +268,7 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                     {sec.title}
                   </h2>
                   {sec.items && sec.items.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+                    <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
                       {sec.items.map((it) => (
                         <div key={it.id}>
                           <span className="font-semibold">{it.key}:</span> {it.value}
@@ -277,7 +276,7 @@ export const PremiumInternationalResumeTemplate: React.FC<{ data: DocumentData }
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+                    <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">{sec.content}</p>
                   )}
                 </div>
               ))}

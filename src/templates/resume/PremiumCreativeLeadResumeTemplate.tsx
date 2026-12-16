@@ -20,11 +20,10 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
   const terracotta = customization.primaryColor || '#c2410c'; // Burnt Terracotta
   const fontClass = getStaticFontClass(customization.fontFamily, 'playfair');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'playfair');
-  const baseFontSize = customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13px]';
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] p-10 bg-[#faf8f5] text-stone-900 shadow-sm relative ${baseFontSize}`}
+      className="document-page-sheet min-h-[1123px] p-10 bg-[#faf8f5] text-stone-900 shadow-sm relative"
       style={{ fontFamily: FONT_FAMILY_CSS_MAP.sans }}
     >
       <div className="absolute left-0 top-0 bottom-0 w-2.5" style={{ backgroundColor: terracotta }}></div>
@@ -200,9 +199,9 @@ export const PremiumCreativeLeadResumeTemplate: React.FC<{ data: DocumentData }>
             <section className="space-y-5">
               {customSections.map((sec) => (
                 <section key={sec.id} className="avoid-break">
-                  <div role="heading" aria-level={2} className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
+                  <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 mb-2.5 pb-1 border-b border-stone-200">
                     {sec.title}
-                  </div>
+                  </h2>
                   {sec.items && sec.items.length > 0 ? (
                     <div className="space-y-1 text-[11.5px]">
                       {sec.items.map((it) => (

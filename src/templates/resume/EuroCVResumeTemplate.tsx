@@ -55,12 +55,6 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
   const accent = customization.accentColor || '#0284c7';
   const fontClass = getStaticFontClass(customization.fontFamily, 'jakarta');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'jakarta');
-  const baseFontSize =
-    customization.fontSize === 'sm'
-      ? 'text-[12px]'
-      : customization.fontSize === 'lg'
-        ? 'text-[15px]'
-        : 'text-[13px]';
 
   const displayLocation = formatResumeLocation(contact);
   const displayLinkedin = formatDisplayUrl(contact.linkedin);
@@ -85,7 +79,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] flex bg-white text-slate-800 ${fontClass} ${baseFontSize}`}
+      className={`document-page-sheet min-h-[1123px] flex bg-white text-slate-800 ${fontClass}`}
       style={{
         fontFamily: fontFamilyCss,
         background:
@@ -117,7 +111,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                 <h2 className="text-[11px] font-bold uppercase tracking-[0.09em] text-slate-900 border-b border-slate-300 pb-1 mb-2.5">
                   Personal Details
                 </h2>
-                <div className="space-y-2 text-[11px] leading-snug text-slate-700">
+                <div className="space-y-2 text-[11px] leading-snug text-[#111111]">
                   {contact.email && (
                     <div>
                       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -195,7 +189,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                 <h2 className="text-[11px] font-bold uppercase tracking-[0.09em] text-slate-900 border-b border-slate-300 pb-1 mb-2">
                   Languages
                 </h2>
-                <div className="space-y-1 text-[11px] text-slate-700">
+                <div className="space-y-1 text-[11px] text-[#111111]">
                   {motherTongue && languageSkills.length === 0 && (
                     <div className="font-medium text-slate-800">{motherTongue}</div>
                   )}
@@ -229,7 +223,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
               <h1 className="text-[28px] tracking-tight leading-tight text-slate-900">
                 {firstPart ? (
                   <>
-                    <span className="font-light text-slate-700">{firstPart} </span>
+                    <span className="font-light text-[#111111]">{firstPart} </span>
                     <span className="font-extrabold text-slate-950">{lastPart}</span>
                   </>
                 ) : (
@@ -255,7 +249,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                 >
                   Profile
                 </h2>
-                <p className="text-xs leading-relaxed text-slate-700">{summary}</p>
+                <p className="text-xs leading-relaxed text-[#111111]">{summary}</p>
               </div>
             )}
 
@@ -324,18 +318,18 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                         <ResumeDescriptionBlock
                           text={exp.description}
                           preserveBlankLines={true}
-                          wrapperClassName={`space-y-1 text-xs text-slate-700${exp.achievements ? ' pb-1' : ''}`}
+                          wrapperClassName={`space-y-1 text-xs text-[#111111]${exp.achievements ? ' pb-1' : ''}`}
                           itemClassName="leading-relaxed relative pl-[16px]"
                           markerClassName="text-slate-400"
-                          paragraphClassName="text-xs text-slate-700 whitespace-pre-line leading-relaxed relative pl-[16px]"
+                          paragraphClassName="text-xs text-[#111111] whitespace-pre-line leading-relaxed relative pl-[16px]"
                         />
                         {exp.achievements && (
                           <ResumeDescriptionBlock
                             text={exp.achievements}
-                            wrapperClassName="space-y-1 text-xs text-slate-700"
+                            wrapperClassName="space-y-1 text-xs text-[#111111]"
                             itemClassName="leading-relaxed relative pl-[16px]"
                             markerClassName="text-slate-400"
-                            paragraphClassName="text-xs text-slate-700 whitespace-pre-line leading-relaxed relative pl-[16px]"
+                            paragraphClassName="text-xs text-[#111111] whitespace-pre-line leading-relaxed relative pl-[16px]"
                           />
                         )}
                       </div>
@@ -410,7 +404,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                             {link && <span className="text-slate-500 font-mono">{link}</span>}
                           </div>
                         )}
-                        {desc && <p className="text-slate-700 mt-0.5 leading-relaxed">{desc}</p>}
+                        {desc && <p className="text-[#111111] mt-0.5 leading-relaxed">{desc}</p>}
                       </div>
                     );
                   })}
@@ -459,7 +453,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                   {sec.title}
                 </h2>
                 {sec.items && sec.items.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-700 no-justify">
+                  <div className="grid grid-cols-2 gap-1.5 text-xs text-[#111111] no-justify">
                     {sec.items.map((it) => (
                       <div key={it.id}>
                         <span className="font-bold text-slate-900">{it.key}:</span> {it.value}
@@ -467,7 +461,7 @@ export const EuroCVResumeTemplate: React.FC<{ data: DocumentData }> = ({ data })
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                  <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">
                     {sec.content}
                   </p>
                 )}

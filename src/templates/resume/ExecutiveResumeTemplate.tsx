@@ -37,7 +37,6 @@ export const ExecutiveResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
       className="document-page-sheet p-10 font-cormorant text-stone-900 bg-white min-h-[1123px]"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.cormorant,
-        fontSize: customization.fontSize === 'sm' ? '13px' : customization.fontSize === 'lg' ? '16px' : '14px',
       }}
     >
       {/* Executive Header */}

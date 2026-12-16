@@ -20,7 +20,6 @@ const TARGET_TEMPLATES: Array<{ id: string; label: string }> = [
   { id: 'resume-prem-consultant', label: 'Global Strategy Consultant' },
   { id: 'resume-ats-professional', label: 'ATS Professional' },
   { id: 'resume-finance', label: 'Finance Professional' },
-  { id: 'resume-classic', label: 'Classic' },
   { id: 'resume-executive', label: 'Executive' },
   { id: 'resume-it', label: 'IT Professional' },
   { id: 'resume-fresh-graduate', label: 'Fresh Graduate' },
@@ -351,12 +350,12 @@ async function runSyntheticTallAndFlexRowChecks(browser: Browser, origin: string
     host.style.background = '#fff';
     host.className = 'document-page-sheet';
 
-    // Top spacer pushing rows to bottom of page 1 (pageEnd = 1083)
+    // Top spacer pushing rows to bottom of page 1 (resume pageEnd = 1123 - 24 = 1099)
     const filler = document.createElement('div');
     filler.style.height = '930px';
     host.appendChild(filler);
 
-    // 1. Flex-row <= 320px crossing 1083px (row from 962..1112)
+    // 1. Flex-row <= 320px crossing 1099px (row from 962..1112)
     const flexRow = document.createElement('div');
     flexRow.style.display = 'flex';
     flexRow.style.flexDirection = 'row';
@@ -401,7 +400,8 @@ async function runSyntheticTallAndFlexRowChecks(browser: Browser, origin: string
     const pagination = engine.layoutPaginatedDocument(host, {
       pageHeight: 1123,
       topPadding: 36,
-      bottomPadding: 40,
+      bottomPadding: engine.EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX,
+      documentType: 'resume',
       applySpacers: true,
     });
 

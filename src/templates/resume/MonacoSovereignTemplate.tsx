@@ -36,7 +36,6 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
       className="document-page-sheet min-h-[1123px] p-10 font-jakarta text-slate-800 bg-[#fdfdfd] relative"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
       }}
     >
       <div data-header-block="true">
@@ -44,34 +43,35 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
         <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mb-6"></div>
 
       {/* Hero Header */}
-      <ResumeHeaderTable
-        className="border-b border-slate-200/80 pb-6 mb-6"
-        left={
-          <>
-            <span className="text-[10px] uppercase tracking-[0.06em] font-extrabold block mb-1" style={{ color: gold }}>
-              Global Leadership Dossier
-            </span>
-            <h1 className="text-3xl font-black tracking-tight uppercase font-cinzel" style={{ color: primary, fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
-              {personal.fullName || 'ALEXANDER STERLING'}
-            </h1>
-            {personal.professionalTitle && (
-              <p className="text-xs font-semibold text-slate-600 mt-1 tracking-[0.02em] font-playfair italic text-sm no-justify" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
-                {personal.professionalTitle}
-              </p>
-            )}
-          </>
-        }
-        rightClassName="text-right text-xs text-slate-500 space-y-1 font-sans no-justify"
-        right={
-          <>
-            {contact.email && <div className="font-medium text-slate-800">{contact.email}</div>}
-            {contact.phone && <div>{contact.phone}</div>}
-            {displayLocation && <div>{displayLocation}</div>}
-            {contact.linkedin && <div className="text-[#c5a059] font-medium">{contact.linkedin}</div>}
-            {(contact.portfolio || contact.website) && <div className="text-[#c5a059]">{contact.portfolio || contact.website}</div>}
-          </>
-        }
-      />
+      <div className="pb-4">
+        <ResumeHeaderTable
+          left={
+            <>
+              <span className="text-[9px] uppercase tracking-[0.06em] font-extrabold block mb-1" style={{ color: gold }}>
+                Global Leadership Dossier
+              </span>
+              <h1 className="text-3xl font-black tracking-tight uppercase font-cinzel" style={{ color: primary, fontFamily: FONT_FAMILY_CSS_MAP.cinzel }}>
+                {personal.fullName || 'ALEXANDER STERLING'}
+              </h1>
+              {personal.professionalTitle && (
+                <p className="text-xs font-semibold text-slate-600 mt-1 tracking-[0.02em] font-playfair italic text-sm no-justify" style={{ fontFamily: FONT_FAMILY_CSS_MAP.playfair }}>
+                  {personal.professionalTitle}
+                </p>
+              )}
+            </>
+          }
+          rightClassName="text-right text-xs text-slate-500 space-y-1 font-sans no-justify"
+          right={
+            <>
+              {contact.email && <div className="font-medium text-slate-800">{contact.email}</div>}
+              {contact.phone && <div>{contact.phone}</div>}
+              {displayLocation && <div>{displayLocation}</div>}
+              {contact.linkedin && <div className="text-[#c5a059] font-medium">{contact.linkedin}</div>}
+              {(contact.portfolio || contact.website) && <div className="text-[#c5a059]">{contact.portfolio || contact.website}</div>}
+            </>
+          }
+        />
+      </div>
 
       {/* Executive Scorecard Metric Strip */}
       {showExecutiveMetrics !== false && metricsToDisplay.length > 0 && (
@@ -92,7 +92,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
               className={`text-center px-2 ${idx < metricsToDisplay.length - 1 ? 'border-r border-slate-800' : ''}`}
             >
               <div className="text-lg font-black tracking-tight" style={{ color: gold }}>{metric.value}</div>
-              <div className="text-[9px] uppercase tracking-wider text-slate-400 mt-0.5 leading-tight">{metric.label}</div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5 leading-tight">{metric.label}</div>
             </div>
           ))}
         </div>
@@ -104,7 +104,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
           <h2 className="text-[10px] font-black uppercase tracking-[0.2em] mb-1.5 font-sans" style={{ color: gold }}>
             Executive Summary
           </h2>
-          <p className="text-xs leading-relaxed text-slate-700 text-justify">{summary}</p>
+          <p className="text-xs leading-relaxed text-[#111111] text-justify">{summary}</p>
         </div>
       )}
       </div>
@@ -142,17 +142,17 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
                     <ResumeDescriptionBlock
                       text={exp.description}
                       preserveBlankLines={true}
-                      wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                      wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                       markerClassName="text-slate-400"
-                      paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                      paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                     />
                     {exp.achievements && (
-                      <div className="text-xs text-slate-700 mt-1.5 bg-slate-50 p-2 rounded-lg border border-slate-100 font-medium">
+                      <div className="text-xs text-[#111111] mt-1.5 bg-slate-50 p-2 rounded-lg border border-slate-100 font-medium">
                         <ResumeDescriptionBlock
                           text={exp.achievements}
-                          wrapperClassName="space-y-1 text-xs text-slate-700"
+                          wrapperClassName="space-y-1 text-xs text-[#111111]"
                           markerClassName="text-slate-500"
-                          paragraphClassName="text-xs text-slate-700 whitespace-pre-line leading-relaxed"
+                          paragraphClassName="text-xs text-[#111111] whitespace-pre-line leading-relaxed"
                         />
                       </div>
                     )}
@@ -228,7 +228,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
                   return (
                     <div key={e.id} data-entry="true" className="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                       <div className="font-bold text-slate-900">{e.degree}</div>
-                      {e.institute && <div className="text-slate-600 text-[11px]">{e.institute}</div>}
+                      {e.institute && <div className="text-slate-600 text-[10px]">{e.institute}</div>}
                       {metaLine && <div className="text-slate-400 text-[10px] font-mono mt-0.5">{metaLine}</div>}
                     </div>
                   );
@@ -242,9 +242,9 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
               <h2 className="text-xs font-black uppercase tracking-[0.18em] border-b border-slate-200 pb-1.5 mb-3" style={{ color: primary }}>
                 Credentials
               </h2>
-              <div className="space-y-1.5 text-xs text-slate-700">
+              <div className="space-y-1.5 text-xs text-[#111111]">
                 {validCertifications.map((c) => (
-                  <div key={c.id} data-entry="true" className="text-[11px]">
+                  <div key={c.id} data-entry="true" className="text-[10px]">
                     <span className="font-bold text-slate-900">{c.name}</span>
                     {(c.issuer || c.issueDate) && (
                       <span className="text-slate-500 block text-[10px]">
@@ -263,7 +263,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
                 {sec.title}
               </h2>
               {sec.items && sec.items.length > 0 ? (
-                <div className="space-y-1 text-[11px]">
+                <div className="space-y-1 text-[10px]">
                   {sec.items.map((it) => (
                     <div key={it.id}>
                       <ResumeSplitRow
@@ -278,7 +278,7 @@ export const MonacoSovereignTemplate: React.FC<{ data: DocumentData }> = ({ data
                   ))}
                 </div>
               ) : (
-                <p className="text-[11px] text-slate-600 whitespace-pre-line leading-relaxed">{sec.content}</p>
+                <p className="text-[10px] text-slate-600 whitespace-pre-line leading-relaxed">{sec.content}</p>
               )}
             </div>
           ))}

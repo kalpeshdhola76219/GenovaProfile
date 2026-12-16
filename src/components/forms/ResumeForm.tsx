@@ -31,6 +31,8 @@ import { PhotoUploader } from '../common/PhotoUploader';
 import { AspectRatioType } from '../common/ImageCropModal';
 import { templateSupportsPhoto } from '../../templates/registry';
 import { DEFAULT_MALE_AVATAR, DEFAULT_FEMALE_AVATAR } from '../../data/sampleData';
+import { EducationScoreInput } from './EducationScoreInput';
+import { parseEducationScore } from '../../utils/educationScore';
 
 const RESUME_SAMPLE_AVATARS = [
   { name: 'Sample Portrait 1', url: DEFAULT_MALE_AVATAR },
@@ -1221,7 +1223,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
                   />
                   <ResumeFieldCounter value={edu.degree} limitKey="degree" />
                 </div>
-                <div>
+                <div className="col-span-2 sm:col-span-1">
                   <label className="block font-semibold text-slate-700 mb-0.5">Institute / University</label>
                   <input
                     type="text"
@@ -1239,10 +1241,10 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
                   />
                   <ResumeFieldCounter value={edu.institute} limitKey="institute" />
                 </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-0.5">Graduation Year & GPA</label>
-                  <div className="flex gap-2">
-                    <div className="w-1/2">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block font-semibold text-slate-700 mb-0.5">Graduation Year & Score</label>
+                  <div className="flex flex-wrap gap-2">
+                    <div className="basis-[34%] min-w-[84px]">
                       <input
                         type="text"
                         maxLength={RESUME_LIMITS.gpa}
@@ -1259,18 +1261,13 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({
                       />
                       <ResumeFieldCounter value={edu.endYear} limitKey="gpa" />
                     </div>
-                    <div className="w-1/2">
-                      <input
-                        type="text"
+                    <div className="flex-1 min-w-[170px]">
+                      <EducationScoreInput
+                        value={edu.score}
                         maxLength={RESUME_LIMITS.gpa}
-                        value={edu.score || ''}
-                        onChange={(e) =>
-                          updateEducation(edu.id, 'score', enforceLimitOnChange(e.target.value, edu.score || '', 'gpa'))
-                        }
-                        placeholder="3.95 GPA"
-                        className={`w-full px-2.5 py-1.5 rounded-lg border bg-white ${getResumeInputBorderClass(edu.score, 'gpa')}`}
+                        onChange={(next) => updateEducation(edu.id, 'score', next)}
                       />
-                      <ResumeFieldCounter value={edu.score} limitKey="gpa" />
+                      <ResumeFieldCounter value={parseEducationScore(edu.score).value} limitKey="gpa" />
                     </div>
                   </div>
                 </div>

@@ -12,6 +12,8 @@ import {
   EXPORT_A4_HEIGHT_PX,
   EXPORT_PAGE_TOP_MARGIN_PX,
   EXPORT_PAGE_BOTTOM_MARGIN_PX,
+  EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX,
+  resolvePageBottomMarginPx,
   SINGLE_COLUMN_AUTO_FIT_TEMPLATES,
   SIDEBAR_COLUMN_TEMPLATES,
   deduplicateSkillsForSingleColumn,
@@ -584,7 +586,7 @@ console.log('\nTest 6: Unified Export Pagination Rules (>580px Bullet Split, Com
 // 7. Test Single-Column Auto-Fit Scope, Skills Deduplication, Compact Skills Atomic Protection & 5+ Page Hint
 console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block Protection');
 {
-  const expected18 = [
+  const expected17 = [
     'resume-ats-professional',
     'resume-ats-basic',
     'resume-ats',
@@ -596,7 +598,6 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
     'resume-finance',
     'resume-fresh-graduate',
     'resume-it',
-    'resume-classic',
     'resume-prem-minimal-executive',
     'resume-prem-tech-lead',
     'resume-prem-consultant',
@@ -614,8 +615,8 @@ console.log('Test 7: Single-Column Auto-Fit Scope, Skills Dedup & Compact Block 
     'resume-photo-executive-sidebar',
   ];
 
-  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 18, 'Auto-fit scope must contain exactly 18 single-column templates');
-  for (const id of expected18) {
+  assert.strictEqual(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.size, 17, 'Auto-fit scope must contain exactly 17 single-column templates');
+  for (const id of expected17) {
     assert.ok(SINGLE_COLUMN_AUTO_FIT_TEMPLATES.has(id), `Expected ${id} in SINGLE_COLUMN_AUTO_FIT_TEMPLATES`);
   }
   for (const id of sidebar7) {
@@ -826,6 +827,138 @@ console.log('Test 8: Unified Preview/PDF Pagination Parity & Spacer Replay Verif
   assert.ok(previewSrc.includes('SIDEBAR_AUTOFIT_CSS'), 'Sidebar auto-fit CSS must be wired');
 
   console.log('✓ Passed: Unified Preview == PDF parity, spacer replay, and 794x1123 shared geometry verified.\n');
+}
+
+// 9. Test Resume 24px Bottom Margin vs Non-Resume 40px Default Boundary Regression
+console.log('Test 9: Resume 24px Bottom Margin & Non-Resume 40px Default Regression');
+{
+  // 9a: Centralized constants & explicit documentType resolver
+  assert.strictEqual(EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX, 24, 'Resume bottom margin constant must be 24px');
+  assert.strictEqual(EXPORT_PAGE_BOTTOM_MARGIN_PX, 40, 'Default non-resume bottom margin constant must remain 40px');
+  assert.strictEqual(resolvePageBottomMarginPx('resume'), 24, 'resume must resolve to 24px bottom margin');
+  assert.strictEqual(resolvePageBottomMarginPx('biodata'), 40, 'biodata must retain 40px bottom margin');
+  assert.strictEqual(resolvePageBottomMarginPx('cover-letter'), 40, 'cover-letter must retain 40px bottom margin');
+  assert.strictEqual(resolvePageBottomMarginPx('invitation'), 40, 'invitation must retain 40px bottom margin');
+  assert.strictEqual(resolvePageBottomMarginPx(undefined), 40, 'undefined documentType must default safely to 40px');
+  assert.strictEqual(resolvePageBottomMarginPx(null), 40, 'null documentType must default safely to 40px');
+  assert.strictEqual(resolvePageBottomMarginPx(''), 40, 'empty documentType must default safely to 40px');
+
+  const makeBoundaryMock = (entryTop: number, entryBottom: number) => {
+    const entryNode = {
+      tagName: 'DIV',
+      className: 'avoid-break',
+      textContent: 'Compact entry ending near page boundary',
+      style: {} as Record<string, string>,
+      children: [],
+      hasAttribute: (a: string) => a === 'data-entry',
+      setAttribute: () => {},
+      removeAttribute: () => {},
+      getAttribute: () => '',
+      getBoundingClientRect: () => ({
+        top: entryTop,
+        bottom: entryBottom,
+        left: 0,
+        right: 794,
+        width: 794,
+        height: entryBottom - entryTop,
+      }),
+      querySelectorAll: () => [],
+    };
+    const totalHeight = Math.max(EXPORT_A4_HEIGHT_PX, entryBottom);
+    const flowRoot = {
+      scrollHeight: totalHeight,
+      offsetHeight: totalHeight,
+      getBoundingClientRect: () => ({
+        top: 0,
+        bottom: totalHeight,
+        left: 0,
+        right: 794,
+        width: 794,
+        height: totalHeight,
+      }),
+      querySelectorAll: (sel: string) => {
+        if (sel === '*') return [entryNode];
+        if (sel.includes('data-entry') || sel.includes('avoid-break') || sel.includes('div')) return [entryNode];
+        return [];
+      },
+    } as unknown as HTMLElement;
+    return { flowRoot, entryNode };
+  };
+
+  // 9b: Resume content ending at 1084px, 1092px, and 1099px MUST stay on Page 1
+  const resumePageBottomLimit = EXPORT_A4_HEIGHT_PX - EXPORT_RESUME_PAGE_BOTTOM_MARGIN_PX; // 1099px
+  assert.strictEqual(resumePageBottomLimit, 1099, 'Resume Page 1 bottom boundary must be 1099px');
+  for (const bottomPx of [1084, 1092, 1099]) {
+    const { flowRoot, entryNode } = makeBoundaryMock(bottomPx - 60, bottomPx);
+    const res = layoutPaginatedDocument(flowRoot, {
+      documentType: 'resume',
+      applySpacers: true,
+    });
+    assert.strictEqual(
+      res.pageCount,
+      1,
+      `Resume content ending at ${bottomPx}px (<= ${resumePageBottomLimit}px) must stay on Page 1 (got ${res.pageCount} pages)`
+    );
+    assert.strictEqual(
+      entryNode.style.marginTop || '',
+      '',
+      `Resume content ending at ${bottomPx}px must not receive a page-break spacer`
+    );
+  }
+
+  // 9c: Resume content exceeding 1099px (1100px, 1115px) MUST move cleanly to Page 2 (1123 + 36 = 1159px)
+  for (const bottomPx of [1100, 1115]) {
+    const entryTop = bottomPx - 60;
+    const { flowRoot, entryNode } = makeBoundaryMock(entryTop, bottomPx);
+    const res = layoutPaginatedDocument(flowRoot, {
+      documentType: 'resume',
+      applySpacers: true,
+    });
+    const pushedMt = parseFloat(entryNode.style.marginTop || '0');
+    assert.strictEqual(
+      res.pageCount,
+      2,
+      `Resume content ending at ${bottomPx}px (> ${resumePageBottomLimit}px) must move to Page 2 (got ${res.pageCount} pages)`
+    );
+    assert.strictEqual(
+      entryTop + pushedMt,
+      EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+      `Resume content ending at ${bottomPx}px must align cleanly to Page 2 top (${EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX}px, got ${entryTop + pushedMt}px)`
+    );
+  }
+
+  // 9d: Non-resume & unknown document types MUST keep 40px bottom margin (boundary = 1083px)
+  // Entry ending at 1090px (> 1083px, <= 1099px) must move to Page 2 for biodata, cover-letter, AND omitted options
+  for (const labelAndOpts of [
+    { label: 'biodata', opts: { documentType: 'biodata', applySpacers: true } },
+    { label: 'cover-letter', opts: { documentType: 'cover-letter', applySpacers: true } },
+    { label: 'unknown/default', opts: { applySpacers: true } },
+  ]) {
+    const entryTop = 1030;
+    const { flowRoot, entryNode } = makeBoundaryMock(entryTop, 1090);
+    const res = layoutPaginatedDocument(flowRoot, labelAndOpts.opts);
+    const pushedMt = parseFloat(entryNode.style.marginTop || '0');
+    assert.strictEqual(
+      res.pageCount,
+      2,
+      `${labelAndOpts.label}: content ending at 1090px (> 1083px) must move to Page 2 under 40px default margin`
+    );
+    assert.strictEqual(
+      entryTop + pushedMt,
+      EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX,
+      `${labelAndOpts.label}: pushed entry must align to Page 2 top (${EXPORT_A4_HEIGHT_PX + EXPORT_PAGE_TOP_MARGIN_PX}px)`
+    );
+  }
+
+  // 9e: Preview and exportService both wire shared resolvePageBottomMarginPx and data-document-type
+  const previewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/preview/PaginatedDocumentPreview.tsx'), 'utf8');
+  const exportSrc = fs.readFileSync(path.join(process.cwd(), 'src/services/exportService.ts'), 'utf8');
+  assert.ok(previewSrc.includes('resolvePageBottomMarginPx'), 'PaginatedDocumentPreview must use resolvePageBottomMarginPx');
+  assert.ok(previewSrc.includes('data-document-type={data.type}'), 'PaginatedDocumentPreview must emit data-document-type on A4 sheets');
+  assert.ok(exportSrc.includes('resolvePageBottomMarginPx'), 'exportService must use resolvePageBottomMarginPx');
+  assert.ok(exportSrc.includes('data-document-type'), 'exportService must resolve documentType from sheet data-document-type');
+
+  console.log('✓ Passed: Resume 24px bottom margin (1099px boundary) and non-resume/unknown 40px default verified.\n');
 }
 
 console.log('\n================================================================');

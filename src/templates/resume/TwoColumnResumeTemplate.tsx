@@ -28,7 +28,6 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
       className="document-page-sheet min-h-[1123px] font-jakarta text-slate-800 bg-white flex"
       style={{
         fontFamily: FONT_FAMILY_CSS_MAP.jakarta,
-        fontSize: customization.fontSize === 'sm' ? '12px' : customization.fontSize === 'lg' ? '15px' : '13px',
         background: 'linear-gradient(to right, #0f172a 0%, #0f172a 35%, #ffffff 35%, #ffffff 100%)',
       }}
     >
@@ -60,8 +59,8 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 )}
                 {contact.phone && <div className="whitespace-nowrap">{contact.phone}</div>}
                 {displayLocation && <div>📍 {displayLocation}</div>}
-                {contact.linkedin && <div>{contact.linkedin}</div>}
-                {(contact.portfolio || contact.website) && <div>🌐 {contact.portfolio || contact.website}</div>}
+                {contact.linkedin && <div className="[overflow-wrap:anywhere]">{contact.linkedin}</div>}
+                {(contact.portfolio || contact.website) && <div className="[overflow-wrap:anywhere]">🌐 {contact.portfolio || contact.website}</div>}
               </div>
             </div>
             {skills.length > 0 && (
@@ -110,7 +109,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
               Profile Summary
             </h2>
-            <p className="text-xs text-slate-700 leading-relaxed">{summary}</p>
+            <p className="text-xs text-[#111111] leading-relaxed">{summary}</p>
           </div>
         )}
         {experience.length > 0 && (
@@ -135,9 +134,9 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                   <ResumeDescriptionBlock
                     text={exp.description}
                     preserveBlankLines={true}
-                    wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
+                    wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
                     markerClassName="text-slate-400"
-                    paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                    paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                   />
                   {exp.achievements && (
                     <div className="text-xs text-slate-600 mt-1 whitespace-pre-line bg-slate-50 p-2 rounded">
@@ -170,7 +169,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                     right={proj.link}
                   />
                   {proj.technologies && <div className="text-[11px] text-slate-500">{proj.technologies}</div>}
-                  <p className="text-slate-700 mt-0.5">{proj.description}</p>
+                  <p className="text-[#111111] mt-0.5">{proj.description}</p>
                 </div>
               ))}
             </div>
@@ -181,7 +180,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">
               Certifications & Honors
             </h2>
-            <div className="space-y-1 text-xs text-slate-700">
+            <div className="space-y-1 text-xs text-[#111111]">
               {validCertifications.map((c) => (
                 <ResumeBulletItem key={c.id} markerClassName="text-slate-400">
                   {c.name && <strong>{c.name}</strong>}
@@ -196,7 +195,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
           <div key={sec.id} className="avoid-break">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1 mb-2">{sec.title}</h2>
             {sec.items && sec.items.length > 0 ? (
-              <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+              <div className="grid grid-cols-2 gap-1 text-xs text-[#111111]">
                 {sec.items.map((it) => (
                   <div key={it.id}>
                     <span className="font-semibold">{it.key}:</span> {it.value}
@@ -204,7 +203,7 @@ export const TwoColumnResumeTemplate: React.FC<{ data: DocumentData }> = ({ data
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+              <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">{sec.content}</p>
             )}
           </div>
         ))}

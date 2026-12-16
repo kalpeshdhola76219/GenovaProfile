@@ -19,8 +19,6 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
   const primary = customization.primaryColor || '#0f172a'; // Deep Executive Slate
   const fontClass = getStaticFontClass(customization.fontFamily, 'cormorant');
   const fontFamilyCss = getFontFamilyCss(customization.fontFamily, 'cormorant');
-  const baseFontSize =
-    customization.fontSize === 'sm' ? 'text-[12px]' : customization.fontSize === 'lg' ? 'text-[15px]' : 'text-[13px]';
 
   const displayFullName = personal.fullName || '';
   const displayTitle = personal.professionalTitle || '';
@@ -36,10 +34,10 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
   return (
     <div
-      className={`document-page-sheet min-h-[1123px] p-10 bg-white text-slate-900 shadow-sm ${baseFontSize}`}
+      className="document-page-sheet min-h-[1123px] p-10 bg-white text-slate-900 shadow-sm"
       style={{ fontFamily: FONT_FAMILY_CSS_MAP.sans }}
     >
-      <div className="border-b-2 pb-5 mb-6" style={{ borderColor: primary }}>
+      <div className="border-b-2 pb-4 mb-5" style={{ borderColor: primary }}>
         <ResumeHeaderTable
           left={
             <>
@@ -68,7 +66,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
       {displaySummary && (
         <div className="mb-6 avoid-break bg-slate-50 p-4 rounded border-l-4" style={{ borderColor: primary }}>
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-1.5 font-sans">
+          <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-[#111111] mb-1.5 font-sans">
             Executive Profile & Strategic Scope
           </h2>
           <p className="text-xs text-slate-800 leading-relaxed font-sans font-normal">{displaySummary}</p>
@@ -77,7 +75,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
       {displaySkills.length > 0 && (
         <div className="mb-6 avoid-break no-justify">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5 font-sans">
+          <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5 font-sans">
             Core Leadership & Strategic Competencies
           </h2>
           <div className="flex flex-wrap gap-2 text-xs font-sans no-justify">
@@ -92,7 +90,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
       {displayExperience.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-3.5 font-sans">
+          <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-3.5 font-sans">
             Executive & Leadership Experience
           </h2>
           <div className="space-y-4 font-sans">
@@ -104,7 +102,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
                     <>
                       {exp.jobTitle}
                       {exp.jobTitle && exp.company ? <> <span className="font-normal text-slate-500">|</span> </> : ''}
-                      {exp.company && <span className="font-semibold text-slate-700">{exp.company}</span>}
+                      {exp.company && <span className="font-semibold text-[#111111]">{exp.company}</span>}
                     </>
                   }
                   rightClassName="text-xs text-slate-500 font-medium"
@@ -113,16 +111,16 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
                 <ResumeDescriptionBlock
                   text={exp.description}
                   preserveBlankLines={true}
-                  wrapperClassName="mt-1 space-y-1 text-xs text-slate-700"
-                  markerClassName="text-slate-400"
-                  paragraphClassName="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed"
+                  wrapperClassName="mt-1 space-y-1 text-xs text-[#111111]"
+                  markerClassName="text-slate-500"
+                  paragraphClassName="text-xs text-[#111111] mt-1 whitespace-pre-line leading-relaxed"
                 />
                 {exp.achievements && (
                   <div className="text-xs text-slate-800 mt-1.5 whitespace-pre-line leading-relaxed pl-3 border-l-2 border-slate-300">
                     <ResumeDescriptionBlock
                       text={exp.achievements}
                       wrapperClassName="space-y-1 text-xs text-slate-800"
-                      markerClassName="text-slate-500"
+                      markerClassName="text-slate-600"
                       paragraphClassName="text-xs text-slate-800 whitespace-pre-line leading-relaxed"
                     />
                   </div>
@@ -135,7 +133,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
       {projects && projects.length > 0 && (
         <div className="mb-6 avoid-break font-sans">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
+          <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
             Key Initiatives & Strategic Projects
           </h2>
           <div className="space-y-3">
@@ -149,7 +147,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
                   right={p.link}
                 />
                 {p.technologies && <div className="text-[11px] text-slate-500 font-medium">Scope & Tools: {p.technologies}</div>}
-                {p.description && <p className="text-slate-700 mt-0.5 leading-relaxed">{p.description}</p>}
+                {p.description && <p className="text-[#111111] mt-0.5 leading-relaxed">{p.description}</p>}
               </div>
             ))}
           </div>
@@ -160,7 +158,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
         <div className="grid grid-cols-2 gap-6 mb-6 font-sans no-justify">
           {displayEducation.length > 0 && (
             <div className="avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
                 Education & Degrees
               </h2>
               <div data-entry-list="education" className="text-xs">
@@ -182,10 +180,10 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
           {validCertifications.length > 0 && (
             <div className="avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2.5">
                 Certifications & Board Honors
               </h2>
-              <div className="space-y-1.5 text-xs text-slate-700">
+              <div className="space-y-1.5 text-xs text-[#111111]">
                 {validCertifications.map((c) => (
                   <div key={c.id} data-entry="true">
                     {c.name && <strong className="text-slate-900">{c.name}</strong>}
@@ -202,11 +200,11 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
 
       {customSections && customSections.map((sec) => (
         <div key={sec.id} className="mb-4 avoid-break font-sans">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2">
+          <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2">
             {sec.title}
           </h2>
           {sec.items && sec.items.length > 0 ? (
-            <div className="grid grid-cols-2 gap-1.5 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-1.5 text-xs text-[#111111]">
               {sec.items.map((it) => (
                 <div key={it.id}>
                   <span className="font-semibold text-slate-900">{it.key}:</span> {it.value}
@@ -214,7 +212,7 @@ export const PremiumMinimalExecutiveResumeTemplate: React.FC<{ data: DocumentDat
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+            <p className="text-xs text-[#111111] whitespace-pre-line leading-relaxed">{sec.content}</p>
           )}
         </div>
       ))}

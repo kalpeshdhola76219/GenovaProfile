@@ -49,7 +49,6 @@ import { MinimalProfessionalBiodataTemplate } from './biodata/MinimalProfessiona
 // --- RESUME TEMPLATE IMPORTS (21 Unique Components) ---
 import { ATSBasicResumeTemplate } from './resume/ATSBasicResumeTemplate';
 import { ATSProfessionalResumeTemplate } from './resume/ATSProfessionalResumeTemplate';
-import { ClassicResumeTemplate } from './resume/ClassicResumeTemplate';
 import { CleanResumeTemplate } from './resume/CleanResumeTemplate';
 import { CreativeResumeTemplate } from './resume/CreativeResumeTemplate';
 import { ExecutivePremiumResumeTemplate } from './resume/ExecutivePremiumResumeTemplate';
@@ -136,8 +135,6 @@ function resolveComponent(id: string, type: DocumentType): React.ComponentType<{
         return FreshGraduateResumeTemplate;
       case 'resume-it':
         return ITProfessionalResumeTemplate;
-      case 'resume-classic':
-        return ClassicResumeTemplate;
       case 'resume-ats':
         return ResumeATSTemplate;
       case 'resume-photo-clean-header':

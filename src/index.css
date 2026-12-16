@@ -225,13 +225,13 @@
   --resume-fs-secondary: 11px;
   --resume-fs-micro: 10px;
   --resume-fs-subtitle: 14px;
-  --resume-fs-base: 16px;
+  --resume-fs-base: 15.5px;
   --resume-fs-h2: 12px;
-  --resume-fs-name-xl: 20px;
-  --resume-fs-name-2xl: 24px;
-  --resume-fs-name-28: 28px;
-  --resume-fs-name-3xl: 30px;
-  --resume-fs-name-4xl: 36px;
+  --resume-fs-name-xl: 18.5px;
+  --resume-fs-name-2xl: 22px;
+  --resume-fs-name-28: 26px;
+  --resume-fs-name-3xl: 28px;
+  --resume-fs-name-4xl: 33px;
 }
 
 [data-resume-font-scale="base"] {
@@ -239,31 +239,31 @@
   --resume-fs-secondary: 12px;
   --resume-fs-micro: 11px;
   --resume-fs-subtitle: 15.5px;
-  --resume-fs-base: 17.5px;
+  --resume-fs-base: 17px;
   --resume-fs-h2: 13.3px;
-  --resume-fs-name-xl: 22.2px;
-  --resume-fs-name-2xl: 26.7px;
-  --resume-fs-name-28: 31px;
-  --resume-fs-name-3xl: 32px;
-  --resume-fs-name-4xl: 38px;
+  --resume-fs-name-xl: 20px;
+  --resume-fs-name-2xl: 24px;
+  --resume-fs-name-28: 28px;
+  --resume-fs-name-3xl: 30px;
+  --resume-fs-name-4xl: 36px;
 }
 
 [data-resume-font-scale="lg"] {
-  --resume-fs-body: 14.6px;
-  --resume-fs-secondary: 13.3px;
+  --resume-fs-body: 14.5px;
+  --resume-fs-secondary: 13px;
   --resume-fs-micro: 12px;
-  --resume-fs-subtitle: 17px;
-  --resume-fs-base: 19px;
-  --resume-fs-h2: 14.6px;
-  --resume-fs-name-xl: 24.5px;
-  --resume-fs-name-2xl: 29.3px;
-  --resume-fs-name-28: 34px;
-  --resume-fs-name-3xl: 35px;
-  --resume-fs-name-4xl: 40px;
+  --resume-fs-subtitle: 16.5px;
+  --resume-fs-base: 18px;
+  --resume-fs-h2: 14.5px;
+  --resume-fs-name-xl: 22px;
+  --resume-fs-name-2xl: 26px;
+  --resume-fs-name-28: 30px;
+  --resume-fs-name-3xl: 33px;
+  --resume-fs-name-4xl: 39px;
 }
 
 [data-resume-font-scale]:not([data-autofit-level="2"]):not([data-autofit-level="3"]):not([data-autofit-level="4"]) .document-page-sheet {
-  font-size: max(12px, calc(var(--resume-fs-body) * var(--resume-fit-scale, 1))) !important;
+  font-size: calc(var(--resume-fs-body) * var(--resume-fit-scale, 1)) !important;
 }
 
 [data-resume-font-scale] .document-page-sheet .text-xs,
@@ -271,18 +271,18 @@
 [data-resume-font-scale] .document-page-sheet .text-\[13px\],
 [data-resume-font-scale] .document-page-sheet .text-\[14\.5px\],
 [data-resume-font-scale] .document-page-sheet .text-\[15px\] {
-  font-size: max(12px, calc(var(--resume-fs-body) * var(--resume-fit-scale, 1)));
+  font-size: calc(var(--resume-fs-body) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-\[11px\],
 [data-resume-font-scale] .document-page-sheet .text-\[11\.5px\] {
-  font-size: max(11px, calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1)));
+  font-size: calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-\[10px\],
 [data-resume-font-scale] .document-page-sheet .text-\[10\.5px\],
 [data-resume-font-scale] .document-page-sheet .text-\[9px\] {
-  font-size: max(10px, calc(var(--resume-fs-micro) * var(--resume-fit-scale, 1)));
+  font-size: calc(var(--resume-fs-micro) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet .text-sm {
@@ -294,12 +294,12 @@
 }
 
 [data-resume-font-scale] .document-page-sheet h2.text-xs {
-  font-size: max(12px, calc(var(--resume-fs-h2) * var(--resume-fit-scale, 1)));
+  font-size: calc(var(--resume-fs-h2) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h2.text-\[11px\],
 [data-resume-font-scale] .document-page-sheet h2.text-\[10px\] {
-  font-size: max(11px, calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1)));
+  font-size: calc(var(--resume-fs-secondary) * var(--resume-fit-scale, 1));
 }
 
 [data-resume-font-scale] .document-page-sheet h1.text-xl {
